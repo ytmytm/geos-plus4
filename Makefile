@@ -131,3 +131,11 @@ upload-test: pair
 .PHONY: native-test
 native-test: pair
 	python3 tools/dual-test.py --native
+
+.PHONY: reverse-test
+reverse-test: pair
+	python3 tools/dual-test.py --reverse
+
+.PHONY: both-test
+both-test: pair
+	python3 tools/dual-test.py --both "$(VICE_BUILD)/src/xplus4"

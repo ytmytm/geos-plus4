@@ -36,6 +36,8 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 | `make dual-build` then `make dual-test` | Build a private two-port VICE with GNU binutils and verify GEOS ReadFile on two disposable D64 images. |
 | `make vice-build` then `make upload-test` | Compare all 500 TDISK bytes in VICE 1551 RAM before M-E. |
 | `make vice-build` then `make native-test` | Read A → B → A with the standard VICE 1551 on B after DOS initialization. |
+| `make vice-build` then `make reverse-test` | Boot a VICE 1551 on A and use Pi1551 browser mode on B. |
+| `make both-test` | Boot two VICE 1551 drives and verify both TDISK copies and A → B → A reads. |
 | `make mixed-build` then `make mixed-test` | [Read A → B → A](docs/drivers.md#mixed-tcbm-pair) with Pi1551 browser on A and Pi1551 emulating 1551 on B. |
 | `make pcjoy-test` | [PCJ Calibrator](docs/input.md#the-original-pcj-calibrator). Run the C64 and C128 binaries from PCjoy.d64 with synthetic POT readings in py65. |
 | `make boot-unit-test` | Check BASIC LOAD → SYS for devices 8–11 in stock xplus4 with virtual disks. |

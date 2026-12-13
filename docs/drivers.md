@@ -118,10 +118,23 @@ After 65536 unsuccessful first-ACK polls the routine restores port A output and 
 
 Both [tests](../tools/dual-test.py) use xplus4 3.10, 64 KiB, C1, Pi1551 revision 23354f26 in browser mode on A and DOS 318008-01 on B. They use disposable copies of the clean boot disk without a standalone TDISK file. B has a distinct one-sector file payload at T1/S0.
 
-* `make vice-build` then `make upload-test` uses VICE's own 1551 CPU for B and mounts B.D64 with `-9`. The monitor stops at $100D before decompression and M-E. All 500 bytes of 9:$0400–$05F3 in build/upload/drive.bin matched the decoded ROM payload. A separate attempt to read B with this VICE model returned X=$21 (NO_SYNC) on T1/S0 and T17/S0. After [DOS initialization](#why-vice-returned-no_sync), `make native-test` passed the full A → B → A sequence on T1/S0 using the unmodified VICE drive model.
-* `make mixed-build` then `make mixed-test` uses Pi1551 1551 emulation on B, with B.D64 inserted by the backend and fast hooks disabled. The fixture checks both drive types and turboFlags B=$80 at DeskTop MainLoop. It mounts A.D64 on A and calls ReadFile on A → B → A. Each call returned X=0 and the expected 254 bytes. The periodic Pi1551 RAM dump in build/mixed/drive.bin retains the original code through $058A. Bytes from $058B include mutable drive parameters.
+* `make vice-build` then `make upload-test` uses VICE's own 1551 CPU for B and mounts B.D64 with `-9`. The monitor stops at $100D before decompression and M-E. All 500 bytes of 9:$0400–$05F3 in build/upload/drive9.bin matched the decoded ROM payload. A separate attempt to read B with this VICE model returned X=$21 (NO_SYNC) on T1/S0 and T17/S0. After [DOS initialization](#why-vice-returned-no_sync), `make native-test` passed the full A → B → A sequence on T1/S0 using the unmodified VICE drive model.
+* `make mixed-build` then `make mixed-test` uses Pi1551 1551 emulation on B, with B.D64 inserted by the backend and fast hooks disabled. The fixture checks both drive types and turboFlags B=$80 at DeskTop MainLoop. It mounts A.D64 on A and calls ReadFile on A → B → A. Each call returned X=0 and the expected 254 bytes. The periodic Pi1551 RAM dump in build/mixed/drive9.bin retains the original code through $058A. Bytes from $058B include mutable drive parameters.
 
-The successful read covers one TCBM order in emulation. Physical hardware, writes, drive reset recovery and booting from a 1551 still need tests.
+### Boot from a 1551 on A
+
+The [same fixture](../src/dual-test.asm) uses CD only on a browser port. With a 1551 on A, the disposable A.D64 already contains DeskTop and the T1/S0 test payload, so the boot disk stays inserted. The image has no standalone TDISK file. These runs used the 32 KiB C1 ROM, 64 KiB of RAM and DOS 318008-01.
+
+| Test | A (#8) | B (#9) | Verified |
+|---|---|---|---|
+| `make reverse-test` | VICE 1551 | Pi1551 browser | 500 bytes on A, boot, DeskTop, A → B → A |
+| `make both-test` | VICE 1551 | VICE 1551 | 500 bytes on each drive, boot, DeskTop, A → B → A |
+
+A separate control ran the same boot image on a single VICE 1551 with drive 9 disabled. At both $09A6 and $C2F6 the current unit was 8, NUMDRV was 1 and driveType was 1,0,0,0. A's turbo flag changed from $80 to $C0.
+
+The second case uses the ordinary xplus4 binary in VICE_BUILD. In both tests the monitor compares the uploaded payload before M-E, then checks the slot table at the first OpenDisk ($09A6) and at MainLoop ($C2F6). Each ReadFile returned X=0 and the expected 254 bytes, including the second read of A. The 1551 startup needs more emulated cycles than the U0 boot. A 40 million cycle limit interrupted a working boot, so the tests with 1551 on A allow 90 million.
+
+All four TCBM pairings now have emulated read coverage. Physical hardware, writes, drive reset recovery and booting from B remain open.
 
 ### Why VICE returned NO_SYNC
 
