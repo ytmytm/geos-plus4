@@ -96,9 +96,9 @@ Run `make device-test` for the [py65 checks](../tools/device-test.py) with model
 
 ## TCBM2SD on both ports
 
-[The build](../tools/check.py) assembles the reference driver and a temporary #9 variant. The PRG load address is $9000 for both. The offset operand at $90A2 changes from $30 to $00. Another 28 operands in the read and write loops use $FEC0–$FEC3 instead of $FEF0–$FEF3. This preserves the instruction timings in both loops. The build verifies the #9 digest and common tail and emits build/port9.inc grouped by replacement byte.
+[The build](../tools/check.py) assembles the reference driver and a temporary #9 variant. The PRG load address is $9000 for both. The offset operand at $90A2 changes from $30 to $00. Another 27 operands in the read and write loops use $FEC0–$FEC3 instead of $FEF0–$FEF3. This preserves the instruction timings in both loops. The build verifies the #9 digest and common tail and emits build/port9.inc grouped by replacement byte.
 
-On a switch to B with profile 3, the ROM first copies the #8 image, then executes five LDA and 29 STA instructions (97 bytes) to update RAM under ROM. Switching back to A restores the original operands by copying the full overlay. Initial boot bypasses the port check. This assumes fixed A/B positions. Before implementing swaps, supply the resolved physical port to the ROM service independently of the GEOS letter.
+On a switch to B with profile 3, the ROM first copies the #8 image, then executes five LDA and 28 STA instructions (94 bytes) to update RAM under ROM. Switching back to A restores the original operands by copying the full overlay. Initial boot bypasses the port check. This assumes fixed A/B positions. Before implementing swaps, supply the resolved physical port to the ROM service independently of the GEOS letter.
 
 ### Two-drive experiment
 
@@ -107,3 +107,9 @@ Run `make dual-build` followed by `make dual-test`. The [link script](../tools/d
 Tested with xplus4 3.10, C1, 64 KiB, Pi1551 revision 23354f2 in native browser mode and DOS ROM 318008-01 configured for both VICE drive slots. The [test](../tools/dual-test.py) boots GEOS.D64 on #8. At DeskTop MainLoop ($C2F6) the monitor loads a [fixture](../src/dual-test.asm) at $2000. It masks IRQs, enables B manually, calls SetDevice ($C2B0) and mounts A.D64 and B.D64 with CD commands through the overlay's private $904D entry. It calls ReadFile ($C1FF) on track 1 sector 0 in A → B → A order, without remounting A on return. Each output page contains 254 payload bytes and two status bytes. All three payloads matched and all six status bytes were zero in build/dual/result.bin.
 
 This tests U0 reads and runtime selection on two emulated ports. It leaves boot discovery, writes, DeskTop icon handling, physical Arduino timing and unplugged drives untested.
+
+### Empty image slot on TCBM2SD
+
+DeskTop tries to read an enabled B during initialization. In the Pi1551 browser with no image mounted, U0 does not start a fast block transfer. The reference loop at $9281 polls forever. The [runtime overlay](../src/sd.s) redirects the DAV store at $927D (PRG offset $027F) into previously unused space at $957A–$95A3. Both ports use the same indexed startup code. The byte loop remains unchanged. The ld65 maps build/tcbm2sd-read.map and build/tcbm2sd-9-read.map leave 302 bytes at $95A4–$96D1 before the common tail.
+
+After 65536 unsuccessful first-ACK polls the routine restores port A output and DAV high and returns NO_SYNC ($21) in X. The smoke test holds ACK high on each port. This covers a missing data phase after command delivery. A stalled command, a drive disappearing mid-sector and write timeouts remain open. The wait budget needs hardware validation.

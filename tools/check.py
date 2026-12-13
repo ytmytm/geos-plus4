@@ -79,6 +79,24 @@ second = assemble("tcbm2sd-9", port9,
     ref/"drv1551.cfg")
 second_tail = split("tcbm2sd-9", second[2:])
 assert second[:2] == patched[:2] and second_tail == tail
+
+
+def bounded(name, data):
+    assert data[2+0x27d:2+0x281] in (bytes.fromhex("8d f2 fe a8"), bytes.fromhex("8d c2 fe a8"))
+    assert not any(data[2+0x57a:2+0x6d2])
+    flags = ["-D", "PORT9"] if name == "tcbm2sd-9" else []
+    obj = out/(name+"-read.o")
+    target = obj.with_suffix(".bin")
+    run(["ca65", *flags, "src/sd.s", "-o", obj], check=True)
+    run(["ld65", "-C", ref/"drv1551.cfg", obj, "-o", target, "-m", obj.with_suffix(".map")], check=True)
+    image = target.read_bytes()
+    common = split(name, image[2:])
+    assert common == tail
+    return image
+
+
+patched = bounded("tcbm2sd", patched)
+second = bounded("tcbm2sd-9", second)
 changes = {}
 for address, (a, b) in enumerate(zip(patched[2:], second[2:]), 0x9000):
     if a != b:

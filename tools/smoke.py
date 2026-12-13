@@ -54,3 +54,25 @@ for name in ("1551", "tcbm2sd", "1551"):
     cpu.a = 0
     call(0xc1f9, ["enter", "write", "verify"])
     print(name, "ReadFile (error + success), WriteFile + verify OK")
+
+
+class NoAck(list):
+    def __getitem__(self, address):
+        if address == port + 2:
+            return 0x80
+        return super().__getitem__(address)
+
+
+for name, port in (("tcbm2sd", 0xfef0), ("tcbm2sd-9", 0xfec0)):
+    bus = NoAck([0] * 65536)
+    bus[0x9000:0x96d2] = Path(f"build/{name}.overlay").read_bytes()
+    mpu = MPU(memory=bus)
+    mpu.pc = 0x9275  # U0 command sent, no data phase
+    mpu.stPushWord(0x3fff)
+    for _ in range(270000):
+        mpu.step()
+        if mpu.pc == 0x4000:
+            break
+    assert mpu.pc == 0x4000 and mpu.x == 0x21
+    assert bus[port:port+4] == [0, 0, 0x40, 0xff]
+    print(name, "missing first ACK returns NO_SYNC and restores DAV and DDR")

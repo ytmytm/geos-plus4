@@ -10,7 +10,7 @@ The first milestone is a private, reproducible ROM and boot disk pair. The relea
 
 The [two-port test](drivers.md#tcbm2sd-on-both-ports) passes the media replacement and read portion of step 2. It installs the B profile after startup. Discovery, the A–D map and recovery from bus failures still need integration.
 
-Keep the compressed kernel in ROM for these tests. The current [map](rom.md) has 467 unassigned bytes after 13696 bytes of reservations. The reservations are estimates. Before moving the kernel to disk, prove that the system PRG can be loaded from the boot volume on each transport. A second file outside the mounted D64 would change the deployment requirements.
+Keep the compressed kernel in ROM for these tests. The current [map](rom.md) has 470 unassigned bytes after 13696 bytes of reservations. The reservations are estimates. Before moving the kernel to disk, prove that the system PRG can be loaded from the boot volume on each transport. A second file outside the mounted D64 would change the deployment requirements.
 
 ## Decisions shared by the components
 
