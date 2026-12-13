@@ -1,12 +1,13 @@
 ; Preserve the staged image at $0C06 for a possible second 1551.
 upload:
-    ; Let DOS find track 18 before TDISK takes over the drive.
+    ; Let DOS find track 18 before the resident code takes over.
     lda #1
     ldx #<initialize
     ldy #>initialize
     jsr openStatus
     lda #0
     sta $02
+uploadPage:
     lda #$0c
     sta $03
 chunk:
@@ -23,7 +24,7 @@ chunk:
     lda $02
     sta $0843
     lda $03
-    and #7                  ; $0C/$0D in host RAM -> $04/$05 in drive RAM
+    and #7                  ; $0C06 maps to $0400, $5306 maps to $0300
     sta $0844
     lda #31
     ldx #$40
@@ -40,7 +41,9 @@ chunk:
     sta $02
     bcc :+
     inc $03
-:   cmp #$f4                ; 20 * 25 = $01F4
+:
+uploadEnd:
+    cmp #$f4                ; low byte of payload length (25-byte chunks)
     bne chunk
     lda #PROFILE_1551
     rts

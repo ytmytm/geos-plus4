@@ -21,6 +21,11 @@ def stop(pc, name, first, last, go="g"):
                      f'bsave "{dest}" 0 ${first:04x} ${last:04x}', "bank default"])
 
 
+payload = Path("build/drive1541.bin").read_bytes()
+resident = work/"drive.bin"
+resident.unlink(missing_ok=True)
+commands.extend(["break $100d", "g", "delete",
+                 f'bsave "{resident}" 0 {unit}:$0300 {unit}:${0x2ff+len(payload):04x}'])
 stop(0x09a9, "open", 0x8200, 0x88ff)
 stop(0x51a8, "desktop", 0x8140, 0x815c)
 stop(0xc2f6, "loop", 0x3800, 0xc09c)
@@ -38,6 +43,7 @@ with (work / "vice.log").open("w") as log:
          "-moncommands", monitor.resolve(), "-limitcycles", "550000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
 
+assert resident.read_bytes() == payload
 opened = bytes(0x8200) + (work/"open.bin").read_bytes()
 bam = image[357*256:358*256]
 assert opened[0x8200:0x8300] == bam

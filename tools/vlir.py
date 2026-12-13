@@ -53,7 +53,7 @@ system = Path("build/system.prg").read_bytes()
 assert system[:2] == b"\x01\x10" and system[6:12] == b"\x9e4109\x00"
 assert system[2:] in rom
 drivers = rom.index(Path("build/tcbm2sd.overlay").read_bytes())
-iec = Path("build/iec1541.overlay").read_bytes()
+iec = Path("build/iec1541.overlay").read_bytes() + Path("build/drive1541.bin").read_bytes()
 end = rom.index(iec, drivers + 2*1746 + 500) + len(iec)
 assert rom[end:] == bytes([255]) * (32768-end)
 last = next(line for line in Path("build/cart.map").read_text().splitlines()

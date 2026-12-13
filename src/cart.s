@@ -117,6 +117,8 @@ done:
 
 copySystem:
     copy __PROBE_LOAD__, probe, __PROBE_SIZE__
+    .assert systemEnd-system <= $5306-$1001, error, "SFX overlaps staged 1541 code"
+    copy drive1541, $5306, (driveEnd-drive1541)
     copy tdisk, $0c06, 500
     copy system, $1001, (systemEnd-system)
     rts
@@ -322,6 +324,10 @@ noMatch:
     ldx #1
     rts
 useIEC:
+    LoadB uploadPage+1, $53
+    LoadB uploadEnd+1, <(driveEnd-drive1541)
+    jsr upload
+    beq unknown
     lda unit+1
     sta bootUnit+1
     lda #PROFILE_1541
@@ -347,6 +353,9 @@ tdisk:  .incbin "build/tdisk-0400.bin"
 installIEC:
     overlay iec
 iec: .incbin "build/iec1541.overlay"
+drive1541: .incbin "build/drive1541.bin"
+driveEnd:
+.assert (driveEnd-drive1541) .mod 25 = 0, error, "partial M-W chunk"
 .segment "IEC1571"
     .res $d80, $ff
 .segment "IEC1581"
