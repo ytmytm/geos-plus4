@@ -103,7 +103,7 @@ In xplus4 3.10 with an isolated 1541 at #11, a store watchpoint on $C060 stopped
 
 The SPARSE variant of [record 0](../src/desktop-record0.s) uses the first two icons for A/B or a solitary C/D. The low bit picks the descriptor. The inverse combines that bit with the current pair at $8489. The name lookup at $38BE keeps the three original private buffers and shares a suffix to make room for the inverse. The two fixed ranges $38BE–$38E3 and $4819–$4828 occupy 38 and 16 bytes in build/desktop-sparse.map, with one and four bytes of padding respectively. Record 0 loads and runs at $1956. Its CVT offset is $02FA. The [disk builder](../tools/bootdisk.py) requires a unique contiguous match for each range in the local clean image and extracts the full modified CVT again for comparison. The normal rebuild remains byte-identical.
 
-This temporary mapping assumes the two pairs are never active together. The original C swap and four-drive carousel still need a separate integration. A replacement disk containing the unmodified DeskTop can reproduce the corruption on D. Use the paired DeskTop on every return volume until a runtime compatibility check exists.
+This temporary mapping assumes the two pairs are never active together. The original C swap and four-drive carousel still need a separate integration. A replacement disk containing the unmodified DeskTop can reproduce the corruption on D. Every [release disk](release.md#desktop-on-release-disks) carries the patched DeskTop. Use that version on any additional return volume.
 
 ## A dedicated D icon in a future rebuild
 

@@ -2,6 +2,10 @@
 
 The first milestone is a private, reproducible ROM and boot disk pair. The release target includes IEC, both TCBM protocols, Hannes RAM disk and shadow, startup configuration, DeskTop and input. D80/D82 can follow later. Each milestone below is a proposed test of the integrated system. Passing an isolated prototype test does not imply the corresponding milestone has passed.
 
+## DeskTop on release disks
+
+Include the same patched DESK TOP on every disk in a release. Extract the complete CVT from each finished image and compare it byte for byte with the DeskTop built for that ROM. The [current builder](../tools/bootdisk.py) performs this check on the single D64 produced by `make pair`. When testing media replacement, return through EnterDeskTop with the boot disk removed and another release disk mounted. User data disks may omit DESK TOP.
+
 ## First working pair
 
 1. Build a 32 KiB ROM and a disposable D64 from the same source revision. Record checksums, linker maps, free bytes and required local inputs. Boot the generated pair in C0, C1 and C2 using the existing TCBM2SD #8 path as a control. Preserve the byte-identical reference builds.
