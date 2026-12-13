@@ -5,9 +5,18 @@ probeB:
     sta $fec0
     cmp $fec0
     bne absent
+    ldx #0
+    ldy #0
+waitReady:
     lda $fec1
     and #2
-    bne absent
+    beq online
+    dex
+    bne waitReady
+    dey
+    bne waitReady
+    rts
+online:
     jsr statusB             ; A=0, no command on first open
     lda $0800
     cmp #'0'
@@ -23,6 +32,16 @@ identify:
     lda $0801
     cmp #'3'
     bne absent
+    ldx #dosEnd-dos-1
+:   lda $0800,x
+    cmp dos,x
+    bne trySD
+    dex
+    bpl :-
+    jmp upload
+dos: .byte "73,CBM DOS V2.6 TDISK,00,00",0
+dosEnd:
+trySD:
     ldx #2
 scan:
     ldy #0
@@ -48,6 +67,7 @@ query: .byte "U9"
 statusB:
     ldx #<query
     ldy #>query
+openStatus:
     jsr $ffbd
     lda #15
     ldx #9

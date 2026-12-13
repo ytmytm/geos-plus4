@@ -18,7 +18,7 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 `make pair` builds `build/geos.bin`, copies the clean boot disk to `build/GEOS.D64` and writes `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on TCBM2SD #8. Tests use a copy of geos_3_53-clean.d64 with DeskTop. Drive selection and mount error handling are pending.
 
-**Current status.** DeskTop boots on TCBM2SD #8 in VICE. SetDevice can install the 1551 overlay from ROM. The loader assumes TCBM2SD #8 and [probes #9](docs/devices.md#startup-probe-for-b) for a TCBM2SD signature. The linker reserves 13696 bytes for the pending IEC, RAM disk, Hannes and shadow ports, leaving 275 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+**Current status.** DeskTop boots on TCBM2SD #8 in VICE. SetDevice can install the 1551 overlay from ROM. The loader assumes TCBM2SD #8 and [probes #9](docs/devices.md#startup-probe-for-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 13696 bytes for the pending IEC, RAM disk, Hannes and shadow ports, leaving 111 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 

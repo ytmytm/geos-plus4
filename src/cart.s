@@ -120,6 +120,7 @@ done:
     rts
 
 copySystem:
+    copy tdisk, $0c06, 500
     copy system, $1001, (systemEnd-system)
     rts
 
@@ -201,7 +202,14 @@ endName:
 initB:
     inc $848d               ; NUMDRV and driveType B after GEOS clears RAM
     inc $848f
+    lda BANK_SAVE+2
+    cmp #DRV_1551
+    bne :+
+    lda #$80                ; resident in drive RAM, M-E still pending
+    sta $8493
+:   lda #8
     jmp $c2b0
+    .include "upload.s"
 .segment "PROBE"
 .assert __PROBE_SIZE__ < 256, lderror, "probe size"
     .include "probe.s"
