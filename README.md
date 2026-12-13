@@ -18,7 +18,7 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 `make pair` builds `build/geos.bin`, copies the clean boot disk to `build/GEOS.D64` and writes `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on TCBM2SD #8. Tests use a copy of geos_3_53-clean.d64 with DeskTop. Drive selection and mount error handling are pending.
 
-**Current status.** DeskTop boots on TCBM2SD #8 in VICE. SetDevice can install the 1551 overlay from ROM. The loader assumes TCBM2SD #8 and [probes #9](docs/devices.md#startup-probe-for-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 13696 bytes for the pending IEC, RAM disk, Hannes and shadow ports, leaving 101 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+**Current status.** DeskTop boots from A (#8). The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 13696 bytes for the pending IEC, RAM disk, Hannes and shadow ports, leaving 15 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 
@@ -29,7 +29,7 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 | Command from the repository root | Result |
 |---|---|
 | `make pair` | Local ROM and clean D64 with checksums. Requires the local GEOS inputs. |
-| `make probe-test` | Check port B detection with scripted KERNAL status replies in py65. |
+| `make probe-test` | Check both TCBM probes with scripted KERNAL status replies in py65. |
 | `make device-test` | Run the linked RAM and ROM SetDevice code in py65 with modeled bank switching. |
 | `make cart` | 32 KiB image and ld65 map. Requires original GEOS fragments and TDISK. |
 | `make vice-build` then `make cart-test` | Reset to BASIC, expand KEY and boot GEOS in C0, C1 and C2. Compare RAM after decompression and reach MainLoop. |

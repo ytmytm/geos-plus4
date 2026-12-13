@@ -78,7 +78,7 @@ Initially copy the entire overlay on every slot change, even between identical m
 
 The ROM build redirects the public SetDevice JMP at $C2B0 to [device.s](../src/device.s). Its entry at $CEE5 handles A/B. It returns X=13 for inactive drives, unsupported profiles, C/D and unsafe calls. Other device numbers retain the original $D51D handler. Success runs the original code at $D530 to set FA, drive type and curDrive. EnterDeskTop now guards OpenDisk after a failed selection.
 
-The selector is saved during boot while the high RAM is writable under ROM. The default profile enables TCBM2SD #8. The [startup probe](devices.md#startup-probe-for-b) can add TCBM2SD #9. In the integration test B uses the 1551 driver at its original physical #9. The original port table remains intact. A second test uses U0 on both ports. Only D64 overlays are present. The four-slot resolver is still a separate experiment.
+The selector is saved during boot while the high RAM is writable under ROM. The [startup probes](devices.md#startup-probes-for-a-and-b) set both profiles. In the integration test B uses the 1551 driver at its original physical #9. The original port table remains intact. A second test uses U0 on both ports. Only D64 overlays are present. The four-slot resolver is still a separate experiment.
 
 | Resident bytes in build/desktop.map | Offset in build/high.prg including header | Purpose |
 |---|---|---|
@@ -98,7 +98,7 @@ Run `make device-test` for the [py65 checks](../tools/device-test.py) with model
 
 [The build](../tools/check.py) assembles the reference driver and a temporary #9 variant. The PRG load address is $9000 for both. The offset operand at $90A2 changes from $30 to $00. Another 27 operands in the read and write loops use $FEC0–$FEC3 instead of $FEF0–$FEF3. This preserves the instruction timings in both loops. The build verifies the #9 digest and common tail and emits build/port9.inc grouped by replacement byte.
 
-On a switch to B with profile 3, the ROM first copies the #8 image, then executes five LDA and 28 STA instructions (94 bytes) to update RAM under ROM. Switching back to A restores the original operands by copying the full overlay. Initial boot bypasses the port check. This assumes fixed A/B positions. Before implementing swaps, supply the resolved physical port to the ROM service independently of the GEOS letter.
+On a switch to B with profile 3, the ROM first copies the #8 image, then executes five LDA and 28 STA instructions (94 bytes) to update RAM under ROM. Switching back to A restores the original operands by copying the full overlay. Boot selects the overlay for A through the same dispatch routine. This assumes fixed A/B positions. Before implementing swaps, supply the resolved physical port to the ROM service independently of the GEOS letter.
 
 ### Two-drive experiment
 

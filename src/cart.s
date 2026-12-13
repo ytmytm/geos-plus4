@@ -67,11 +67,6 @@ stub:
 stubEnd:
 
 start:
-    ldx #<__PROBE_SIZE__
-:   lda __PROBE_LOAD__-1,x
-    sta probeB-1,x
-    dex
-    bne :-
     cld
     ldx #<__BRIDGE_SIZE__
 :   lda __BRIDGE_LOAD__-1,x
@@ -120,6 +115,7 @@ done:
     rts
 
 copySystem:
+    copy __PROBE_LOAD__, probe, __PROBE_SIZE__
     copy tdisk, $0c06, 500
     copy system, $1001, (systemEnd-system)
     rts
@@ -165,26 +161,63 @@ selectBank:
     ldx #0
     sta $fdd0,x
     stx BANK_SAVE
-    jsr installSD
-.export foundB
+foundA:
+    lda #0
+    sta BANK_SAVE+1
+    sta BANK_SAVE+3         ; activeKind
+    ldy #8
+    jsr switchDriver
 foundB:
     lda #0
-    beq :+
-    sta BANK_SAVE+2         ; profile B under cartridge ROM
-    ldx #<initB
+    sta BANK_SAVE+2
+    ldx #<initDrives
     stx $0995               ; redirect the booter's JSR SetDevice
-    ldx #>initB
+    ldx #>initDrives
     stx $0996
-:   sta $fdd0
+    sta $fdd0
     lda #8
     sta $ae
     jmp $0900
+.export initDrives
+initDrives:
+    lda BANK_SAVE+2
+    beq :+
+    inc $848d
+    inc $848f
+:   ldx #1
+:   lda BANK_SAVE+1,x
+    cmp #DRV_1551
+    bne skipTurbo
+    lda #$80                ; resident in drive RAM, M-E still pending
+    sta $8492,x
+skipTurbo:
+    dex
+    bpl :-
+    lda #8
+    jmp $c2b0
+    .include "upload.s"
+
+.segment "PROBE"
+    .include "probe.s"
 mount:
     lda #0
     sta $fdd0
     sta $fb
-    jsr probeB
-    ; TCBM2SD #8 test profile. The card starts in the root directory after reset.
+    ldx #$30
+    ldy #8
+    jsr probe
+    sta foundA+1
+    ldx #0
+    ldy #9
+    jsr probe
+    sta foundB+1
+    lda foundA+1
+    cmp #DRV_1551
+    beq launch
+    cmp #DRV_SD
+    beq :+
+    jmp $fff6               ; unknown boot drive, return to BASIC
+:
     lda #endName-name
     ldx #<name
     ldy #>name
@@ -196,23 +229,11 @@ mount:
     jsr $ffc0
     lda #15
     jsr $ffc3
+launch:
     jmp $100d               ; SYS4109 from the SFX header
 name: .byte "CD:GEOS.D64"
 endName:
-initB:
-    inc $848d               ; NUMDRV and driveType B after GEOS clears RAM
-    inc $848f
-    lda BANK_SAVE+2
-    cmp #DRV_1551
-    bne :+
-    lda #$80                ; resident in drive RAM, M-E still pending
-    sta $8493
-:   lda #8
-    jmp $c2b0
-    .include "upload.s"
-.segment "PROBE"
-.assert __PROBE_SIZE__ < 256, lderror, "probe size"
-    .include "probe.s"
+.assert __PROBE_SIZE__ >= 256, lderror, "probe size"
 .assert __BRIDGE_SIZE__ < 256, lderror, "bridge size"
 
 .segment "SYSTEM"

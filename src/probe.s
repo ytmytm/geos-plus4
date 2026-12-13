@@ -1,30 +1,34 @@
-; Run at $0B00 before decompression with the system KERNAL visible. Mirror the
+; Run at $0A00 before decompression with the system KERNAL visible. Mirror the
 ; $EDA9 parallel check before opening channel 15, avoiding IEC fallback.
-probeB:
+; X is the physical port offset, Y the matching KERNAL unit.
+.export probe
+probe:
+    sty unit+1
     lda #$55
-    sta $fec0
-    cmp $fec0
+    sta $fec0,x
+    cmp $fec0,x
     bne absent
-    ldx #0
     ldy #0
+    sty rounds
 waitReady:
-    lda $fec1
+    lda $fec1,x
     and #2
     beq online
-    dex
-    bne waitReady
     dey
     bne waitReady
-    rts
+    dec rounds
+    bne waitReady
+    beq absent
+rounds: .byte 0
 online:
-    jsr statusB             ; A=0, no command on first open
+    jsr readStatus             ; A=0, no command on first open
     lda $0800
     cmp #'0'
     bne identify
     cmp $0801
     bne absent
     lda #2                  ; Pi1551 starts with 00. UI would eject Arduino media.
-    jsr statusB
+    jsr readStatus
 identify:
     lda $0800
     cmp #'7'
@@ -54,8 +58,9 @@ scan:
     cpy #7
     bne :-
     lda #DRV_SD
-    sta foundB+1
+    rts
 absent:
+    lda #0
     rts
 nextByte:
     inx
@@ -64,13 +69,14 @@ nextByte:
 signature: .byte "TCBM2SD"
 query: .byte "U9"
 
-statusB:
+readStatus:
     ldx #<query
     ldy #>query
 openStatus:
     jsr $ffbd
     lda #15
-    ldx #9
+unit:
+    ldx #8
     ldy #15
     jsr $ffba
     jsr $ffc0

@@ -89,7 +89,12 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
     offset += 8
     assert table[key] == 8 and table[offset:offset+8] == f"SYS{address}\r".encode()
     ram = bytes(0x900) + (work/"boot.bin").read_bytes()
-    assert ram[0x900:0xa25] == Path("build/boot.bin").read_bytes()[2:]
+    boot = bytearray(Path("build/boot.bin").read_bytes()[2:])
+    assert boot[0x94:0x97] == bytes.fromhex("20 b0 c2")
+    hook = next(int(line.split()[1], 16) for line in Path("build/cart.lbl").read_text().splitlines()
+                if line.endswith(" .initDrives"))
+    boot[0x95:0x97] = hook.to_bytes(2, "little")
+    assert ram[0x900:0xa25] == boot
     assert ram[0x8c00:0x9000] == (geos/"geoskernal.8c00-8fff.prg").read_bytes()[2:]
     assert ram[0x9000:0x96d2] == Path("build/tcbm2sd.overlay").read_bytes()
     assert ram[0x96d2:0x9800] == Path("build/common.bin").read_bytes()

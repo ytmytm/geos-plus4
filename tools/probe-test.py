@@ -7,7 +7,7 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
 
 
-def probe(replies, expected, busy=False, writes=0):
+def probe(replies, expected, busy=False, writes=0, unit=9):
     cpu = MPU()
     m = cpu.memory
     for part in ("BRIDGE", "PROBE"):
@@ -15,8 +15,10 @@ def probe(replies, expected, busy=False, writes=0):
         m[run:run+size] = rom[start-0x8000:start-0x8000+size]
     code = Path("build/tdisk-0400.bin").read_bytes()
     m[0x0c06:0x0dfa] = code
-    m[0xfec1] = 2 if busy else 0
-    cpu.pc = labels["__PROBE_RUN__"]
+    cpu.x = 0x30 if unit == 8 else 0
+    cpu.y = unit
+    m[0xfec1 + cpu.x] = 2 if busy else 0
+    cpu.pc = labels["probe"]
     cpu.stPushWord(0x3fff)
     names = []
     for _ in range(400000 if busy else 12000):
@@ -29,7 +31,7 @@ def probe(replies, expected, busy=False, writes=0):
             ptr = cpu.x + 256 * cpu.y
             names.append(bytes(m[ptr:ptr+cpu.a]))
         elif cpu.pc == 0xffba:
-            assert (cpu.a, cpu.x, cpu.y) == (15, 9, 15)
+            assert (cpu.a, cpu.x, cpu.y) == (15, unit, 15)
         elif cpu.pc == 0xffc0:
             data = iter(replies[len(names)-1])
             cpu.p &= ~cpu.CARRY
@@ -50,19 +52,21 @@ def probe(replies, expected, busy=False, writes=0):
         assert names == [b"", b"I"] + commands
     else:
         assert names == [b"", b"U9"][:len(replies)]
-    assert m[labels["foundB"]+1] == expected
+    assert cpu.a == expected
+    assert bytes(m[0xc06:0xdfa]) == code
 
 
 ok = b"00, OK,00,00\r"
 dos = b"73,CBM DOS V2.6 TDISK,00,00\r"
-probe([dos, ok] + [ok]*20, 2, writes=20)
+for unit in (8, 9):
+    probe([dos, ok] + [ok]*20, 2, writes=20, unit=unit)
+    probe([ok, b"73,PI1551 V01.90 (TCBM2SD COMPAT),00,00\r"], 3, unit=unit)
 probe([dos, ok, ok, b"30,SYNTAX ERROR,00,00\r"], 0, writes=2)
 probe([dos, ok, ok, b"74,DRIVE NOT READY,00,00\r"], 0, writes=2)
 probe([], 0, busy=True)
 probe([b"73, TCBM2SD BY YTM 2024,00,02\r"], 3)
-probe([ok, b"73,PI1551 V01.90 (TCBM2SD COMPAT),00,00\r"], 3)
 probe([b"73,CBM DOS V2.6 1551,00,00\r"], 0)
 probe([ok, b"30,SYNTAX ERROR,00,00\r"], 0)
 probe([b"74,TCBM2SD,00,00\r"], 0)
 probe([b"73,TCBM2SD" + b" " * 54], 0)
-print("Port B probe, 1551 upload, Arduino and Pi1551 signatures and rejected responses OK")
+print("A/B probes, 1551 upload, Arduino and Pi1551 signatures and rejected responses OK")
