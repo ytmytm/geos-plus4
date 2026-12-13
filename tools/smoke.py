@@ -76,3 +76,26 @@ for name, port in (("tcbm2sd", 0xfef0), ("tcbm2sd-9", 0xfec0)):
     assert mpu.pc == 0x4000 and mpu.x == 0x21
     assert bus[port:port+4] == [0, 0, 0x40, 0xff]
     print(name, "missing first ACK returns NO_SYNC and restores DAV and DDR")
+
+# Stub the two physical operations in the runtime 1551 OpenDisk.
+ram[0x9000:0x96d2] = Path("build/1551.overlay").read_bytes()
+for errors in ([0], [13], [0x21, 0], [0x21, 0x21], [0x21, 13]):
+    pending = list(errors)
+    ram[0x8489] = 8
+    ram[0x848e] = 0x41
+    cpu.pc = cpu.WordAt(0x9014)
+    cpu.sp = 0xff
+    cpu.stPushWord(0x3fff)
+    for _ in range(3000):
+        if cpu.pc == 0x4000:
+            break
+        if cpu.pc in (0x92c6, 0x92e4):
+            assert ram[0x848e] == 1
+            cpu.x = pending.pop(0) if cpu.pc == 0x92c6 else 0
+            ram[10:12] = [0, 0x82]
+            cpu.pc = cpu.stPopWord()+1
+        else:
+            cpu.step()
+    assert cpu.pc == 0x4000 and cpu.sp == 0xff and not pending
+    assert cpu.x == errors[-1] and ram[0x848e] == 0x41
+print("1551 OpenDisk retries NO_SYNC once and restores driveType OK")

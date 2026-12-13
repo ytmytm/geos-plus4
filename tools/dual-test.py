@@ -37,6 +37,12 @@ monitor = work/"dual.mon"
 snapshot = "\n".join(f'bsave "{drives[unit]}" 0 {unit}:$0400 {unit}:$05f3' for unit in native)
 if args.upload:
     snapshot += "\nquit"
+partner = ""
+if args.both:
+    partner = f"""break $5a75
+g
+delete
+bsave "{work}/partner.bin" 0 $8489 $8495"""
 monitor.write_text(f"""break $d90a
 g
 delete
@@ -50,6 +56,7 @@ break $09a6
 g
 delete
 bsave "{work}/boot.bin" 0 $8489 $8495
+{partner}
 break $c2f6
 g
 delete
@@ -105,7 +112,14 @@ boot = (work/"boot.bin").read_bytes()
 assert boot[0] == 8 and boot[4:9] == bytes([2, 1, 1, 0, 0]), boot
 assert boot[9:11] == bytes(0x80 if u in real else 0 for u in (8, 9)), boot
 slots = (work/"slots.bin").read_bytes()
-assert slots[0] == (9 if args.both else 8) and slots[4:9] == boot[4:9], slots
+assert slots[4:9] == boot[4:9], slots
+if args.both:
+    partner_state = (work/"partner.bin").read_bytes()
+    assert partner_state[0] == 9 and partner_state[9:11] == bytes([0x80, 0xc0]), partner_state
+    assert slots[0] in (8, 9) and slots[slots[0]+1] == 0xc0, slots
+    assert slots[2] == 0xff, slots  # OpenDisk recognized the GEOS volume
+else:
+    assert slots[0] == 8, slots
 for unit in real:
     assert slots[unit+1] & 0x80, slots
 raw = result.read_bytes()

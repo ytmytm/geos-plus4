@@ -143,3 +143,9 @@ The 1551 returned job status 3. GEOS at $93D4 adds $1E, yielding X=$21. The same
 A diagnostic xplus4 build wrapped rotation_sync_found in drive/rotation.c and logged the current half-track, read mode and attach clock. With B.D64 mounted at startup, reads sampled half-track 37 in read mode with attach_clk already zero. VICE builds each missing D64 half-track as zero-filled data in diskimage/fsimage-dxx.c. There are no sync marks between tracks 18 and 19. The startup path had skipped the original DOS file open and utility load, so a first access from TDISK could encounter this state.
 
 Sending DOS Initialize on channel 15 before M-W returned 00 and moved the head through 39 to 36 (track 18). The loader issues this command only after matching the stock 1551 banner. The Arduino implementation of I can close the active image. Initialization prepares the medium, while the M-W responses independently decide whether to publish a resident driver.
+
+### Reopening a 1551 after a switch
+
+A separate NO_SYNC occurred after DeskTop had already loaded from A and opened B. In xplus4 3.10 with two 1551 drives and DOS 318008-01, a diagnostic at $31F2 captured X=$21 on return from $3296. A second OpenDisk on the same A returned zero. The head position at that point is unknown.
+
+The [runtime overlay](../src/1551.s) retries the NewDisk and GetDirHead sequence once on X=$21. It saves driveType on the stack and reuses the $8200 pointer set by GetDirHead. The replacement occupies exactly $93F3–$943A (72 bytes, no spare bytes) in build/1551-open.map. The reference build and its checksum are unchanged. The py65 smoke test injects success, persistent errors and an error change. The VICE test checks the actual partner open at $5A75, GEOS volume recognition and an active turbo session at MainLoop before reading A → B → A.
