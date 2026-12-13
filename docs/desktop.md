@@ -85,3 +85,10 @@ Run `make carousel-test` with ACME, ca65, ld65, py65, `../../atari-geos/c64-geos
 The [test layout](../src/carousel.cfg) fits within the existing 163-byte swap region. In build/carousel/carousel.map the code occupies $5374–$539C (41 bytes), leaving 118 bytes through $5412. The four-byte table occupies $5413–$5416. The raw test binary starts at offset zero for $5374 and the table is at offset $9F. Neither the boot disk nor the reference rebuild installs it.
 
 **Integration work.** Initialize the mapping from active devices, using zero for an absent position. Validate all intermediate and final addresses, perform supported device changes and verify the resulting assignments before committing the rotation. Preserve the old view on failure. The experiment returns to its caller, while the original success path redraws through $3B4B and $51A8. Add that UI handling and preserve the map across redraws. Audit both directions of icon conversion ($4819/$481C and $4822), the current-drive comparison at $4F61, the EOR #1 partner lookup at $5A4B, drive names, copy destinations and the $88C3 expansion gate. Test mixed A/B operations with both TCBM orders before enabling the patch.
+
+
+## Boot drive and current drive
+
+In the two-1551 experiment (`make both-test`, xplus4 3.10, C1, DOS 318008-01), both disposable D64 images contain DeskTop. At the booter's OpenDisk call ($09A6), curDrive is 8 and turboFlags A/B are $80/$80. By MainLoop ($C2F6), curDrive is 9 and the flags are $80/$C0. The dumps are build/both/boot.bin and build/both/slots.bin, both starting at $8489. In the reverse mixed test with B initially empty, curDrive is still 8 at MainLoop.
+
+This distinction matters for reconstructing startup. A snapshot of curDrive taken after DeskTop initialization cannot reliably identify the boot device. Preserve the boot number before the first probe. The observations do not establish which icon the user sees selected.
