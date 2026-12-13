@@ -4,7 +4,7 @@
 .export deviceBank, profile, activeKind, setDevice, switchEnd
 deviceBank: .byte 0
 .assert deviceBank = BANK_SAVE, lderror, "selector address"
-profile:    .byte DRV_SD, 0
+profile:    .byte DRV_SD, 0, 0, 0
 activeKind: .byte DRV_SD
 
 other:
@@ -17,16 +17,17 @@ setDevice:
     bcc other
     cmp #12
     bcs other
-    cmp #10
-    bcs missing
     tay
     ldx $8486,y             ; driveType
     beq missing
     lda profile-8,y
-    cmp #DRV_1551
+    cmp #DRV_1541
+    bcc missing
     beq supported
-    cmp #DRV_SD
-    bne missing
+    cpy #10
+    bcs missing
+    cmp #DRV_SD+1
+    bcs missing
 supported:
     cmp activeKind
     bne change

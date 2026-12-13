@@ -7,7 +7,7 @@ rom = (out/"geos.bin").read_bytes()
 high = (out/"high.prg").read_bytes()[2:]
 tail = (out/"common.bin").read_bytes()
 drivers = {unit: (out/f"{name}.overlay").read_bytes()
-           for unit, name in [(8, "tcbm2sd"), (9, "1551")]}
+           for unit, name in [(8, "tcbm2sd"), (9, "1551"), (10, "iec1541"), (11, "iec1541")]}
 
 
 class Banks:
@@ -107,6 +107,14 @@ def test(selector, masked):
     m[0x9004:0x9006] = drivers[8][4:6]
     select(9)
     select(9, ret=0x9274)
+    m[0x8490:0x8492] = bytes([1, 1])
+    for kind in (0, 2, 3):
+        m[0xcede:0xcee0] = bytes([kind, kind])
+        select(10, 13)
+        select(11, 13)
+    m[0xcede:0xcee0] = bytes([1, 1])
+    select(11)
+    select(10)
     select(8)
 
 

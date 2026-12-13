@@ -30,7 +30,7 @@ vice: check
 
 .PHONY: cart
 GEOS_BIN = ../kicad-tcbm2sd/Nowy folder/geos/bin
-cart: check tdisk
+cart: iec-driver tdisk
 	printf "%s  %s\n" bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195 "$(GEOS_BIN)/geoskernal.bf40-fcff.prg" | sha256sum -c -
 	ca65 --bin-include-dir "$(GEOS_BIN)" src/desktop.s -o build/desktop.o
 	ld65 -C src/desktop.cfg build/desktop.o -o build/high.prg -m build/desktop.map -Ln build/desktop.lbl

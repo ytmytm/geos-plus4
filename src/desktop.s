@@ -56,4 +56,6 @@ skip:
     .res $cf7a-$cedb-(*-deviceBank), 0
 
 .segment "ENDHIGH"
-    .incbin "geoskernal.bf40-fcff.prg", 2+$cf7a-$bf40
+    .incbin "geoskernal.bf40-fcff.prg", 2+$cf7a-$bf40, $d537-$cf7a
+    .byte 12                 ; publish disk type and number for A through D
+    .incbin "geoskernal.bf40-fcff.prg", 2+$d538-$bf40

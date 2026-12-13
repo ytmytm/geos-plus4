@@ -140,6 +140,10 @@ copySystem:
 .endmacro
 
 switchDriver:
+    cmp #DRV_1541
+    bne :+
+    jmp installIEC
+:
     cmp #DRV_1551
     beq :+
     jsr installSD
@@ -164,7 +168,7 @@ selectBank:
 foundA:
     lda #0
     sta BANK_SAVE+1
-    sta BANK_SAVE+3         ; activeKind
+    sta BANK_SAVE+5         ; activeKind
     ldy #8
     jsr switchDriver
 foundB:
@@ -248,7 +252,9 @@ tdisk:  .incbin "build/tdisk-0400.bin"
 .assert real-tcbm = $6d2 .and tdisk-real = $6d2 .and *-tdisk = 500, error, "driver size"
 ; Port budgets. Replace the padding with each module's code.
 .segment "IEC1541"
-    .res $d80, $ff
+installIEC:
+    overlay iec
+iec: .incbin "build/iec1541.overlay"
 .segment "IEC1571"
     .res $d80, $ff
 .segment "IEC1581"
