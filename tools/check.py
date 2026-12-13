@@ -61,12 +61,14 @@ def split(name, image):
 
 
 # The disassembly includes $9800. The PRG starts with a two-byte load address.
-tail = split("1551", original[:-1])
 run(["ca65", "src/1551.s", "-o", out/"1551-open.o"], check=True)
 run(["ld65", "-C", ref/"drv1551-disasm/drv1551.cfg", out/"1551-open.o",
      "-o", out/"1551-open.bin", "-m", out/"1551-open.map"], check=True)
-runtime_tail = split("1551", (out/"1551-open.bin").read_bytes()[:-1])
-assert runtime_tail == tail
+runtime = (out/"1551-open.bin").read_bytes()
+# Only OpenDisk differs from the original 2024 disassembly.
+assert runtime[:0x3f3] == original[:0x3f3]
+assert runtime[0x43b:] == original[0x43b:]
+tail = split("1551", runtime[:-1])
 assert patched[:2] == b"\x00\x90"
 other = split("tcbm2sd", patched[2:])
 assert tail == other

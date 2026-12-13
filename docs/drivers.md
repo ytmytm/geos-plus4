@@ -148,7 +148,9 @@ Sending DOS Initialize on channel 15 before M-W returned 00 and moved the head t
 
 A separate NO_SYNC occurred after DeskTop had already loaded from A and opened B. In xplus4 3.10 with two 1551 drives and DOS 318008-01, a diagnostic at $31F2 captured X=$21 on return from $3296. A second OpenDisk on the same A returned zero. The head position at that point is unknown.
 
-The [runtime overlay](../src/1551.s) retries the NewDisk and GetDirHead sequence once on X=$21. It saves driveType on the stack and reuses the $8200 pointer set by GetDirHead. The replacement occupies exactly $93F3–$943A (72 bytes, no spare bytes) in build/1551-open.map. The reference build and its checksum are unchanged. The py65 smoke test injects success, persistent errors and an error change. The VICE test checks the actual partner open at $5A75, GEOS volume recognition and an active turbo session at MainLoop before reading A → B → A.
+[The runtime 1551 source](../src/1551.s) is based on the [September 2024 disassembly](../reference/geos/drv1551-disasm/drv1551.s). Edit `__OpenDisk` directly there. The runtime assembly uses the driver's own labels for `__NewDisk`, `__GetDirHead` and `__ChkDkGEOS`. `make check` assembles both versions independently and compares every byte outside the OpenDisk range before redirecting the five shared file I/O calls.
+
+OpenDisk retries the NewDisk and GetDirHead sequence once on X=$21. It saves driveType on the stack and reuses the $8200 pointer set by GetDirHead. The replacement occupies exactly $93F3–$943A (72 bytes, no spare bytes) in build/1551-open.map. The reference build and its checksum are unchanged. The py65 smoke test injects success, persistent errors and an error change. The VICE test checks the actual partner open at $5A75, GEOS volume recognition and an active turbo session at MainLoop before reading A → B → A.
 
 ## Read-only IEC 1541
 
