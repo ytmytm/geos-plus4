@@ -122,3 +122,32 @@ for bank in (5, 10, 15):
     for irq in (0, MPU.INTERRUPT):
         test(bank, irq)
 print("SetDevice A -> B -> A, C0/C1/C2, IRQ, stack, vectors and failure paths OK")
+
+# A dead peer leaves both IEC inputs high. Exercise the real polling loop.
+class SilentIEC(list):
+    def __getitem__(self, addr):
+        if addr == 1:
+            return super().__getitem__(addr) | 0xc0
+        return super().__getitem__(addr)
+
+
+m = SilentIEC([0]*65536)
+m[0xbf40:0xfd00] = high
+m[0x9000:0x96d2] = drivers[11]
+m[0x8489] = 11
+m[0x8495] = 0xc0
+m[4:6] = [18, 0]
+cpu = MPU(memory=m)
+for entry, expected in [(0xc21a, 0x21), (0xc214, 13)]:
+    cpu.pc = entry
+    cpu.sp = 0xff
+    cpu.stPushWord(0x3fff)
+    cpu.p = cpu.UNUSED
+    for _ in range(600000):
+        if cpu.pc == 0x4000:
+            break
+        cpu.step()
+    assert cpu.pc == 0x4000 and cpu.sp == 0xff
+    assert cpu.x == expected and not cpu.p & cpu.INTERRUPT
+    assert m[0x8495] == 0 and m[1] == 0xc8
+print("IEC timeout releases the port, unwinds calls and blocks stale M-E OK")

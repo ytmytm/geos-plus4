@@ -197,6 +197,8 @@ initDrives:
     stx driveType
     .assert PROFILE_1541 = DRV_1541, error, "IEC startup reuses the profile byte"
     sta _driveType,y
+    lda #$80                ; M-W succeeded, M-E pending
+    sta _turboFlags,y
     tya
     jmp SetDevice
 parallel:

@@ -1,6 +1,11 @@
-; Read-only IEC D64 overlay. Retain the checked GEOS directory and BAM code.
+; GEOS D64 overlay for the Plus/4 and the resident 1541 turbo server.
 .setcpu "6502"
 .include "geos.inc"
+.include "iec1541.inc"
+; Only host-side operations. Verify uses TURBO_READ on the wire.
+checkParams = $956c         ; shared D64 track check
+VERIFY_BLOCK = 4
+ENTER_ONLY = $ff
 .code
 base:
 .macro keep first, last
@@ -10,12 +15,13 @@ base:
 .macro pad target
     .res target-DISK_BASE-(*-base), $ea
 .endmacro
-    keep DISK_BASE, $900a
-    .word reject
-    keep $900c, $904d
+    keep DISK_BASE, $9004
+    .word leave, leave, enter, reject, newDisk
+    keep $900e, $9012
+    .word verify
+    keep $9014, $904d
 
-; The Plus/4 318004-05 serial routines bypass the parallel port selector.
-; The KERNAL can execute CLI. Mask TED interrupt sources during the call.
+; The Plus/4 318004-05 serial routines run only during M-E.
 gateway:
     sta $ff3e
     jsr $ffff
@@ -32,91 +38,243 @@ savedZp: .res $1b
     stx $0105
     jsr $0100
 .endmacro
-listen:
+execute:
     lda curDrive
     serial $e156
-    rts
-secondary:
+    lda #$6f
     serial $e1f7
-    rts
-send:
+    ldy #0
+:   lda command,y
     serial $e21d
-    rts
-unlisten:
+    iny
+    cpy #5
+    bne :-
     serial $e23d
     rts
+command: .byte "M-E"
+    .word TURBO_ENTRY
 reject:
-    ldx #WR_PR_ON
+    ldx #DEV_NOT_FOUND
     rts
     pad $90d2
-    keep $90d2, $923e
-command:
-    .byte "U1:2 0 "
-track:  .byte "00 "
-sector: .byte "00"
-commandEnd:
-decimal:
-    ldx #'0'
-:   cmp #10
+    jmp newDisk
+    keep $90d5, $923e
+newDisk:
+    lda #TURBO_INIT
+    bne request
+verify:
+    jsr checkParams
     bcc :+
-    sbc #10
-    inx
-    bne :-
-:   ora #'0'
-    rts
+    lda #VERIFY_BLOCK
+    bne request
+:   rts
+enter:
+    lda #ENTER_ONLY
+request:
+    jmp transaction
+op: .byte 0
+bits: .byte 0
+savedSP: .byte 0
+ticks: .word 0
     pad $925e
     keep $925e, $9270
-    jmp readSector
-talk:
-    pha
-    lda curDrive
-    serial $e153
-    pla
-    serial $e203
+    lda #TURBO_READ
+    bne request
+
+; Pull DATA low for one, CLK low for zero. Wait for the peer to
+; acknowledge on the other wire before releasing our own output.
+send:
+    sta bits
+    ldx #8
+nextBit:
+    lsr bits
+    bcc zero
+    lda #9
+    sta CPU_DATA
+:   bit CPU_DATA
+    bvc release
+    jsr tick
+    jmp :-
+zero:
+    lda #10
+    sta CPU_DATA
+:   bit CPU_DATA
+    bpl release
+    jsr tick
+    jmp :-
+release:
+    lda #8
+    sta CPU_DATA
+:   lda CPU_DATA
+    and #$c0
+    cmp #$c0
+    beq :+
+    jsr tick
+    jmp :-
+:   dex
+    bne nextBit
     rts
-receive:
-    serial $e252
-    rts
-untalk:
-    serial $e22f
-    rts
+
+; GEOS callers may carry an error in X across ExitTurbo.
+leave:
+    stx previousX
+    lda #TURBO_STOP
+    jsr request
+    bnex :+
+    ldx previousX
+:   rts
+previousX: .byte 0
     pad $92ca
     rts
     keep $92cb, $92d8
-    jmp reject
-transfer:
-    jsr listen
-    lda STATUS
-    bne missing
-    lda #$f2
-    jsr secondary
-    lda #'#'
-    jsr send
-    jsr unlisten
-    jsr listen
-    lda #$6f
-    jsr secondary
-    ldy #0
-:   lda command,y
-    jsr send
-    iny
-    cpy #commandEnd-command
-    bne :-
-    jsr unlisten
-    jmp checkStatus
-missing:
-    ldx #DEV_NOT_FOUND
+    jsr checkParams
+    bcc invalid
+    lda #TURBO_WRITE
+    jmp request
+invalid:
+    rts
+
+receive:
+    ldx #8
+nextInput:
+    bit CPU_DATA
+    bpl one
+    bvc :+
+    jsr tick
+    jmp nextInput
+:   clc
+    lda #9
+    sta CPU_DATA
+:   bit CPU_DATA
+    bvs received
+    jsr tick
+    jmp :-
+one:
+    sec
+    lda #10
+    sta CPU_DATA
+:   bit CPU_DATA
+    bmi received
+    jsr tick
+    jmp :-
+received:
+    ror bits
+    lda #8
+    sta CPU_DATA
+    dex
+    bne nextInput
+    lda bits
     rts
     pad $9331
     keep $9331, $957a
 
-readSector:
-    tsx
-    cpx #$30
-    bcc missingStack
+transaction:
+    sta op
     php
     sei
     cld
+    tsx
+    stx savedSP
+    lda #0
+    sta ticks
+    sta ticks+1
+    ldy curDrive
+    lda _turboFlags,y
+    and #$40
+    bne active
+    lda op
+    beq success
+    lda _turboFlags,y
+    bpl unavailable
+    cpx #$30
+    bcc unavailable
+    jsr start
+    cmp #1
+    beq :+
+    jmp failed
+:   ldy curDrive
+    lda #$c0
+    sta _turboFlags,y
+active:
+    lda op
+    bmi success
+    cmp #VERIFY_BLOCK
+    bne :+
+    lda #TURBO_READ
+:   jsr send
+    lda op
+    beq stop
+    cmp #TURBO_INIT
+    beq status
+    lda r1L
+    jsr send
+    lda r1H
+    jsr send
+    lda op
+    cmp #TURBO_WRITE
+    bne read
+    ldy #0
+:   lda (r4),y
+    jsr send
+    iny
+    bne :-
+status:
+    jsr receive
+    jmp result
+stop:
+    jsr receive
+    ldy curDrive
+    lda #$80
+    sta _turboFlags,y
+    bne success
+unavailable:
+    lda #DEV_NOT_FOUND
+    bne finish
+result:
+    cmp #1
+    beq success
+    clc
+    adc #$1e
+    jmp finish
+success:
+    lda #0
+finish:
+    tax
+    plp
+    txa
+    rts
+failed:
+    lda #NO_SYNC
+    bne finish
+read:
+    jsr receive
+    cmp #1
+    bne result
+    ldy #0
+    lda op
+    cmp #VERIFY_BLOCK
+    beq compare
+:   jsr receive
+    sta (r4),y
+    iny
+    bne :-
+    beq success
+compare:
+    lda #0
+    sta mismatch
+:   jsr receive
+    eor (r4),y
+    ora mismatch
+    sta mismatch
+    iny
+    bne :-
+    cmp #0
+    beq success
+    lda #WR_VER_ERR
+    bne finish
+mismatch: .byte 0
+
+start:
     lda $ff0a
     pha
     and #1
@@ -129,7 +287,6 @@ readSector:
     dex
     bpl :-
     ldx #$1a
-    lda #0
 :   lda STATUS,x
     sta savedZp,x
     dex
@@ -138,17 +295,7 @@ readSector:
     sta STATUS
     sta $94
     sta $a6
-    lda r1L
-    jsr decimal
-    stx track
-    sta track+1
-    lda r1H
-    jsr decimal
-    stx sector
-    sta sector+1
-    jsr transfer
-    txa
-    pha
+    jsr execute
     ldx #$1a
 :   lda savedZp,x
     sta STATUS,x
@@ -160,64 +307,24 @@ readSector:
     dex
     bpl :-
     pla
-    tax
-    pla
     sta $ff0a
-    plp
-    txa
-    rts
+    lda #8
+    sta CPU_DATA
+    jmp receive
 
-missingStack:
-    ldx #DEV_NOT_FOUND
-    rts
-
-checkStatus:
-    lda #$6f
-    jsr talk
-    jsr receive
-    sta error
-    jsr receive
-    sta error+1
-:   jsr receive
-    cmp #13
-    beq :+
-    lda STATUS
-    beq :-
-:   jsr untalk
-    lda error
-    cmp #'0'
-    bne bad
-    cmp error+1
-    bne bad
+; Limit stalled polls across a transaction. No KERNAL call or ROM mapping
+; is outstanding when tick runs. Preserve carry for the receive shift.
+tick:
+    inc ticks
+    bne :+
+    inc ticks+1
+    bne :+
+    ldx savedSP
+    txs
+    LoadB CPU_DATA, 8
+    ldy curDrive
     lda #0
-    sta STATUS
-    lda #$62
-    jsr talk
-    ldy #0
-:   jsr receive
-    sta (r4),y
-    iny
-    beq readEnd
-    lda STATUS
-    beq :-
-readEnd:
-    jsr untalk
-    cpy #0
-    bne bad
-    lda STATUS
-    and #$bf
-    bne bad
-    beq close
-bad:
-    lda #NO_SYNC
-close:
-    pha
-    jsr listen
-    lda #$e2
-    jsr secondary
-    jsr unlisten
-    pla
-    tax
-    rts
-error: .word 0
+    sta _turboFlags,y
+    jmp failed
+:   rts
     pad $96d2
