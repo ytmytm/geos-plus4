@@ -8,12 +8,12 @@ out = Path("build")
 out.mkdir(exist_ok=True)
 
 
-def assemble(name, source, digest):
+def assemble(name, source, digest, config=None):
     obj = out / (name + ".o")
     binary = out / (name + ".bin")
     run(["ca65", "-t", "none", "-I", ref / "inc", source.with_suffix(".s"),
          "-o", obj], check=True)
-    run(["ld65", "-C", source.with_suffix(".cfg"), obj, "-o", binary,
+    run(["ld65", "-C", config or source.with_suffix(".cfg"), obj, "-o", binary,
          "-m", out / (name + ".map")], check=True)
     data = binary.read_bytes()
     if sha256(data).hexdigest() != digest:
@@ -68,3 +68,25 @@ assert tail == other
 (out / "common.bin").write_bytes(tail)
 (out / "common.prg").write_bytes((0x96d2).to_bytes(2, "little") + tail)
 print("Two 1746-byte overlays, identical 302-byte tail OK")
+
+# Assemble the second port independently. Only the changed operands need ROM
+# space. Absolute addressing keeps the U0 loops cycle-identical on both ports.
+source = (ref/"drv1551.s").read_text()
+port9 = out/"tcbm2sd-9"
+port9.with_suffix(".s").write_text(source.replace("$FEF", "$FEC").replace("ldx #$30", "ldx #$00"))
+second = assemble("tcbm2sd-9", port9,
+    "ad86fcdd3781f9478fe1bdc479da1ccb4a8720e4900b0405d5dea719671b6ca3",
+    ref/"drv1551.cfg")
+second_tail = split("tcbm2sd-9", second[2:])
+assert second[:2] == patched[:2] and second_tail == tail
+changes = {}
+for address, (a, b) in enumerate(zip(patched[2:], second[2:]), 0x9000):
+    if a != b:
+        assert address < 0x96d2 and a - b == 0x30 and b in (0, 0xc0, 0xc1, 0xc2, 0xc3)
+        changes.setdefault(b, []).append(address)
+with (out/"port9.inc").open("w") as code:
+    for value, addresses in changes.items():
+        print(f"    lda #${value:02x}", file=code)
+        for address in addresses:
+            print(f"    sta ${address:04x}", file=code)
+print("TCBM #9 operands:", sum(map(len, changes.values())))
