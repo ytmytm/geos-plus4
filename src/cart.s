@@ -1,5 +1,6 @@
 ; GEOS 3.53 boot test with one C0/C1/C2 image in VICE.
 .setcpu "6502"
+.include "geos.inc"
 .include "device.inc"
 .import __BRIDGE_LOAD__, __BRIDGE_SIZE__
 .import __PROBE_LOAD__, __PROBE_SIZE__
@@ -126,12 +127,12 @@ copySystem:
     ldx #0
 :   .repeat 6, page
         lda source+page*$100,x
-        sta $9000+page*$100,x
+        sta DISK_BASE+page*$100,x
     .endrepeat
     inx
     bne :-
 :   lda source+$600,x
-    sta $9600,x
+    sta DISK_BASE+$600,x
     inx
     cpx #$d2
     bne :-
@@ -140,11 +141,11 @@ copySystem:
 .endmacro
 
 switchDriver:
-    cmp #DRV_1541
+    cmp #PROFILE_1541
     bne :+
     jmp installIEC
 :
-    cmp #DRV_1551
+    cmp #PROFILE_1551
     beq :+
     jsr installSD
     cpy #9                  ; fixed A/B profile until physical routing is installed
@@ -182,43 +183,42 @@ foundA:
     ldx #>initDrives
     stx $0996
     sta $fdd0
-    lda #8
-    sta $ae
+    LoadB curDeviceP4, 8
     jmp $0900
 .export initDrives
 initDrives:
     lda BANK_SAVE+5
-    cmp #DRV_1541
+    cmp #PROFILE_1541
     bne parallel
     ldy bootUnit+1
     ldx #0
-    stx $848e
-    sta $8486,y
+    stx driveType
+    .assert PROFILE_1541 = DRV_1541, error, "IEC startup reuses the profile byte"
+    sta _driveType,y
     tya
-    jmp $c2b0
+    jmp SetDevice
 parallel:
     lda BANK_SAVE+2
     beq :+
-    inc $848d
-    inc $848f
+    inc NUMDRV
+    inc driveType+1
 :   ldx #1
 :   lda BANK_SAVE+1,x
-    cmp #DRV_1551
+    cmp #PROFILE_1551
     bne skipTurbo
     lda #$80                ; resident in drive RAM, M-E still pending
-    sta $8492,x
+    sta turboFlags,x
 skipTurbo:
     dex
     bpl :-
     lda #8
-    jmp $c2b0
+    jmp SetDevice
     .include "upload.s"
 
 .segment "PROBE"
     .include "probe.s"
 mount:
-    lda $ae
-    sta hint+1
+    MoveB curDeviceP4, hint+1
     lda #0
     sta $fdd0
     sta $fb
@@ -231,9 +231,9 @@ mount:
     jsr probe
     sta foundB+1
     lda foundA+1
-    cmp #DRV_1551
+    cmp #PROFILE_1551
     beq launch
-    cmp #DRV_SD
+    cmp #PROFILE_SD
     beq :+
     jmp findIEC
 :
@@ -324,7 +324,7 @@ noMatch:
 useIEC:
     lda unit+1
     sta bootUnit+1
-    lda #DRV_1541
+    lda #PROFILE_1541
     sta foundA+1
     jmp launch
 banner: .byte "73,CBM DOS V2.6 1541,00,00",0

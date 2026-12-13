@@ -42,7 +42,7 @@ chunk:
     inc $03
 :   cmp #$f4                ; 20 * 25 = $01F4
     bne chunk
-    lda #DRV_1551
+    lda #PROFILE_1551
     rts
 failedUpload:
     lda #0

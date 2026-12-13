@@ -57,7 +57,7 @@ scan:
     iny
     cpy #7
     bne :-
-    lda #DRV_SD
+    lda #PROFILE_SD
     rts
 absent:
     lda #0

@@ -1,16 +1,17 @@
 ; Called from the GEOS SetDevice vector with RAM visible and system ROM selected.
-; Initially only the boot drive is enabled. A second drive requires a verified
-; profile and a matching driveType. The original overlays still require A/B.
+; A configured slot needs both a profile and a matching GEOS driveType.
+originalSetDevice = $d51d
+publishDevice     = $d530
 .export deviceBank, profile, activeKind, setDevice, switchEnd
 deviceBank: .byte 0
 .assert deviceBank = BANK_SAVE, lderror, "selector address"
-profile:    .byte DRV_SD, 0, 0, 0
-activeKind: .byte DRV_SD
+profile:    .byte PROFILE_SD, 0, 0, 0
+activeKind: .byte PROFILE_SD
 
 other:
-    jmp $d51d               ; original path for printers and other non-disk units
+    jmp originalSetDevice               ; original path for printers and other non-disk units
 missing:
-    ldx #13                 ; DEV_NOT_FOUND
+    ldx #DEV_NOT_FOUND
     rts
 setDevice:
     cmp #8
@@ -18,27 +19,27 @@ setDevice:
     cmp #12
     bcs other
     tay
-    ldx $8486,y             ; driveType
+    ldx _driveType,y
     beq missing
     lda profile-8,y
-    cmp #DRV_1541
+    cmp #PROFILE_1541
     bcc missing
     beq supported
     cpy #10
     bcs missing
-    cmp #DRV_SD+1
+    cmp #PROFILE_SD+1
     bcs missing
 supported:
     cmp activeKind
     bne change
-    cpy $8489               ; EnterTurbo may reselect its own live overlay
+    cpy curDrive               ; EnterTurbo may reselect its own live overlay
     beq publish
 change:
     tsx
     cpx #$30                ; room for the temporary bridge, backup and calls
     bcc missing
     lda $0102,x             ; reject a direct return into the outgoing overlay
-    cmp #$90
+    cmp #>DISK_BASE
     bcc safe
     cmp #$97
     bcc missing
@@ -48,7 +49,7 @@ safe:
     tya
     pha
     ldx #0
-    jsr $c232               ; ExitTurbo through the old vector
+    jsr ExitTurbo               ; ExitTurbo through the old vector
     pla
     cpx #0
     bne failed
@@ -82,7 +83,7 @@ failed:
     rts
 publish:
     tya
-    jmp $d530
+    jmp publishDevice
 
 ; The stack page stays visible across both ROM changes. No zero-page scratch.
 trampoline:
@@ -95,8 +96,7 @@ trampoline:
 bridgeSize = *-trampoline
 
 openSelected:
-    txa
-    bne :+
-    jmp $c2a1               ; OpenDisk only after a successful SetDevice
+    bnex :+
+    jmp OpenDisk               ; OpenDisk only after a successful SetDevice
 :   rts
 switchEnd:
