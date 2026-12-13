@@ -1,15 +1,16 @@
 ; Read-only IEC D64 overlay. Retain the checked GEOS directory and BAM code.
 .setcpu "6502"
+.include "geos.inc"
 .code
 base:
 .macro keep first, last
-    .assert *-base = first-$9000, error, "D64 code offset"
-    .incbin "build/tcbm2sd.overlay", first-$9000, last-first
+    .assert *-base = first-DISK_BASE, error, "D64 code offset"
+    .incbin "build/tcbm2sd.overlay", first-DISK_BASE, last-first
 .endmacro
 .macro pad target
-    .res target-$9000-(*-base), $ea
+    .res target-DISK_BASE-(*-base), $ea
 .endmacro
-    keep $9000, $900a
+    keep DISK_BASE, $900a
     .word reject
     keep $900c, $904d
 
@@ -32,7 +33,7 @@ savedZp: .res $1b
     jsr $0100
 .endmacro
 listen:
-    lda $8489
+    lda curDrive
     serial $e156
     rts
 secondary:
@@ -45,7 +46,7 @@ unlisten:
     serial $e23d
     rts
 reject:
-    ldx #$26                ; WR_PR_ON
+    ldx #WR_PR_ON
     rts
     pad $90d2
     keep $90d2, $923e
@@ -68,7 +69,7 @@ decimal:
     jmp readSector
 talk:
     pha
-    lda $8489
+    lda curDrive
     serial $e153
     pla
     serial $e203
@@ -85,7 +86,7 @@ untalk:
     jmp reject
 transfer:
     jsr listen
-    lda $90
+    lda STATUS
     bne missing
     lda #$f2
     jsr secondary
@@ -104,7 +105,7 @@ transfer:
     jsr unlisten
     jmp checkStatus
 missing:
-    ldx #13
+    ldx #DEV_NOT_FOUND
     rts
     pad $9331
     keep $9331, $957a
@@ -129,19 +130,19 @@ readSector:
     bpl :-
     ldx #$1a
     lda #0
-:   lda $90,x
+:   lda STATUS,x
     sta savedZp,x
     dex
     bpl :-
     lda #0
-    sta $90
+    sta STATUS
     sta $94
     sta $a6
-    lda $04
+    lda r1L
     jsr decimal
     stx track
     sta track+1
-    lda $05
+    lda r1H
     jsr decimal
     stx sector
     sta sector+1
@@ -150,7 +151,7 @@ readSector:
     pha
     ldx #$1a
 :   lda savedZp,x
-    sta $90,x
+    sta STATUS,x
     dex
     bpl :-
     ldx #gateSize-1
@@ -167,7 +168,7 @@ readSector:
     rts
 
 missingStack:
-    ldx #13
+    ldx #DEV_NOT_FOUND
     rts
 
 checkStatus:
@@ -180,7 +181,7 @@ checkStatus:
 :   jsr receive
     cmp #13
     beq :+
-    lda $90
+    lda STATUS
     beq :-
 :   jsr untalk
     lda error
@@ -189,26 +190,26 @@ checkStatus:
     cmp error+1
     bne bad
     lda #0
-    sta $90
+    sta STATUS
     lda #$62
     jsr talk
     ldy #0
 :   jsr receive
-    sta ($0a),y
+    sta (r4),y
     iny
     beq readEnd
-    lda $90
+    lda STATUS
     beq :-
 readEnd:
     jsr untalk
     cpy #0
     bne bad
-    lda $90
+    lda STATUS
     and #$bf
     bne bad
     beq close
 bad:
-    lda #$21
+    lda #NO_SYNC
 close:
     pha
     jsr listen

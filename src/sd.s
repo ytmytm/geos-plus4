@@ -1,12 +1,13 @@
 ; Install a bounded first-ACK wait in the otherwise unchanged U0 overlay.
 .setcpu "6502"
+.include "geos.inc"
 .ifdef PORT9
 .define BASE_IMAGE "build/tcbm2sd-9.bin"
 .else
 .define BASE_IMAGE "build/tcbm2sd.bin"
 .endif
 .segment "LOADADDR"
-    .word $9000
+    .word DISK_BASE
 .code
     .incbin BASE_IMAGE, 2, $27d
     jmp waitFirst
@@ -28,7 +29,7 @@ poll:
     sta $fec3,x             ; restore port A output, data latch already zero
     lda #$40
     sta $fec2,x
-    ldx #$21                ; NO_SYNC
+    ldx #NO_SYNC
     rts
 received:
     lda #0
