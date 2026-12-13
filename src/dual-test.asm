@@ -36,7 +36,11 @@ start:
     stx .page+$ff
 }
     +readfile 8, $5000, nameA
+!ifdef MIXED {
+    +readfile 9, $5100, 0
+} else {
     +readfile 9, $5100, nameB
+}
     +readfile 8, $5200, 0
 done:
     jmp done

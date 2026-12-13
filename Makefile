@@ -120,3 +120,10 @@ probe-test: cart
 mixed-build: vice-build
 	python3 build/pi/tools/build_browser_vice_test.py --vice-build "$(VICE_BUILD)" --emulation
 	python3 tools/dual-build.py "$(VICE_BUILD)" --mixed
+
+.PHONY: mixed-test upload-test
+mixed-test: pair
+	python3 tools/dual-test.py --mixed
+
+upload-test: pair
+	python3 tools/dual-test.py --upload

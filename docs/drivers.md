@@ -113,3 +113,12 @@ This tests U0 reads and runtime selection on two emulated ports. It leaves boot 
 DeskTop tries to read an enabled B during initialization. In the Pi1551 browser with no image mounted, U0 does not start a fast block transfer. The reference loop at $9281 polls forever. The [runtime overlay](../src/sd.s) redirects the DAV store at $927D (PRG offset $027F) into previously unused space at $957A–$95A3. Both ports use the same indexed startup code. The byte loop remains unchanged. The ld65 maps build/tcbm2sd-read.map and build/tcbm2sd-9-read.map leave 302 bytes at $95A4–$96D1 before the common tail.
 
 After 65536 unsuccessful first-ACK polls the routine restores port A output and DAV high and returns NO_SYNC ($21) in X. The smoke test holds ACK high on each port. This covers a missing data phase after command delivery. A stalled command, a drive disappearing mid-sector and write timeouts remain open. The wait budget needs hardware validation.
+
+### Mixed TCBM pair
+
+Both [tests](../tools/dual-test.py) use xplus4 3.10, 64 KiB, C1, Pi1551 revision 23354f26 in browser mode on A and DOS 318008-01 on B. They use disposable copies of the clean boot disk without a standalone TDISK file. B has a distinct one-sector file payload at T1/S0.
+
+* `make vice-build` then `make upload-test` uses VICE's own 1551 CPU for B and mounts B.D64 with `-9`. The monitor stops at $100D before decompression and M-E. All 500 bytes of 9:$0400–$05F3 in build/upload/drive.bin matched the decoded ROM payload. A separate attempt to read B with this VICE model returned X=$21 (NO_SYNC) on T1/S0 and T17/S0. The cause remains unresolved.
+* `make mixed-build` then `make mixed-test` uses Pi1551 1551 emulation on B, with B.D64 inserted by the backend and fast hooks disabled. The fixture checks both drive types and turboFlags B=$80 at DeskTop MainLoop. It mounts A.D64 on A and calls ReadFile on A → B → A. Each call returned X=0 and the expected 254 bytes. The periodic Pi1551 RAM dump in build/mixed/drive.bin retains the original code through $058A. Bytes from $058B include mutable drive parameters.
+
+The successful read covers one TCBM order in emulation. Physical hardware, writes, drive reset recovery and booting from a 1551 still need tests.
