@@ -1,0 +1,57 @@
+"""Run the linked startup probe with scripted Plus/4 KERNAL channel 15 replies."""
+from pathlib import Path
+from py65.devices.mpu6502 import MPU
+
+rom = Path("build/geos.bin").read_bytes()
+labels = {name.lstrip("."): int(value, 16) for _, value, name in
+          (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
+
+
+def probe(replies, expected, busy=False):
+    cpu = MPU()
+    m = cpu.memory
+    for part in ("BRIDGE", "PROBE"):
+        start, run, size = (labels[f"__{part}_{key}__"] for key in ("LOAD", "RUN", "SIZE"))
+        m[run:run+size] = rom[start-0x8000:start-0x8000+size]
+    m[0xfec1] = 2 if busy else 0
+    cpu.pc = labels["__PROBE_RUN__"]
+    cpu.stPushWord(0x3fff)
+    names = []
+    for _ in range(4000):
+        if cpu.pc == 0x4000:
+            break
+        if cpu.pc < 0xff00:
+            cpu.step()
+            continue
+        if cpu.pc == 0xffbd:
+            ptr = cpu.x + 256 * cpu.y
+            names.append(bytes(m[ptr:ptr+cpu.a]))
+        elif cpu.pc == 0xffba:
+            assert (cpu.a, cpu.x, cpu.y) == (15, 9, 15)
+        elif cpu.pc == 0xffc0:
+            data = iter(replies[len(names)-1])
+            cpu.p &= ~cpu.CARRY
+        elif cpu.pc == 0xffc6:
+            assert cpu.x == 15
+            cpu.p &= ~cpu.CARRY
+        elif cpu.pc == 0xffcf:
+            cpu.a = next(data)
+        elif cpu.pc == 0xffb7:
+            cpu.p |= cpu.ZERO
+        else:
+            assert cpu.pc in (0xffcc, 0xffc3)
+        cpu.pc = cpu.stPopWord() + 1
+    assert cpu.pc == 0x4000
+    assert names == [b"", b"U9"][:len(replies)]
+    assert m[labels["foundB"]+1] == expected
+
+
+ok = b"00, OK,00,00\r"
+probe([], 0, busy=True)
+probe([b"73, TCBM2SD BY YTM 2024,00,02\r"], 3)
+probe([ok, b"73,PI1551 V01.90 (TCBM2SD COMPAT),00,00\r"], 3)
+probe([b"73,CBM DOS V2.6 1551,00,00\r"], 0)
+probe([ok, b"30,SYNTAX ERROR,00,00\r"], 0)
+probe([b"74,TCBM2SD,00,00\r"], 0)
+probe([b"73,TCBM2SD" + b" " * 54], 0)
+print("Port B probe, Arduino and Pi1551 signatures and rejected responses OK")

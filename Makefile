@@ -111,3 +111,7 @@ dual-build: vice-build
 
 dual-test: pair
 	python3 tools/dual-test.py
+
+.PHONY: probe-test
+probe-test: cart
+	python3 tools/probe-test.py

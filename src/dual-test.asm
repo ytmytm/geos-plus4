@@ -1,12 +1,6 @@
 ; ACME fixture entered after DeskTop reaches MainLoop.
 * = $2000
     sei
-    lda #3
-    sta $cedd
-    lda #1
-    sta $848f
-    lda #0
-    sta $8493
     jmp start
 nameA: !text "CD:A.D64"
 nameB: !text "CD:B.D64"

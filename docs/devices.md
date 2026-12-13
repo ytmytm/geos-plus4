@@ -70,7 +70,7 @@ Persist assignments, allowed geometries, shadow limits and any model override. S
 | TCBM2SD | 1551 | Reverse port and driver order |
 | TCBM2SD | TCBM2SD | Independent ports, images, generations and shadow invalidation |
 
-Detect each port independently. Both letters can have the same driveType, so that byte alone cannot select the transport. Test each pair on 64 KiB with different data at the same track/sector, then with Hannes and shadow. Changing one disk must preserve the other slot's state. These are acceptance requirements. The [two-port VICE test](drivers.md#tcbm2sd-on-both-ports) exercises the TCBM2SD pair with a manually enabled B.
+Detect each port independently. Both letters can have the same driveType, so that byte alone cannot select the transport. Test each pair on 64 KiB with different data at the same track/sector, then with Hannes and shadow. Changing one disk must preserve the other slot's state. These are acceptance requirements. The [two-port VICE test](drivers.md#tcbm2sd-on-both-ports) exercises the TCBM2SD pair with automatic B detection.
 
 ### DeskTop Plus/4
 
@@ -113,6 +113,16 @@ The py65 test covers all 15 nonempty masks, four starting positions and retry. S
 * $8000 diskBlkBuf, $8100 fileHeader, $8200 curDirHead and $8300 fileTrScTab are live buffers. Keep overlay staging elsewhere. Restore the name, directory state and BAM on switching or force a reread. Cross-drive copies must preserve application buffers.
 
 ## Detection
+
+### Startup probe for B
+
+The [loader](../src/cart.s) assumes TCBM2SD #8. It copies [probe.s](../src/probe.s) from ROM offset $021D to $0B00 before launching Exomizer. It checks $FEC0 readback and bit 1 of $FEC1 as in the Plus/4 KERNAL at $EDA9. Only a responding parallel port gets an empty OPEN on channel 15. The routine reads up to 64 bytes at $0800 and requires a CR-terminated status 73 containing TCBM2SD. On status 00 it tries U9 once. Pi1551 browser mode treats this as a version query. In the 2024 Arduino sketch UI and UJ call reload_sd_card and close the image. U9 does not enter that branch. An Arduino with a consumed power-on message may remain unrecognized. Unknown devices stay disabled. KERNAL calls can still block on a defective bus.
+
+The result survives in an immediate operand inside the $0700 bridge. On success the bridge writes profile 3 to $CEDD under ROM after decompression. It redirects the booter's JSR at $0994 (operand at PRG offset $0097) to initB. The hook runs after the RAM clear and one-drive initialization, increments NUMDRV and driveType B, then jumps to SetDevice with A still 8. The reference booter stays byte-identical on disk. A negative probe leaves the RAM booter unchanged.
+
+In the [VICE experiment](drivers.md#two-drive-experiment), #9 returned 00 followed by 73,PI1551 V01.90 (TCBM2SD COMPAT),00,00. DeskTop reached MainLoop with no image mounted on B. The [py65 test](../tools/probe-test.py) also uses the Arduino power-on string and rejects ambiguous replies. Physical Arduino and 1551 behavior still need verification.
+
+### Remaining detection requirements
 
 1. Preserve the BASIC boot number first. For cold boot from #10/#11 go straight to IEC. For #8/#9 check the matching TCBM port and independently check IEC during discovery. After startup always use the committed map. Load the profile after the first successful volume open. Distinguish absent, unknown and temporarily empty drives.
 2. Use startup message 73 naming TCBM2SD when still available. Parobek src/t2s-detect.asm tries M-R $C000 and checks for a syntax error. Code 30 alone cannot identify the model. Avoid UI/UJ and I because Arduino reloads the card. U0> modifies EEPROM configuration. An uncertain model requires manual selection and write protection.

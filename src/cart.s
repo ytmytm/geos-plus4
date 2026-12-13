@@ -2,6 +2,7 @@
 .setcpu "6502"
 .include "device.inc"
 .import __BRIDGE_LOAD__, __BRIDGE_SIZE__
+.import __PROBE_LOAD__, __PROBE_SIZE__
 
 .segment "START"
     jmp install
@@ -66,6 +67,11 @@ stub:
 stubEnd:
 
 start:
+    ldx #<__PROBE_SIZE__
+:   lda __PROBE_LOAD__-1,x
+    sta probeB-1,x
+    dex
+    bne :-
     cld
     ldx #<__BRIDGE_SIZE__
 :   lda __BRIDGE_LOAD__-1,x
@@ -159,7 +165,16 @@ selectBank:
     sta $fdd0,x
     stx BANK_SAVE
     jsr installSD
-    sta $fdd0
+.export foundB
+foundB:
+    lda #0
+    beq :+
+    sta BANK_SAVE+2         ; profile B under cartridge ROM
+    ldx #<initB
+    stx $0995               ; redirect the booter's JSR SetDevice
+    ldx #>initB
+    stx $0996
+:   sta $fdd0
     lda #8
     sta $ae
     jmp $0900
@@ -167,6 +182,7 @@ mount:
     lda #0
     sta $fdd0
     sta $fb
+    jsr probeB
     ; TCBM2SD #8 test profile. The card starts in the root directory after reset.
     lda #endName-name
     ldx #<name
@@ -182,6 +198,13 @@ mount:
     jmp $100d               ; SYS4109 from the SFX header
 name: .byte "CD:GEOS.D64"
 endName:
+initB:
+    inc $848d               ; NUMDRV and driveType B after GEOS clears RAM
+    inc $848f
+    jmp $c2b0
+.segment "PROBE"
+.assert __PROBE_SIZE__ < 256, lderror, "probe size"
+    .include "probe.s"
 .assert __BRIDGE_SIZE__ < 256, lderror, "bridge size"
 
 .segment "SYSTEM"

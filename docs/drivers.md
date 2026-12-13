@@ -78,7 +78,7 @@ Initially copy the entire overlay on every slot change, even between identical m
 
 The ROM build redirects the public SetDevice JMP at $C2B0 to [device.s](../src/device.s). Its entry at $CEE5 handles A/B. It returns X=13 for inactive drives, unsupported profiles, C/D and unsafe calls. Other device numbers retain the original $D51D handler. Success runs the original code at $D530 to set FA, drive type and curDrive. EnterDeskTop now guards OpenDisk after a failed selection.
 
-The selector is saved during boot while the high RAM is writable under ROM. The initial profile enables TCBM2SD #8 only. In the integration test B uses the 1551 driver at its original physical #9. The original port table remains intact. A second test uses U0 on both ports. Only D64 overlays are present. The four-slot resolver is still a separate experiment.
+The selector is saved during boot while the high RAM is writable under ROM. The default profile enables TCBM2SD #8. The [startup probe](devices.md#startup-probe-for-b) can add TCBM2SD #9. In the integration test B uses the 1551 driver at its original physical #9. The original port table remains intact. A second test uses U0 on both ports. Only D64 overlays are present. The four-slot resolver is still a separate experiment.
 
 | Resident bytes in build/desktop.map | Offset in build/high.prg including header | Purpose |
 |---|---|---|
@@ -104,9 +104,9 @@ On a switch to B with profile 3, the ROM first copies the #8 image, then execute
 
 Run `make dual-build` followed by `make dual-test`. The [link script](../tools/dual-build.py) uses GNU ld and objcopy to give #9 private copies of the Pi1551 browser state and redirect the first bridge's fallback to the second. Both instances share a temporary card directory. Each maintains its own mounted image. This works for browser mode because its reset, attach and detach hooks are empty. The CPU wrapper alone would be insufficient for full 1551 emulation.
 
-Tested with xplus4 3.10, C1, 64 KiB, Pi1551 revision 23354f2 in native browser mode and DOS ROM 318008-01 configured for both VICE drive slots. The [test](../tools/dual-test.py) boots GEOS.D64 on #8. At DeskTop MainLoop ($C2F6) the monitor loads a [fixture](../src/dual-test.asm) at $2000. It masks IRQs, enables B manually, calls SetDevice ($C2B0) and mounts A.D64 and B.D64 with CD commands through the overlay's private $904D entry. It calls ReadFile ($C1FF) on track 1 sector 0 in A → B → A order, without remounting A on return. Each output page contains 254 payload bytes and two status bytes. All three payloads matched and all six status bytes were zero in build/dual/result.bin.
+Tested with xplus4 3.10, C1, 64 KiB, Pi1551 revision 23354f2 in native browser mode and DOS ROM 318008-01 configured for both VICE drive slots. The [test](../tools/dual-test.py) boots GEOS.D64 on #8. At DeskTop MainLoop ($C2F6) the monitor loads a [fixture](../src/dual-test.asm) at $2000. The test checks NUMDRV=2 and drive types 1,1,0,0 before the fixture runs. The fixture masks IRQs, calls SetDevice ($C2B0) and mounts A.D64 and B.D64 with CD commands through the overlay's private $904D entry. It calls ReadFile ($C1FF) on track 1 sector 0 in A → B → A order, without remounting A on return. Each output page contains 254 payload bytes and two status bytes. All three payloads matched and all six status bytes were zero in build/dual/result.bin.
 
-This tests U0 reads and runtime selection on two emulated ports. It leaves boot discovery, writes, DeskTop icon handling, physical Arduino timing and unplugged drives untested.
+This tests U0 reads and runtime selection on two emulated ports. It leaves boot device selection, writes, DeskTop icon handling, physical Arduino timing and unplugged drives untested.
 
 ### Empty image slot on TCBM2SD
 

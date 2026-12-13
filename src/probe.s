@@ -1,0 +1,79 @@
+; Run at $0B00 before decompression with the system KERNAL visible. Mirror the
+; $EDA9 parallel check before opening channel 15, avoiding IEC fallback.
+probeB:
+    lda #$55
+    sta $fec0
+    cmp $fec0
+    bne absent
+    lda $fec1
+    and #2
+    bne absent
+    jsr statusB             ; A=0, no command on first open
+    lda $0800
+    cmp #'0'
+    bne identify
+    cmp $0801
+    bne absent
+    lda #2                  ; Pi1551 starts with 00. UI would eject Arduino media.
+    jsr statusB
+identify:
+    lda $0800
+    cmp #'7'
+    bne absent
+    lda $0801
+    cmp #'3'
+    bne absent
+    ldx #2
+scan:
+    ldy #0
+:   lda $0800,x
+    beq absent
+    cmp signature,y
+    bne nextByte
+    inx
+    iny
+    cpy #7
+    bne :-
+    lda #DRV_SD
+    sta foundB+1
+absent:
+    rts
+nextByte:
+    inx
+    bne scan
+    rts
+signature: .byte "TCBM2SD"
+query: .byte "U9"
+
+statusB:
+    ldx #<query
+    ldy #>query
+    jsr $ffbd
+    lda #15
+    ldx #9
+    ldy #15
+    jsr $ffba
+    jsr $ffc0
+    bcs invalid
+    ldx #15
+    jsr $ffc6
+    bcs invalid
+    ldy #0
+read:
+    jsr $ffcf
+    cmp #13
+    beq finish
+    sta $0800,y
+    iny
+    cpy #64
+    beq invalid
+    jsr $ffb7
+    beq read
+invalid:
+    ldy #0
+finish:
+    lda #0
+    sta $0800,y
+    jsr $ffcc
+    lda #15
+    jmp $ffc3
