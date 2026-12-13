@@ -1,6 +1,7 @@
 ; DeskTop P/4 V2.0, VLIR record 0. See docs/desktop.md for C64 parallels.
 ; Keep the original CVT metadata, padding and other records verbatim.
 .setcpu "6502"
+.include "geos.inc"
 .segment "CVT"
     .incbin "desktop.cvt", 0, $02fa
 
@@ -12,24 +13,19 @@ main:
 .endmacro
 
 selectDrive = $1af1
-header = $8200
 bam2 = $8900
 bam3 = $9c80             ; conflicts with TED color memory on Plus/4
-driveType = $848e
-curDrive = $8489
 driveData = $88bf       ; indexed by device number
-stashRAM = $c2c8
-changeDevice = $c2bc
 
 original $1956, $1e05
 clearMaps:
     ldy #$dd
     lda #0
-:   sta header,y
+:   sta curDirHead,y
     iny
     bne :-
     ldy $0520
-    cpy #2
+    cpy #DRV_1571
     bcc cleared
     bne twoMaps
     ldy #0
@@ -48,16 +44,16 @@ original $1e2d, $22f3
 
 saveMaps:
     ldy #0
-:   lda header,y
+:   lda curDirHead,y
     sta $8a80,y
     lda bam2,y
     sta $7e00,y
     iny
     bne :-
     ldy $70
-    lda driveType-8,y
+    lda _driveType,y
     and #$0f
-    cmp #3
+    cmp #DRV_1581
     bne saved
     tya
     jsr selectDrive
@@ -73,15 +69,15 @@ restoreMaps:
     jsr $232c
     ldy #0
 :   lda $8a80,y
-    sta header,y
+    sta curDirHead,y
     lda $7e00,y
     sta bam2,y
     iny
     bne :-
     ldy $70
-    lda driveType-8,y
+    lda _driveType,y
     and #$0f
-    cmp #3
+    cmp #DRV_1581
     bne restored
     ldy #0
 :   lda $7f00,y
@@ -146,8 +142,7 @@ swapB:
     bvc done
     pha
     jsr $4086
-    pla
-    sta $16
+    PopB r10L
     jsr selectDrive
     lda driveType+3
     bne done
@@ -155,13 +150,13 @@ swapB:
     jsr moveDrive
     lda #10
     jsr selectDrive
-    lda $16
+    lda r10L
     jsr moveDrive
     lda #11
     jsr selectDrive
     lda #10
     jsr moveDrive
-    lda $16
+    lda r10L
     jsr selectDrive
     jsr $3b4b
     jmp $51a8
@@ -172,48 +167,39 @@ moveDrive:
     pha
     tay
     lda slotLow-8,y
-    sta $04
+    sta r1L
     lda slotHigh-8,y
-    sta $05
-    lda #$90
-    sta $03
-    lda #0
-    sta $02
-    lda #$0d
-    sta $07
-    lda #$80
-    sta $06
-    lda #0
-    sta $08
-    jsr stashRAM
-    pla
-    sta $02
-    lda curDrive
-    pha
+    sta r1H
+    LoadW r0, DISK_BASE
+    LoadW r2, DISK_DRV_LGH
+    LoadB r3L, 0
+    jsr StashRAM         ; Plus/4 $C2C8 jumps to LDX #0 / RTS at $C25C
+    PopB r0L
+    PushB curDrive
     tay
     lda driveData,y
     pha
-    lda driveType-8,y
+    lda _driveType,y
     pha
     bpl physical
-    lda $02
+    lda r0L
     jsr selectDrive
     clv
     bvc moved
 physical:
-    lda $02
-    jsr changeDevice
+    lda r0L
+    jsr ChangeDiskDevice
 moved:
     ldy curDrive
     pla
-    sta driveType-8,y
+    sta _driveType,y
     pla
     sta driveData,y
     pla
     tay
     lda #0
     sta driveData,y
-    sta driveType-8,y
+    sta _driveType,y
     rts
 slotLow:  .byte $00,$80,$00,$80
 slotHigh: .byte $83,$90,$9e,$ab
