@@ -53,8 +53,10 @@ desktop-test: cart desktop-rebuild
 	python3 tools/desktop-test.py
 
 .PHONY: pair
-pair: cart
-	cp "$(GEOS_BIN)/geos_3_53-clean.d64" build/GEOS.D64
+pair: cart desktop-rebuild
+	ca65 -D SPARSE --bin-include-dir build src/desktop-record0.s -o build/desktop-sparse.o
+	ld65 -C src/desktop-record0.cfg build/desktop-sparse.o -o build/desktop-sparse.cvt -m build/desktop-sparse.map
+	python3 tools/bootdisk.py "$(GEOS_BIN)/geos_3_53-clean.d64"
 	sha256sum build/geos.bin build/GEOS.D64 > build/pair.sha256
 
 cart-test: pair

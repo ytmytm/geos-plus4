@@ -94,3 +94,13 @@ In the two-1551 experiment (`make both-test`, xplus4 3.10, C1, DOS 318008-01), b
 This distinction matters for reconstructing startup. A snapshot of curDrive taken after DeskTop initialization cannot reliably identify the boot device. Preserve the boot number before the first probe. The observations do not establish which icon the user sees selected.
 
 A later trace captured DeskTop calling $1AEC from $5A6F to select B and again from $5AB9 to return to A. The current build reaches $5A75 with B active and turbo flags $80/$C0. After the [1551 retry](drivers.md#reopening-a-1551-after-a-switch) it reached MainLoop on A with $C0/$80 and isGEOS=$FF. The test checks the partner at the point of use. Either configured drive can be current at MainLoop, where the active drive must have turbo enabled.
+
+## How a fourth icon overwrote EnterDeskTop
+
+In an unmodified DeskTop P/4 V2.0, $4819 reads curDrive. The entry at $481C computes $14 + (unit AND 3). For #11 this returns $17. At $36FC the code subtracts $14 and indexes two three-byte tables at $36C1 and $36C4. The intended pointers are $377C, $3784 and $378C. Index 3 instead takes high byte $7C and low byte $A2 from the following instruction, producing $7CA2.
+
+In xplus4 3.10 with an isolated 1541 at #11, a store watchpoint on $C060 stopped in the drawing path with the return from $3736 on the stack. A MainLoop dump contained $18 in the stack setup at $C060 and damaged instructions across $BF40 and the $C05D entry. A subsequent jump through $C22C failed before the search at $C06B. Reaching MainLoop alone had hidden the damage.
+
+The SPARSE variant of [record 0](../src/desktop-record0.s) uses the first two icons for A/B or a solitary C/D. The low bit picks the descriptor. The inverse combines that bit with the current pair at $8489. The name lookup at $38BE keeps the three original private buffers and shares a suffix to make room for the inverse. The two fixed ranges $38BE–$38E3 and $4819–$4828 occupy 38 and 16 bytes in build/desktop-sparse.map, with one and four bytes of padding respectively. Record 0 loads and runs at $1956. Its CVT offset is $02FA. The [disk builder](../tools/bootdisk.py) requires a unique contiguous match for each range in the local clean image and extracts the full modified CVT again for comparison. The normal rebuild remains byte-identical.
+
+This temporary mapping assumes the two pairs are never active together. The original C swap and four-drive carousel still need a separate integration. A replacement disk containing the unmodified DeskTop can reproduce the corruption on D. Use the paired DeskTop on every return volume until a runtime compatibility check exists.

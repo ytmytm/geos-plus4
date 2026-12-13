@@ -90,7 +90,49 @@ restoreMaps:
     bne :-
 restored:
     rts
-original $237b, $5374
+original $237b, $38be
+.ifdef SPARSE
+; A/B share the first two descriptors with an isolated C/D boot.
+; Keep the original three name buffers and share their common suffix.
+    lda curDrive
+    cmp #8
+    beq firstName
+    cmp #9
+    beq secondName
+    lda #$36
+    bne storeName
+firstName:
+    lda #$12
+    bne storeName
+secondName:
+    lda #$24
+storeName:
+    sta $00,x
+    lda #2
+    sta $01,x
+    rts
+iconUnit:
+    eor curDrive
+    and #1
+    eor curDrive
+    rts
+    .res $38e4-$1956-(*-main), $ea
+.else
+original $38be, $38e4
+.endif
+original $38e4, $4819
+.ifdef SPARSE
+    lda curDrive
+    and #1
+    clc
+    adc #$14
+    rts
+    jmp iconUnit
+    .res 4, $ea
+.else
+original $4819, $4829
+.endif
+original $4829, $5374
 
 ; Original physical renumbering via #11. Replace before enabling mixed drives.
 swapA:
