@@ -24,7 +24,7 @@ The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop wit
 
 The design swaps code in RAM and stores configuration and slot state separately. The [Configure R VLIR analysis](docs/configure-vlir.md) shows how to separate RAM disk and shadow logic from Hannes access.
 
-The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switches 1746-byte overlays while retaining the 302-byte common tail. In VICE a test profile switches TCBM2SD → 1551 → TCBM2SD after DeskTop starts.
+The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switches 1746-byte overlays while retaining the 302-byte common tail. In VICE a test profile switches TCBM2SD → 1551 → TCBM2SD after DeskTop starts. A [separate test](docs/drivers.md#tcbm2sd-on-both-ports) reads A → B → A through two Pi1551 browser instances after replacing the boot image.
 
 | Command from the repository root | Result |
 |---|---|
@@ -32,6 +32,7 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 | `make device-test` | Run the linked RAM and ROM SetDevice code in py65 with modeled bank switching. |
 | `make cart` | 32 KiB image and ld65 map. Requires original GEOS fragments and TDISK. |
 | `make vice-build` then `make cart-test` | Reset to BASIC, expand KEY and boot GEOS in C0, C1 and C2. Compare RAM after decompression and reach MainLoop. |
+| `make dual-build` then `make dual-test` | Build a private two-port VICE with GNU binutils and verify GEOS ReadFile on two disposable D64 images. |
 | `make pcjoy-test` | [PCJ Calibrator](docs/input.md#the-original-pcj-calibrator). Run the C64 and C128 binaries from PCjoy.d64 with synthetic POT readings in py65. |
 | `make boot-unit-test` | Check BASIC LOAD → SYS for devices 8–11 in stock xplus4 with virtual disks. |
 | `make route-test` | [Resolve GEOS numbers after swaps](docs/devices.md#mapping-geos-numbers-to-hardware). TCBM keeps its port, IEC follows the GEOS number and RAM keeps its base page. Includes carousel-test. |

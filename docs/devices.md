@@ -57,7 +57,7 @@ Here only the IEC drive changes address, from #10 to #9. The 1551 still occupies
 
 **KERNAL caveat.** In Plus/4 ROM 318004-05 the paths at $EDFA and $EE2C call $EDA9 before selecting serial or parallel I/O. A generic TALK or LISTEN for #9 can therefore select TCBM when GEOS B needs IEC. Force IEC for every IEC operation, including DOS commands, probe, upload and renumbering. Conversely, use the actual port for TCBM probes and transfers even when curDrive is #10 or #11. At cold start the BASIC number alone cannot disambiguate a cross-bus duplicate. Preserve the boot transport when known and verify the volume before falling back to keyboard selection.
 
-The [ca65 resolver](../src/route.s) is an isolated prototype. [`make route-test`](../tools/route-test.py) runs it in py65 with the DeskTop permutation, covering 96 mixed rotations with both TCBM port orders, IEC-only and D-only setups and invalid entries. In [the test layout](../src/route.cfg), `build/carousel/route.map` places 62 code bytes at $CEDB–$CF18 and 16 table bytes at $CF19–$CF28. The raw binary starts at offset zero for $CEDB. This leaves 81 of the 159 reclaimed bytes through $CF79. No production ROM space has been allocated. The test assumes successful IEC address changes and checks the resulting routes. It performs no bus I/O.
+The [ca65 resolver](../src/route.s) is an isolated prototype. [`make route-test`](../tools/route-test.py) runs it in py65 with the DeskTop permutation, covering 96 mixed rotations with both TCBM port orders, IEC-only and D-only setups and invalid entries. In [the test layout](../src/route.cfg), `build/carousel/route.map` places 62 code bytes at $CEDB–$CF18 and 16 table bytes at $CF19–$CF28. The raw binary starts at offset zero for $CEDB. This leaves 81 of the 159 reclaimed bytes through $CF79. The ROM build uses this same RAM for the resident A/B switch. The two test layouts cannot coexist as linked. The test assumes successful IEC address changes and checks the resulting routes. It performs no bus I/O.
 
 Persist assignments, allowed geometries, shadow limits and any model override. Session state includes device activity, uploaded drive code version, media generation, ID, geometry and bank range. Discard saved turbo flags, RAM addresses and cached contents at startup. Keep defaults in the boot image and adjustments in RAM. Save profiles explicitly to system media only. Configure may exit after startup.
 
@@ -70,7 +70,7 @@ Persist assignments, allowed geometries, shadow limits and any model override. S
 | TCBM2SD | 1551 | Reverse port and driver order |
 | TCBM2SD | TCBM2SD | Independent ports, images, generations and shadow invalidation |
 
-Detect each port independently. Both letters can have the same driveType, so that byte alone cannot select the transport. Test each pair on 64 KiB with different data at the same track/sector, then with Hannes and shadow. Changing one disk must preserve the other slot's state. These are acceptance requirements. The current VICE test uses only TCBM2SD #8.
+Detect each port independently. Both letters can have the same driveType, so that byte alone cannot select the transport. Test each pair on 64 KiB with different data at the same track/sector, then with Hannes and shadow. Changing one disk must preserve the other slot's state. These are acceptance requirements. The [two-port VICE test](drivers.md#tcbm2sd-on-both-ports) exercises the TCBM2SD pair with a manually enabled B.
 
 ### DeskTop Plus/4
 
@@ -102,9 +102,9 @@ Never issue a physical number change to either TCBM type during a GEOS swap. The
 
 ### EnterDeskTop
 
-In 3.53 entry $C22C leads to $C05D. The original selects the other drive with EOR #1 and can prefer RAM. The [ROM change](../src/desktop.s) occupies exactly $C06B–$C09C (50 bytes, offset $012D–$015E in build/high.prg including the header, map build/desktop.map). It needs no extra resident RAM. It saves the index on the stack during each attempt. Search cycles from the current slot, e.g. C, D, A, B, skipping zero driveType entries. If all attempts fail, show the original dialog and retry. $C09D still calls SetDevice, OpenDisk and GetFile and checks $8157=$34. Success restores the number from $8868 and proceeds to $C0D5.
+In 3.53 entry $C22C leads to $C05D. The original selects the other drive with EOR #1 and can prefer RAM. The [ROM change](../src/desktop.s) occupies exactly $C06B–$C09C (50 bytes, offset $012D–$015E in build/high.prg including the header, map build/desktop.map). It needs no extra resident RAM. It saves the index on the stack during each attempt. Search cycles from the current slot, e.g. C, D, A, B, skipping zero driveType entries. If all attempts fail, show the original dialog and retry. $C09D calls SetDevice, then a guard at $C0A0 skips OpenDisk if X is nonzero. The remaining code calls GetFile and checks $8157=$34. Success restores the number from $8868 and proceeds to $C0D5.
 
-The py65 test covers all 15 nonempty masks, four starting positions and retry. SetDevice, OpenDisk, GetFile and the dialog are simulated. VICE confirmed a real return on A. Keep C/D inactive until SetDevice supports them. A failed switch must also stop the attempt before OpenDisk accesses the previous drive.
+The py65 test covers all 15 nonempty masks, four starting positions and retry. SetDevice, OpenDisk, GetFile and the dialog are simulated. VICE confirmed a real return on A. Keep C/D inactive until SetDevice supports them. The SetDevice failure test checks that OpenDisk cannot run on the previous drive.
 
 ### ABI pitfalls
 

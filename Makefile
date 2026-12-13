@@ -105,6 +105,9 @@ route-test: carousel-test
 device-test: cart
 	python3 tools/device-test.py
 
-.PHONY: dual-build
+.PHONY: dual-build dual-test
 dual-build: vice-build
 	python3 tools/dual-build.py "$(VICE_BUILD)"
+
+dual-test: pair
+	python3 tools/dual-test.py

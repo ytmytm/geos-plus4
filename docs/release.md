@@ -8,7 +8,9 @@ The first milestone is a private, reproducible ROM and boot disk pair. The relea
 2. Connect the [device map](devices.md#mapping-geos-numbers-to-hardware) to startup and SetDevice. Exercise it with two TCBM2SD D64 images on A and B. Move the overlay in 6502 code with no pending return into the replaced region. Remove the boot image and read A → B → A with different contents at the same track and sector. Check application RAM, IRQ state and the active mapping after success and failure.
 3. Prove an independent boot on a 64 KiB machine with just one IEC 1541 at #11. No TCBM, no Hannes, no Configure profile. Start with D64 and the built-in joystick. Exercise real IEC sector reads, then GEOS OpenDisk and GetFile. D must be current and usable in DeskTop even though A–C are absent. Launch an application, replace the boot disk with a disk containing DESK TOP and return through EnterDeskTop. Repeat with a missing disk and retry. A BASIC unit-number test alone does not count.
 
-Keep the compressed kernel in ROM for these tests. The current [map](rom.md) has 797 unassigned bytes after 13696 bytes of reservations. The reservations are estimates. Before moving the kernel to disk, prove that the system PRG can be loaded from the boot volume on each transport. A second file outside the mounted D64 would change the deployment requirements.
+The [two-port test](drivers.md#tcbm2sd-on-both-ports) passes the media replacement and read portion of step 2. It installs the B profile after startup. Discovery, the A–D map and recovery from bus failures still need integration.
+
+Keep the compressed kernel in ROM for these tests. The current [map](rom.md) has 467 unassigned bytes after 13696 bytes of reservations. The reservations are estimates. Before moving the kernel to disk, prove that the system PRG can be loaded from the boot volume on each transport. A second file outside the mounted D64 would change the deployment requirements.
 
 ## Decisions shared by the components
 
@@ -17,7 +19,7 @@ Keep the compressed kernel in ROM for these tests. The current [map](rom.md) has
 | Boot → kernel | Preserve the boot number and known transport across decompression, RAM clearing and probing. Keep keyboard recovery available before any pointer is installed. |
 | Kernel → drivers | Own the committed A–D map in resident RAM. Resolve the device identity on every selection. Separate geometry, transport, medium generation and shadow state. Preserve Add2 and the common file vectors. |
 | DeskTop → kernel | Prepare a proposed permutation. Verify IEC moves and update GEOS state before redraw. Keep TCBM ports and RAM allocations fixed. Never dispatch an IEC request through automatic TCBM selection. |
-| ROM and Hannes → RAM | Locate code, stack and transfer storage visible during each mapping change. Test return to the home bank with TED and IRQ active. The 81 bytes left by the resolver experiment are high RAM and can disappear during either switch. |
+| ROM and Hannes → RAM | Locate code, stack and transfer storage visible during each mapping change. Test return to the home bank with TED and IRQ active. The current resident switch uses the same high RAM as the separate resolver experiment. Combine them only after measuring the new layout. |
 | Configure → running system | Read configuration after the first successful volume open. Save input calibration to the original boot volume. Install the selected driver before normal pointer interrupts. The system must work after boot disk removal. |
 
 ## Completing the release
