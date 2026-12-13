@@ -1,0 +1,68 @@
+"""Cold boot from a single true-drive 1541, then re-enter DeskTop through GEOS."""
+from pathlib import Path
+from subprocess import run, STDOUT
+import sys
+from py65.devices.mpu6502 import MPU
+
+unit = int(sys.argv[2])
+assert 8 <= unit <= 11
+work = Path("build") / f"iec{unit}"
+work.mkdir(exist_ok=True)
+image = Path("build/GEOS.D64").read_bytes()
+disk = work / "boot.d64"
+disk.write_bytes(image)
+commands = ["break $d90a", "g", "delete", "> $055d $08 $12"]  # F2 in C1
+
+
+def stop(pc, name, first, last, go="g"):
+    dest = work / (name + ".bin")
+    dest.unlink(missing_ok=True)
+    commands.extend([f"break ${pc:04x}", go, "delete", "bank ram",
+                     f'bsave "{dest}" 0 ${first:04x} ${last:04x}', "bank default"])
+
+
+stop(0x09a9, "open", 0x8200, 0x88ff)
+stop(0x51a8, "desktop", 0x8140, 0x815c)
+stop(0xc2f6, "loop", 0x3800, 0xc09c)
+stop(0x51a8, "reload", 0x8140, 0x815c, "g $c22c")
+monitor = work / "boot.mon"
+monitor.write_text("\n".join(commands + ["quit", ""]))
+drives = []
+for number in range(8, 12):
+    drives.extend([f"+trapdevice{number}", f"-drive{number}type",
+                   "1541" if number == unit else "0"])
+with (work / "vice.log").open("w") as log:
+    run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice",
+         "-console", "+sound", "-warp", "-c1", "build/geos.bin", *drives,
+         f"-drive{unit}truedrive", f"-{unit}", disk.resolve(), "-initbreak", "reset",
+         "-moncommands", monitor.resolve(), "-limitcycles", "550000000"],
+        stdout=log, stderr=STDOUT, check=True, timeout=100)
+
+opened = bytes(0x8200) + (work/"open.bin").read_bytes()
+bam = image[357*256:358*256]
+assert opened[0x8200:0x8300] == bam
+name = (0x841e, 0x8430, 0x88dc, 0x88ee)[unit-8]
+assert opened[name:name+18] == bam[0x90:0xa2]
+loop = bytes(0x3800) + (work/"loop.bin").read_bytes()
+high = Path("build/high.prg").read_bytes()[2:]
+assert loop[0xbf40:0xc09d] == high[:0xc09d-0xbf40]
+for state in (opened[0x8489:0x8492], loop[0x8489:0x8492]):
+    assert state[0] == unit and state[4] == 1
+    assert state[5:] == bytes(i == unit for i in range(8, 12))
+# Exercise both directions of the icon conversion in the loaded record.
+cpu = MPU()
+cpu.memory[:len(loop)] = loop
+icon = 0x14 + (unit & 1)
+for entry, expected in [(0x4819, icon), (0x4822, unit)]:
+    cpu.pc = entry
+    cpu.stPushWord(0x2fff)
+    for _ in range(12):
+        cpu.step()
+        if cpu.pc == 0x3000:
+            break
+    assert cpu.pc == 0x3000 and cpu.a == expected
+header = (work/"desktop.bin").read_bytes()
+assert header[11:] == b"\xa8\x51DeskTop P/4 V2.0"
+assert (work/"reload.bin").read_bytes() == header
+assert disk.read_bytes() == image
+print(f"IEC 1541 #{unit} only, OpenDisk, disk name, DeskTop, MainLoop and EnterDeskTop OK")

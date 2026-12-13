@@ -16,9 +16,9 @@ Support 1551 (real or Pi1551 emulation) and TCBM2SD in either physical TCBM posi
 
 The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobek. Reset leaves BASIC active. Press **F1 for C0** (`SYS1525`), **F2 for C1** (`SYS1578`) or **F3 for C2** (`SYS1546`). Starting GEOS overwrites the BASIC program in RAM.
 
-`make pair` builds `build/geos.bin`, copies the clean boot disk to `build/GEOS.D64` and writes `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on TCBM2SD #8. Tests use a copy of geos_3_53-clean.d64 with DeskTop. Drive selection and mount error handling are pending.
+`make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and writes `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on TCBM2SD #8. Tests use a copy of geos_3_53-clean.d64 with DeskTop. Drive selection and mount error handling are pending.
 
-**Current status.** DeskTop boots from A (#8). The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 13696 bytes for the pending IEC, RAM disk, Hannes and shadow ports, leaving 15 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+**Current status.** DeskTop boots from TCBM A (#8) or a [single IEC 1541](docs/drivers.md#read-only-iec-1541) at #8, #9, #10 or #11. IEC writes are disabled. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 10240 bytes for the pending 1571, 1581, RAM disk, Hannes and shadow ports, leaving 1465 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 
@@ -28,7 +28,8 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 
 | Command from the repository root | Result |
 |---|---|
-| `make pair` | Local ROM and clean D64 with checksums. Requires the local GEOS inputs. |
+| `make pair` | Local ROM and patched D64 with checksums. Requires the local GEOS inputs. |
+| `make iec-test` | Cold boot with just one 1541 at #11, check the BAM, name and icon mapping, then reload DeskTop. |
 | `make probe-test` | Check both TCBM probes with scripted KERNAL status replies in py65. |
 | `make device-test` | Run the linked RAM and ROM SetDevice code in py65 with modeled bank switching. |
 | `make cart` | 32 KiB image and ld65 map. Requires original GEOS fragments and TDISK. |

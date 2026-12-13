@@ -165,15 +165,18 @@ selectBank:
     ldx #0
     sta $fdd0,x
     stx BANK_SAVE
-foundA:
-    lda #0
-    sta BANK_SAVE+1
-    sta BANK_SAVE+5         ; activeKind
-    ldy #8
-    jsr switchDriver
 foundB:
     lda #0
     sta BANK_SAVE+2
+    ldx #0
+    stx BANK_SAVE+1
+bootUnit:
+    ldy #8
+foundA:
+    lda #0
+    sta BANK_SAVE+1-8,y
+    sta BANK_SAVE+5         ; activeKind
+    jsr switchDriver
     ldx #<initDrives
     stx $0995               ; redirect the booter's JSR SetDevice
     ldx #>initDrives
@@ -184,6 +187,16 @@ foundB:
     jmp $0900
 .export initDrives
 initDrives:
+    lda BANK_SAVE+5
+    cmp #DRV_1541
+    bne parallel
+    ldy bootUnit+1
+    ldx #0
+    stx $848e
+    sta $8486,y
+    tya
+    jmp $c2b0
+parallel:
     lda BANK_SAVE+2
     beq :+
     inc $848d
@@ -204,6 +217,8 @@ skipTurbo:
 .segment "PROBE"
     .include "probe.s"
 mount:
+    lda $ae
+    sta hint+1
     lda #0
     sta $fdd0
     sta $fb
@@ -220,7 +235,7 @@ mount:
     beq launch
     cmp #DRV_SD
     beq :+
-    jmp $fff6               ; unknown boot drive, return to BASIC
+    jmp findIEC
 :
     lda #endName-name
     ldx #<name
@@ -237,6 +252,83 @@ launch:
     jmp $100d               ; SYS4109 from the SFX header
 name: .byte "CD:GEOS.D64"
 endName:
+
+; Try the last BASIC unit first, then scan in numerical order.
+findIEC:
+    lda foundB+1
+    bne unknown
+    ; Allow a cold 1541 to finish its reset before the first ATN.
+    lda #8
+    ldx #0
+    ldy #0
+:   dey
+    bne :-
+    dex
+    bne :-
+    sec
+    sbc #1
+    bne :-
+hint:
+    ldy #0
+    cpy #8
+    bcc scanIEC
+    cpy #12
+    bcs scanIEC
+    jsr identifyIEC
+    beq useIEC
+scanIEC:
+    ldy #8
+:   jsr identifyIEC
+    beq useIEC
+    ldy unit+1
+    iny
+    cpy #12
+    bne :-
+unknown:
+    jmp $fff6
+identifyIEC:
+    sty unit+1
+    ; A parallel port with unknown firmware must never get an IEC reset.
+    cpy #10
+    bcs serialOnly
+    ldx #0
+    cpy #9
+    beq :+
+    ldx #$30
+:   lda #$55
+    sta $fec0,x
+    cmp $fec0,x
+    beq noMatch
+serialOnly:
+    lda #0
+    jsr readStatus
+    lda $0800
+    cmp #'0'
+    bne matchIEC
+    cmp $0801
+    bne noMatch
+    lda #2
+    jsr readStatus
+matchIEC:
+    ldx #bannerEnd-banner-1
+:   lda $0800,x
+    cmp banner,x
+    bne noMatch
+    dex
+    bpl :-
+    inx                     ; X wrapped to $FF, return Z set
+    rts
+noMatch:
+    ldx #1
+    rts
+useIEC:
+    lda unit+1
+    sta bootUnit+1
+    lda #DRV_1541
+    sta foundA+1
+    jmp launch
+banner: .byte "73,CBM DOS V2.6 1541,00,00",0
+bannerEnd:
 .assert __PROBE_SIZE__ >= 256, lderror, "probe size"
 .assert __BRIDGE_SIZE__ < 256, lderror, "bridge size"
 

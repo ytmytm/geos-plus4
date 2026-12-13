@@ -76,18 +76,18 @@ Initially copy the entire overlay on every slot change, even between identical m
 
 ## First resident switch
 
-The ROM build redirects the public SetDevice JMP at $C2B0 to [device.s](../src/device.s). Its entry at $CEE5 handles A/B. It returns X=13 for inactive drives, unsupported profiles, C/D and unsafe calls. Other device numbers retain the original $D51D handler. Success runs the original code at $D530 to set FA, drive type and curDrive. EnterDeskTop now guards OpenDisk after a failed selection.
+The ROM build redirects the public SetDevice JMP at $C2B0 to [device.s](../src/device.s). Its entry at $CEE7 handles A–D. It returns X=13 for inactive drives, unsupported profiles, parallel types on C/D and unsafe calls. Other device numbers retain the original $D51D handler. Success runs the code at $D530 with the limit at $D537 raised to 12 to set FA, drive type and curDrive. EnterDeskTop now guards OpenDisk after a failed selection.
 
 The selector is saved during boot while the high RAM is writable under ROM. The [startup probes](devices.md#startup-probes-for-a-and-b) set both profiles. In the integration test B uses the 1551 driver at its original physical #9. The original port table remains intact. A second test uses U0 on both ports. Only D64 overlays are present. The four-slot resolver is still a separate experiment.
 
 | Resident bytes in build/desktop.map | Offset in build/high.prg including header | Purpose |
 |---|---|---|
 | $CEDB | $0F9D | Runtime cartridge selector $05, $0A or $0F |
-| $CEDC–$CEDD | $0F9E–$0F9F | A/B profile, 0 absent, 2 original 1551, 3 TCBM2SD |
-| $CEDE | $0FA0 | Active driver kind |
-| $CEDF–$CF75 | $0FA1–$1037 | Selection, bridge template and guarded OpenDisk |
+| $CEDC–$CEDF | $0F9E–$0FA1 | A–D profiles, 0 absent, 1 IEC 1541, 2 original 1551, 3 TCBM2SD |
+| $CEE0 | $0FA2 | Active driver kind |
+| $CEE1–$CF79 | $0FA3–$103B | Selection, bridge template and guarded OpenDisk |
 
-The switch occupies 155 bytes, leaving four bytes at $CF76–$CF79. The [cartridge](../src/cart.s) dispatches through $800A (ROM file offset $000A). Its unrolled loops copy exactly six pages and $D2 bytes into RAM under ROM. They leave $96D2–$97FF intact and use no GEOS zero-page registers.
+The switch occupies 159 bytes, leaving no spare bytes before $CF7A. The [cartridge](../src/cart.s) dispatches through $800A (ROM file offset $000A). Its unrolled loops copy exactly six pages and $D2 bytes into RAM under ROM. They leave $96D2–$97FF intact and use no GEOS zero-page registers.
 
 A same-drive selection skips replacement, including a call from EnterTurbo. For a change, the routine checks stack space and rejects a direct return to the overlay pages. It calls ExitTurbo before overwriting code. It saves $0100–$010F on the stack, installs a 16-byte bridge there with IRQs masked and calls it with A=driver kind, X=selector and Y=unit. The ROM service returns X=0 for the restore loop. The bridge restores the system ROM selector and RAM visibility. SetDevice restores the original stack-page bytes and interrupt state. Calls require the normal GEOS RAM mapping with the system ROM selected underneath. The guard checks the immediate caller only. Do not initiate swaps inside nested driver operations.
 
@@ -149,3 +149,13 @@ Sending DOS Initialize on channel 15 before M-W returned 00 and moved the head t
 A separate NO_SYNC occurred after DeskTop had already loaded from A and opened B. In xplus4 3.10 with two 1551 drives and DOS 318008-01, a diagnostic at $31F2 captured X=$21 on return from $3296. A second OpenDisk on the same A returned zero. The head position at that point is unknown.
 
 The [runtime overlay](../src/1551.s) retries the NewDisk and GetDirHead sequence once on X=$21. It saves driveType on the stack and reuses the $8200 pointer set by GetDirHead. The replacement occupies exactly $93F3–$943A (72 bytes, no spare bytes) in build/1551-open.map. The reference build and its checksum are unchanged. The py65 smoke test injects success, persistent errors and an error change. The VICE test checks the actual partner open at $5A75, GEOS volume recognition and an active turbo session at MainLoop before reading A → B → A.
+
+## Read-only IEC 1541
+
+With no recognized TCBM drives, the loader waits about 2.6 million CPU cycles for drive reset. In VICE, an immediate LISTEN after reset could stall before the first secondary address. The delay is empirical. Startup tries the saved BASIC unit ($AE) if valid and then scans #8–11. It skips parallel ports with register readback. The first matching channel 15 banner wins (`73,CBM DOS V2.6 1541,00,00`, with U9 attempted after 00). This selects a single drive by DOS identity. It does not search for a bootable volume across multiple drives. Unsupported DOS variants and bus timeouts need separate handling.
+
+The [driver](../src/iec1541.s) reuses the checked D64 code for the directory and BAM. The ROM range $C73E–$CE46 begins with a 55-byte copy loop. The overlay starts at ROM file offset $4775, maps at $C775 and executes at $9000–$96D1. build/iec1541.map fills the 1746-byte window including internal padding. The shared code and vectors above it stay in RAM.
+
+The driver opens direct channel 2 with #, sends U1 on channel 15, requires status 00, reads 256 bytes and closes channel 2. The system ROM calls use the internal serial entries of Plus/4 KERNAL 318004-05. The bridge at $0100–$010A switches ROM visibility around each call. The transfer saves that stack area and $90–$AA, masks TED interrupt sources because the system routines can execute CLI, and restores the mask and CPU interrupt state. Timer 2 is used by the serial routines. Writes and drive renumbering return $26. A bad DOS reply or incomplete read returns $21. A drive that stops responding during an unbounded KERNAL handshake can still hang the machine.
+
+`make iec-test` runs the [VICE test](../tools/iec-test.py) for D. Pass xplus4 and a unit from 8 to 11 to the script to repeat for another slot after `make pair`. Tested separately at all four addresses in VICE 3.10 xplus4, 64 KiB, C1, one true-drive 1541 with DOS 325302-01+901229-05, traps disabled and a disposable copy of build/GEOS.D64 mounted before reset. The test starts F2 from BASIC, compares sector 18/0 and all 18 name bytes after OpenDisk, verifies the active slot and $BF40–$C09C at MainLoop and enters $C22C to reload DeskTop. py65 checks the loaded icon routines. The disk stays byte-identical. Use the [patched DeskTop](desktop.md#how-a-fourth-icon-overwrote-enterdesktop) on D. No physical 1541, mouse operation or mixed IEC and TCBM setup was tested.
