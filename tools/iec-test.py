@@ -30,6 +30,15 @@ stop(0x09a9, "open", 0x8200, 0x88ff)
 stop(0x51a8, "desktop", 0x8140, 0x815c)
 stop(0xc2f6, "loop", 0x3800, 0xc09c)
 stop(0x51a8, "reload", 0x8140, 0x815c, "g $c22c")
+# Destructive sector test on the local copy, after both DeskTop loads.
+pattern = bytes((i*47+53) & 255 for i in range(256))
+(work/"pattern.bin").write_bytes(pattern)
+fixture = work/"transfer.bin"
+run(["ca65", "src/iec-test.s", "-o", work/"transfer.o"], check=True)
+run(["ld65", "-C", "src/iec-test.cfg", work/"transfer.o", "-o", fixture], check=True)
+commands.extend(["bank ram", f'bload "{fixture}" 0 $2000',
+                 f'bload "{work}/pattern.bin" 0 $5000', "bank default"])
+stop(0x2000 + fixture.stat().st_size, "transfer-result", 0x5100, 0x5208, "g $2000")
 monitor = work / "boot.mon"
 monitor.write_text("\n".join(commands + ["quit", ""]))
 drives = []
@@ -40,7 +49,7 @@ with (work / "vice.log").open("w") as log:
     run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice",
          "-console", "+sound", "-warp", "-c1", "build/geos.bin", *drives,
          f"-drive{unit}truedrive", f"-{unit}", disk.resolve(), "-initbreak", "reset",
-         "-moncommands", monitor.resolve(), "-limitcycles", "550000000"],
+         "-moncommands", monitor.resolve(), "-limitcycles", "180000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
 
 assert resident.read_bytes() == payload
@@ -70,5 +79,9 @@ for entry, expected in [(0x4819, icon), (0x4822, unit)]:
 header = (work/"desktop.bin").read_bytes()
 assert header[11:] == b"\xa8\x51DeskTop P/4 V2.0"
 assert (work/"reload.bin").read_bytes() == header
-assert disk.read_bytes() == image
-print(f"IEC 1541 #{unit} only, OpenDisk, disk name, DeskTop, MainLoop and EnterDeskTop OK")
+assert opened[0x8492+unit-8] == 0xc0
+transfer = (work/"transfer-result.bin").read_bytes()
+assert transfer[256:] == bytes.fromhex("00 00 25 5a 80 00 c0 00 00"), transfer[256:]
+assert transfer[:256] == pattern
+assert disk.read_bytes() == pattern + image[256:]
+print(f"IEC 1541 #{unit} only, OpenDisk, disk name, DeskTop, MainLoop, EnterDeskTop, turbo write, verify, restart and readback OK")

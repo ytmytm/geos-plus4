@@ -1,0 +1,31 @@
+; Run only on a disposable disk after EnterDeskTop has reloaded record 0.
+.setcpu "6502"
+.include "geos.inc"
+.code
+    sei
+    LoadW r1, $0001         ; track 1, sector 0
+    LoadW r4, $5000
+    jsr WriteBlock
+    stx $5200
+    jsr VerWriteBlock
+    stx $5201
+    inc $5002               ; force a mismatch near the start of the sector
+    jsr VerWriteBlock
+    stx $5202
+    ldx #$5a
+    jsr ExitTurbo
+    stx $5203
+    ldy curDrive
+    lda _turboFlags,y
+    sta $5204
+    jsr EnterTurbo
+    stx $5205
+    ldy curDrive
+    lda _turboFlags,y
+    sta $5206
+    LoadW r4, $5100
+    jsr ReadBlock
+    stx $5207
+    ldx #0
+    jsr ExitTurbo
+    stx $5208
