@@ -139,3 +139,8 @@ reverse-test: pair
 .PHONY: both-test
 both-test: pair
 	python3 tools/dual-test.py --both "$(VICE_BUILD)/src/xplus4"
+
+.PHONY: iec-driver
+iec-driver: check
+	ca65 src/iec1541.s -o build/iec1541.o
+	ld65 -C src/iec1541.cfg build/iec1541.o -o build/iec1541.overlay -m build/iec1541.map -Ln build/iec1541.lbl
