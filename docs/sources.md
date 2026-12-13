@@ -1,0 +1,53 @@
+# Sources and reproducibility
+
+Relative paths start at geos-plus4. Git revisions identify reference points. Local trees may contain changes. Inspect local branches with git show or git archive without switching other working trees.
+
+## Plus/4
+
+* [plus4-tcbm2sd, geos](https://github.com/ytmytm/plus4-tcbm2sd/tree/eec8c666dac2575d2ccf0ea0d7c921c6647dd5c1/geos) — the [local extract](../reference/geos) from git archive contains assembly, ld65 configurations, includes and disassembler notes. Use make check to rebuild the local extract. Preserve author credits. See the [upstream license](https://github.com/ytmytm/plus4-tcbm2sd/blob/main/LICENSE_CC_BY_SA_4.0.txt). Separate rights to distribute GEOS remain unresolved.
+* `../kicad-tcbm2sd/Nowy folder/geos/bin/` — GEOS 3.53, geoskernal.8c00-8fff.prg, geoskernal.bf40-fcff.prg, drv1551-original.bin and geos_3_53-clean.d64. High PRG SHA-256 is `bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195`. For disassembly skip two load address bytes and set origin $BF40. Watch for inline data in linear da65 output.
+* The existing local geos/drv1551.prg differs from a fresh ca65 V2.19 (dcdf7ade0) build at one byte, $931E. The BPL at $931D has displacement $EC in the old PRG and $FB in current source (back to $931A). Tests check current source output. The old D64 may differ from the local build.
+* `../kicad-tcbm2sd/geos/` — 3.53 images, disasm-efforts.txt, 4disks, tdisk 1551.usr. `python3 tools/tdisk.py ../kicad-tcbm2sd/geos/geos_3_53.d64` uses c1541 -geosread. Both 3.53 and 3.53 demo produced the same 500 bytes as the USR. ROM notes in `../Pi1551/1551-rom-disassembly.asm`, binary `../kicad-tcbm2sd/1551.318008-01.bin`. Verified bytes at $E979 are 18 65 80 69 00 85 80 60.
+* [Arduino](https://github.com/ytmytm/plus4-tcbm2sd/tree/main/tcbm2sd_arduino/tcbm2sd) — tcbm2sd.ino around lines 665 (O_RDWR), 819–865 (reset, U0), 1537–1607 (transfer). See diskimage.cpp, di_load_image, get_block_num, di_get_ts_image_offs and [hardware and protocol notes](https://github.com/ytmytm/plus4-tcbm2sd/blob/main/HardwareFirmware.md).
+* [Parobek](https://github.com/ytmytm/plus4-parobek) — `../burstcart/parobek/plus4-burstcart/src`, HEAD 46000b46 with local changes. See burstcart.asm, t2s-detect.asm, iec-memcmd.asm and kernal-bridges.asm. A temporary copy was built with `make -B via cpld bin/parobek-via-kernal.bin bin/parobek-cpld-kernal.bin`. KERNAL code ends at $AE60 for VIA and $ADEA for CPLD, data at $ECE5. In this variant $800A already provides kernal_abi_load, $800D handles the wedge and $8013 the ABI version. Avoid reusing C128 entry numbers directly.
+* `../264memory.txt`, `../programmers_reference_guide_for_the_commodore_plus_4.pdf`, `../kicad-tcbm2sd/plus4-kernal-disassembly.txt`, `../lotharek-cpu512/info.txt` and [module description](https://lotharek.pl/productdetail.php?id=257). Emulator sources in `~/vice/vice-emu-code/vice/src/plus4/` include plus4memhannes256k.c (h256k_reg_store, h256k_read, h256k_store), plus4mem.c and plus4memhacks.c.
+
+## DeskTop
+
+Scott Hutter’s [GEOS 64 DeskTop 2.0 disassembly](https://github.com/geos64128/desktop-disassembly/tree/96330235e5b03d4184070c5c6d21018f901b7656) provides six 64tass sources, labels, listings and reference binaries. See the [Plus/4 comparison and rebuild](desktop.md) for verified address differences and the local ca65 workflow.
+
+## C64 and C128 port references
+
+* [mist64/geos](https://github.com/mist64/geos), [reconstruction notes](https://www.pagetable.com/150) and [ytmytm/geos](https://github.com/ytmytm/geos) — drv/, kernal/files/, inc/ and ld65 configurations. Compare protocols and error conventions. Host code has machine-specific dependencies.
+* `~/Maciejdev/c128-geos-rom/geos`, branch c128-rom-romdrv-startup, a64e2c54. **Closest working example** in kernal/files/files6c.s (_SetDevice, Trampoline), kernal/start/extromstartup.s (CopyDriver, JMP $800A), Makefile and EXTROM.md. Actual link order places 1541, 1571, 1581 and EXTROM at $8A00, $9780, $A500 and $B280 respectively. An old header comment suggests another order. Slot size is $0D80. Check the stack before copying a trampoline to $0101.
+* `~/Maciejdev/c128-geos-256k/geos` — STEPS.md describes NewDisk costs. In feature-c128-1571burst (96346aee) inspect drv/drv1571burst.s, ReadBlockCache, CacheFind, ClearCache and indexes in banks 2/3. In feature-c128-256k-disk-cache (ec771f21) kernal/128k/cache.s handles directory access. c128-geos-rom also has branch beamracer-ramexp-diskcache-georam (3bc1d859).
+* `~/Maciejdev/c64-magicdesk-georam` — project-rom/src/main.asm, georamdrv.s and rboot-system.asm cover ROM boot and RAM operations. project-rom/HWTEST.md describes RAM1581 differences. Use project-prep-ram1581/extract-ramdisk to inspect images. configure-2.1.1/ contains four CVTs for 64/128 and R, alongside cfg-2.1.1-release-3.d81 and GEOS64-2.0R-CFG2.1.1.D81.
+* [CIAIDE](https://github.com/ytmytm/c64-ciaide) and `~/Maciejdev/c128-geos-ciaide/acme/geos/` — drv/ide-hdd.tas, CheckBAMSector, memSectorBAM, swapdrv64hdd.tas and setdevice64.tas. Read the GPL notes in README before adapting.
+* [BSW GEOS Programmer’s Reference Guide and Convert documentation](https://www.zimmers.net/anonftp/pub/cbm/geos/programming/documents/index.html), [cc65 include/geos](https://github.com/cc65/cc65/tree/master/include/geos), [geos-common](https://github.com/cc65/cc65/tree/master/libsrc/geos-common). Local headers in /usr/local/share/cc65/include/geos/{gdisk,gfile,gsym,gstruct}.h. Compare parameter and structure semantics and obtain addresses from Plus/4.
+
+Measure sizes from c128-geos-rom/geos without modifying its files.
+
+```sh
+out=$(mktemp -d)
+for n in 1541 1571 1581; do
+  ca65 -I inc -I . -D bsw128=1 -D bsw128rom=1 -D drv1571=1 "drv/drv$n.s" -o "$out/$n.o"
+  ld65 -C "drv/drv$n.cfg" -m "$out/$n.map" "$out/$n.o" -o "$out/$n.bin"
+done
+wc -c "$out"/*.bin
+```
+
+## Configure
+
+[Area6510, GEOSCONF64](https://bitbucket.org/mkgit64/area6510/src/master/releases/geos-geosconf64/) reconstructs CONFIGURE_R with CMD-HD support and fixes for MegaAssembler V5. Treat it separately from versions 2.0 and 2.1.1. Local checkout eb3e9564 in `~/Maciejdev/area6502-geos-megapach-etc/area6510`. Image releases/geos-geosconf64/src/geosconf64-src.d81 is V2.41. Pass another copy to `python3 tools/configure.py "path/to/geosconf64-src.d81"`.
+
+The [extractor](../tools/configure.py) preserves CVTs and the directory index. c1541 displays SRC.geosconf64 but -geosread accepts src.GEOSCONF64. Confirmed Write Image V2.0 and V2.1 formats. Start with README.BUILD, src.GEOSCONF64, src.GCONFMNU, ext.GEO.RAMOP, -D3_ShadowInit, -D3_ShadowCache, -D3_StashDrvDat, -D3_SwapDkNmDat and -TD_EnterTurbo.
+
+For a separate ca65 port start with feature-configure64 (b4497261) in c128-geos-rom/geos. `apps/Configure   V2.0` already contains 10-chain00-boot.s, .grc, geos.cfg and binary references for GUI and driver records. Read the VLIR table, extract geoWrite pages and embedded graphics preserving record numbers, decode text controls, save graphics as .bin, translate macros and reconstruct linking. Compare individual records against the matching version and document intentional differences. Using strings alone loses structure. See the [TopDesk source conversion example](https://www.pagetable.com/218). Porting and upstream publication remain separate tasks.
+
+## VICE and U0 transfer testing
+
+The working variant comes from [Pi1551](https://github.com/ytmytm/Pi1551), locally `../Pi1551/Pi1541`, HEAD 23354f26. See BUILD.md, tools/build_browser_vice_test.py, tests/vice/bridge.c, tests/vice/browser_backend.cpp, src/tcbm2sd_protocol.cpp, src/tcbm_commands.cpp and tools/vice_session.py. It relinks xplus4 with Pi1551 support and a filesystem adapter. A separate patch running the Arduino sketch directly remains unconfirmed. See games/dragon_wars_d82/tests/test_vice.py in TCBM2SD for usage examples.
+
+1. `make vice-build` uses existing Linux VICE objects from `../pico1551/pico-1551/.tools/vice/build-wsl-x86_64`. The script copy and Pi1551 source symlinks live in ignored build/pi. The tested executable is build/pi/build/vice-browser/xplus4. The script compares the original xplus4 SHA-256 before and after linking. The compiler warned of possible snprintf truncation in commands_base.cpp:275. Parobek's build-hackjunk also linked, but the monitor failed to respond to the session synchronization marker.
+2. `make vice` requires ACME, /usr/local/share/vice with PLUS4 ROMs and DRIVES/dos1551-318008-01.bin, and the local geos/bin directory. The [test](../tools/vice.py) creates a disposable D64 copy with a one-block chain in sector 1/0. The [Plus/4 code](../src/read-test.asm) mounts TEST.D64 using KERNAL CD and calls ReadFile through $C1FF. The monitor loads high GEOS, the overlay and common tail. Checks cover X=0 and all 254 bytes at $5000. See build/vice/monitor.json for the monitor trace.
+3. This test confirms reading through 6502 code and emulated ports. It skips DeskTop, second drive selection and SD writes. Use separate image copies for subsequent #9 and A/B switching tests. Standard 1551 emulation and --emulation follow different paths from the TCBM2SD browser backend.

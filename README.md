@@ -1,0 +1,52 @@
+# GEOS 3.53 on the Commodore Plus/4
+
+**The target system needs a 64 KiB Plus/4, a custom 32 KiB ROM and a boot disk with DeskTop.** Hannes support is required, but the hardware is optional. Once GEOS starts, users should be able to remove the boot disk. Only EnterDeskTop needs DESK TOP on any active drive.
+
+[Boot from the BASIC device](docs/devices.md#boot-from-basic) and configure the system automatically. GEOS A, B, C and D mean #8, #9, #10 and #11 respectively. Zero, one or two TCBM drives may be present. IEC-only systems must work, including a single drive at #11 with #8–10 absent. A Hannes RAM disk uses a GEOS number and defaults to a free slot other than A.
+
+Support 1551 (real or Pi1551 emulation) and TCBM2SD in either physical TCBM position (#8 and #9), IEC 1541/1571/1581, and optional shadow caching per physical drive when memory permits. D64, D71 and D81 are required. D80/D82 are future image targets for Pi1551 and TCBM2SD.
+
+## Digital archaeology
+
+[The disk inside DeskTop](docs/archaeology.md) follows the Plus/4 conversion through its credits, a hidden copy of TDISK 1551, three drive icons and a memory address shared by two incompatible uses. It includes a reproducible trace of the original formatter.
+
+[The missing mouse driver](docs/input.md) traces the German input selector to the resident joystick and compares mouse and light-pen interfaces. The [keyboard startup design](docs/input.md#proposed-keyboard-only-startup) covers KoalaPad selection and saving analog PC joystick calibration on the boot disk.
+
+## Running the prototype
+
+The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobek. Reset leaves BASIC active. Press **F1 for C0** (`SYS1525`), **F2 for C1** (`SYS1578`) or **F3 for C2** (`SYS1546`). Starting GEOS overwrites the BASIC program in RAM.
+
+`make cart` builds `build/geos.bin` with the compressed system. The loader tries to mount `GEOS.D64` in the current directory on TCBM2SD #8. Tests use a copy of geos_3_53-clean.d64 with DeskTop. Drive selection and mount error handling are pending.
+
+**Current status.** DeskTop boots on TCBM2SD #8 in VICE. The ROM stores the 1551 code as data. The linker reserves 13696 bytes for the pending IEC, RAM disk, Hannes and shadow ports, leaving 797 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+
+The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
+
+The design swaps code in RAM and stores configuration and slot state separately. The [Configure R VLIR analysis](docs/configure-vlir.md) shows how to separate RAM disk and shadow logic from Hannes access.
+
+Two ca65 sources yield interchangeable 1746-byte overlays and a common 302-byte tail. Changing five call targets unifies the file routines. A 6502 test follows real GEOS vectors through 1551 → TCBM2SD → 1551. Python swaps the overlays and simulates drive operations. A running multi-drive system is still pending.
+
+| Command from the repository root | Result |
+|---|---|
+| `make cart` | 32 KiB image and ld65 map. Requires original GEOS fragments and TDISK. |
+| `make vice-build` then `make cart-test` | Reset to BASIC, expand KEY and boot GEOS in C0, C1 and C2. Compare RAM after decompression and reach MainLoop. |
+| `make pcjoy-test` | [PCJ Calibrator](docs/input.md#the-original-pcj-calibrator). Run the C64 and C128 binaries from PCjoy.d64 with synthetic POT readings in py65. |
+| `make boot-unit-test` | Check BASIC LOAD → SYS for devices 8–11 in stock xplus4 with virtual disks. |
+| `make route-test` | [Resolve GEOS numbers after swaps](docs/devices.md#mapping-geos-numbers-to-hardware). TCBM keeps its port, IEC follows the GEOS number and RAM keeps its base page. Includes carousel-test. |
+| `make renumber-test` | Trace [1551 device number limits](docs/devices.md#physical-renumbering) in py65 using TDISK and DOS ROM 318008-01. |
+| `make archaeology` | Check DeskTop metadata and embedded TDISK, then trace the formatter and joystick in py65 with simulated I/O. |
+| `make desktop-rebuild` | [Partial ca65 rebuild of DeskTop P/4](docs/desktop.md) from a local clean D64. Compare the entire CVT byte for byte. |
+| `make carousel-test` | [Three icons and four drives](docs/desktop.md#three-icons-and-four-drives). Compare the Plus/4 prototype with the 1997 DeskTop128 patch in py65. Requires local ACME sources and a C128 CVT. |
+| `make desktop-test` | py65 and c1541. [DeskTop search on A–D and swap conditions for C](docs/devices.md#desktop-plus4), [BAM conflict with color memory](docs/bam.md). |
+| `make vlir` and `make geo-test` | Inspect local MagicDesk CVTs, measure Exomizer output and run GeoRAM routines in py65. |
+| `make check` | Python 3, ca65 and ld65. Rebuild both drivers and boot code, verify SHA-256 and generate `build/*.overlay` and `build/common.bin`. Check KERNAL JMP instructions when the neighboring GEOS files are available. |
+| `make smoke` | Also requires py65 1.2.0 and the original high GEOS fragment. Tests one block, a read error, writing and the verify call. |
+| `make vice-build` then `make vice` | Local VICE, Pi1551 and ACME. Confirmed 254-byte read through ReadFile → U0 in xplus4. |
+| `make tdisk` | Validate local USR records and extract 500 bytes of drive code to `build/tdisk-0400.bin`. |
+| `make configure` | c1541 and local Area6510 D81. Extract the directory and nine CVTs into `build/configure/`. |
+
+Keep Python assertions enabled. See the [source inventory](docs/sources.md) for paths, provenance and versions.
+
+## Roadmap
+
+The [ROM and boot disk integration plan](docs/release.md) starts with a reproducible pair, a resident A → B → A driver switch and a 64 KiB IEC-only boot from D. It defines separate tests for the kernel, DeskTop, startup and input, disk drivers and Hannes. See [sources and reproducibility](docs/sources.md) for local prerequisites.

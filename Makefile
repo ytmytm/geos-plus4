@@ -1,0 +1,97 @@
+.PHONY: check
+check:
+	python3 tools/check.py
+
+.PHONY: smoke configure
+smoke: check
+	python3 tools/smoke.py
+
+configure:
+	python3 tools/configure.py
+
+.PHONY: tdisk
+tdisk:
+	python3 tools/tdisk.py
+
+PI1551 = ../Pi1551/Pi1541
+VICE_BUILD = ../pico1551/pico-1551/.tools/vice/build-wsl-x86_64
+
+.PHONY: vice-build vice
+vice-build:
+	mkdir -p build/pi/tools
+	cp $(PI1551)/tools/build_browser_vice_test.py build/pi/tools/
+	ln -sfn $(abspath $(PI1551))/src build/pi/src
+	ln -sfn $(abspath $(PI1551))/tests build/pi/tests
+	ln -sfn $(abspath $(PI1551))/uspi build/pi/uspi
+	python3 build/pi/tools/build_browser_vice_test.py --vice-build "$(VICE_BUILD)"
+
+vice: check
+	python3 -B tools/vice.py build/pi/build/vice-browser/xplus4
+
+.PHONY: cart
+GEOS_BIN = ../kicad-tcbm2sd/Nowy folder/geos/bin
+cart: check tdisk
+	printf "%s  %s\n" bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195 "$(GEOS_BIN)/geoskernal.bf40-fcff.prg" | sha256sum -c -
+	ca65 --bin-include-dir "$(GEOS_BIN)" src/desktop.s -o build/desktop.o
+	ld65 -C src/desktop.cfg build/desktop.o -o build/high.prg -m build/desktop.map
+	exomizer sfx 0x0700 -t4 -n -q -s "lda #0 sta 65286" -o build/system.prg \
+		build/boot.bin "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
+		build/common.prg build/high.prg
+	ca65 src/cart.s -o build/cart.o
+	ld65 -C src/cart.cfg build/cart.o -o build/geos.bin -m build/cart.map -Ln build/cart.lbl
+
+.PHONY: cart-test vlir desktop-test desktop-rebuild
+desktop-rebuild:
+	mkdir -p build
+	rm -f build/desktop.cvt
+	c1541 "$(GEOS_BIN)/geos_3_53-clean.d64" -geosread "DESK TOP" build/desktop.cvt
+	ca65 -g --bin-include-dir build src/desktop-record0.s -o build/desktop-record0.o
+	ld65 -C src/desktop-record0.cfg build/desktop-record0.o -o build/desktop-rebuilt.cvt -m build/desktop-record0.map -Ln build/desktop-record0.lbl
+	cmp build/desktop.cvt build/desktop-rebuilt.cvt
+
+desktop-test: cart desktop-rebuild
+	python3 tools/desktop-test.py
+
+cart-test: cart
+	python3 tools/cart-test.py
+
+vlir: cart
+	python3 tools/vlir.py
+
+.PHONY: geo-test
+geo-test: vlir
+	python3 tools/geo-test.py
+
+.PHONY: carousel-test
+carousel-test:
+	mkdir -p build/carousel
+	cd build/carousel && acme -I ../../../../atari-geos/c64-geos-ramdrives ../../../../atari-geos/c64-geos-ramdrives/desktoppatch.tas
+	ca65 -g src/carousel.s -o build/carousel/carousel.o
+	ld65 -C src/carousel.cfg build/carousel/carousel.o -o build/carousel/carousel.bin -m build/carousel/carousel.map
+	python3 tools/carousel-test.py
+
+.PHONY: archaeology
+archaeology: desktop-rebuild tdisk
+	python3 tools/archaeology.py
+
+.PHONY: tcbm-reset-test
+tcbm-reset-test:
+	python3 -B tools/tcbm-reset-test.py
+
+.PHONY: pcjoy-test
+pcjoy-test:
+	python3 tools/pcjoy-test.py
+
+.PHONY: boot-unit-test
+boot-unit-test:
+	python3 tools/boot-unit-test.py
+
+.PHONY: renumber-test
+renumber-test: check tdisk
+	python3 tools/renumber-test.py
+
+.PHONY: route-test
+route-test: carousel-test
+	ca65 src/route.s -o build/carousel/route.o
+	ld65 -C src/route.cfg build/carousel/route.o -o build/carousel/route.bin -m build/carousel/route.map -Ln build/carousel/route.lbl
+	python3 tools/route-test.py

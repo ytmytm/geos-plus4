@@ -1,0 +1,98 @@
+# One 32 KiB GEOS ROM for C0, C1 or C2
+
+## Starting from BASIC
+
+`make cart` builds one 32768-byte `build/geos.bin` image from the [ca65 loader](../src/cart.s) using the [ld65 layout](../src/cart.cfg). It requires Exomizer and the local files in the [source inventory](sources.md). The private ROM contains GEOS code. The prototype boots from TCBM2SD #8. Place GEOS.D64 containing DeskTop in the startup directory. The test uses a copy of geos_3_53-clean.d64 without GEOS KERNAL, GEOS BOOT or TDISK.
+
+| ROM location | Key | BASIC command | Selector |
+|---|---|---|---|
+| C0, replacing 3-PLUS-1 | F1 | SYS1525 | $05 |
+| C1, lower 32 KiB | F2 | SYS1578 | $0A |
+| C2, upper 32 KiB | F3 | SYS1546 | $0F |
+
+After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two bits of $FB distinguish slots. The installer writes a short RAM entry at $05F5, $062A or $060A and calls BASIC KEY ($FF49) via $FCFA. The definition includes SYS and Return. Keep IRQs masked during ROM scanning. Enabling IRQs before Phoenix finished led to the BREAK monitor instead of BASIC. Addresses and keys follow Parobek conventions. Two simultaneous cartridges still need testing.
+
+SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the Exomizer SFX package to $1001. There is no planned return to the BASIC program. After restoring system ROM it sends CD:GEOS.D64 on channel 15 and jumps to $100D (SYS4109). The prototype lacks missing-image and missing-device handling.
+
+Exomizer unpacks the booter to $0900, low KERNAL to $8C00, common tail to $96D2 and high KERNAL to $BF40. Even common.prg needs a PRG header. The unpacker overwrites gaps between segments. Only after SFX returns to $0700 can the helper copy the TCBM2SD overlay from ROM to $9000, restore KERNAL and jump to $0900. $0700 belongs to BASIC's working stack and is for startup only. DeskTop clears $FB at $51B6. Runtime switching needs permanent storage for the selector and bridge.
+
+## What must run before the first disk read?
+
+The boot device must be usable before Configure can read its own settings. The full configurator can run later. Use the [BASIC boot device](devices.md#boot-from-basic) automatically. Keep keyboard selection in ROM for recovery. Do not depend on a saved slot map, an input driver or Hannes for this step. Treat a command to mount an image as specific to a known adapter. A real drive with a boot disk already inserted needs no such command.
+
+### Capturing the boot number
+
+On Plus/4 KERNAL 318004-05, SETLFS ($FFBA → $F413) stores X at FA ($AE). [`make boot-unit-test`](../tools/boot-unit-test.py) used xplus4 3.8 with a single virtual disk per run and true drive emulation disabled. BASIC executed `LOAD"UNIT",n,1` followed by `SYS4608`. At $1200 the seven loaded bytes matched the test file and $AE held $08, $09, $0A and $0B in the four runs. This checks BASIC handoff only. It does not test physical bus detection, GEOS drivers or a standalone function key launch.
+
+Capture FA on entry to the ROM before the first SETLFS. Preserve it separately from the cartridge selector and the current I/O device across SFX and initialization. Changing just the LDX in the mount routine would still issue an adapter-specific command to the wrong class of device. The bridge and the booter must agree on transport, unit, driveType index and curDrive. Treat NUMDRV as a count. A single drive at #11 must not turn into #8 or require three dummy drives.
+
+### Preferred path with the system in ROM
+
+1. Install just the boot device's GEOS overlay and, for a real 1551, supply its drive code from ROM. Start with a provisional single-drive configuration. The other physical drivers remain available in the ROM catalog for later switching.
+2. Open the boot volume. Use GEOS file routines to load Configure, its saved settings and the [input selector and calibrator](input.md#proposed-keyboard-only-startup). Keep the physical boot identity while assigning logical slots. Save calibration to that same volume.
+3. Finish configuration before launching DESK TOP. Retain the active input driver and every disk driver needed after ejecting the boot disk. EnterDeskTop must bypass cold-start setup.
+
+The [ROM bridge](../src/cart.s) already installs the TCBM2SD overlay after decompression. The [booter](../reference/geos/geosboot.s) clears $8000–$8BFF, initializes the joystick, sets one drive and forces #8. In the assembled 295-byte PRG loaded at $0900, JSR SetDevice is at $0994 and JSR OpenDisk at $09A6. The older address comments in the source predate code removal. Insert disk-based setup after a successful OpenDisk and before loading DESK TOP. A ROM device selector alone would be insufficient until both the bridge and booter stop forcing #8 and the TCBM offsets.
+
+### Alternative with the system on disk
+
+The Plus/4 system KERNAL can load a plain CBM PRG before GEOS exists. Use SETNAM ($FFBD), SETLFS ($FFBA) and LOAD ($FFD5) from low RAM with the system ROM visible. A GEOS VLIR record needs a separate reader. This first file could contain the whole compressed system or a small setup program. Validate the load result, size and entry point before transferring control. A setup program run before Exomizer must explicitly carry its decisions across decompression and the booter's RAM clear. Loading Configure after OpenDisk avoids that extra handoff.
+
+**Local experiment, C0 only.** A temporary build omitted the embedded SYSTEM and copySystem. The RAM bridge selected the system ROM and called LOAD with A=0, logical file 1, device 8, secondary address 1 and filename GEOSSYS. The PRG starts with $01 $10. Its 12956 payload bytes load at $1001–$429C. Execution starts at $100D. The bridge then follows the existing SFX return path at $0700. This experiment used a fixed filename and stopped on load error. It did not implement the recovery menu or change the default ROM.
+
+| Test | Result |
+|---|---|
+| VICE 3.10 xplus4, Pi1551 browser backend #8, C0, GEOSSYS copied from build/system.prg alongside a temporary GEOS.D64 | LOAD before CD:GEOS.D64 matched all 12956 bytes. At $0900 the decompressed segments and TCBM2SD overlay matched. DeskTop reached $51A8, MainLoop $C2F6 and EnterDeskTop $C22C returned to $51A8. |
+| Same backend, PRG inside a mounted copy of the clean D64 | The GEOS.SYS trial returned from LOAD without reaching $100D. A GEOSSYS trial with IRQ enabled also failed to reach $100D. The cause is unresolved. |
+| VICE true-drive trials with GEOSSYS on D64, 1541 and 1551 at #8, VICE 3.8 | Neither reached $100D before the cycle limit. Reading GEOSSYS back with c1541 matched the original PRG. These trials do not establish hardware behavior. |
+
+The successful variant keeps the **system PRG outside the image**. It proves a useful adapter-specific fallback. Booting solely from a physical disk or mounted image via LOAD remains unverified. No Arduino firmware or physical drive was tested.
+
+The experimental ld65 map in `build/load/root/cart.map` places START at $8000–$80D1 and BRIDGE at $80D2–$8138 (execution $0700–$0766). The last reservation ends at $C650. That leaves **13743 bytes** at $C651–$FBFF, including no budget yet for recovery or device selection. The default map below is unchanged.
+
+## Memory map and reservations
+
+Inclusive ranges from build/cart.map. ROM file offset equals CPU read address minus $8000. BRIDGE has a separate execution address. ROM and underlying RAM are distinct.
+
+| CPU read address | Bytes | Contents |
+|---|---:|---|
+| $8000–$80EC | 237 | Header, KEY, SYS and copy routine |
+| $80ED–$812E | 66 | BRIDGE, runs at $0700–$0741 |
+| $812F–$B3CA | 12956 | SFX package with decompressor, excluding two PRG address bytes |
+| $B3CB–$C362 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $C363–$D0E2 | 3456 | IEC 1541 reserve |
+| $D0E3–$DE62 | 3456 | IEC 1571 reserve |
+| $DE63–$EBE2 | 3456 | IEC 1581 reserve |
+| $EBE3–$F2E2 | 1792 | RAM disk reserve |
+| $F2E3–$F4E2 | 512 | Hannes bank access reserve |
+| $F4E3–$F8E2 | 1024 | Shadow reserve |
+| $F8E3–$FBFF | **797** | Unallocated |
+| $FC00–$FFFF | 1024 | Excluded |
+
+With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
+
+**13696 bytes of $FF padding are reserved for required ports.** Each $0D80 allocation matches a GEOS64 slot including drive code and fits the examined IEC variants. The RAM disk baseline is [Configure R](configure-vlir.md) record 5. The 512-byte Hannes and 1024-byte shadow estimates need measurement. Shadow also needs expansion space for sectors and metadata. Physical 1581 and D81 support is required regardless of RAM disk capacity. Even 512 KiB Hannes cannot hold a full RAM1581 image.
+
+Reservations protect space against loader growth. Replace padding with code as each port progresses and check the map after every link. ROM capacity leaves the active $9000 code limit at 1746 bytes. Only TCBM2SD currently runs from this catalog.
+
+## If the code outgrows ROM
+
+1. The system package occupies 12956 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 12956 bytes for **13753 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
+3. After boot, switching drivers must work with the boot disk removed. EnterDeskTop searches any active drive for DESK TOP. Configure and its drivers may ship as a boot disk VLIR file. Every record needed later must already have a persistent copy in ROM or reserved RAM before handing over control. On 64 KiB the overlay catalog stays in ROM. IEC, RAM disk and shadow take priority over D80/D82 and CIAIDE-style BAM paging.
+
+## Verification
+
+Run `make vice-build` then `make cart-test`. The [VICE test](../tools/cart-test.py) mounts the same ROM via -functionlo/-functionhi (16 KiB each), -c1 and -c2 with a fresh GEOS.D64 copy in the Pi1551 backend each time. It checks KEY length and text in BASIC and sets $055D/$055E as KERNAL routine $DC2C would. The system reads the command itself. The test skips the physical keypress.
+
+At $0900 the test compares every segment and the active overlay byte for byte. It checks the DeskTop P/4 V2.0 header at $51A8 and curDrive=8 in MainLoop at $C2F6. In C0 the monitor also calls $C22C and checks reentry with the same header. In C1 it tests the [RAM RESET and ToBASIC paths](reset.md). Logs and dumps go to build/c0, build/c1 and build/c2. Writes, GUI interaction after startup, physical TED and Arduino remain untested.
+
+## Calling drivers
+
+**Default design.** Preserve the full $9000 interface and replace the RAM image as Configure does with expansion memory. Store one ROM copy per code variant and separate state for four devices. Before skipping copies between identical devices, separate all data modified inside the driver. Hannes need not hold duplicate ROM images.
+
+**If $9000–$96D1 fills up**, first move drive code uploads, detection, geometry tables and routines using zero-page parameters to ROM. Keep ABI vectors, state, buffer access and critical transfer loops in RAM. Reclaimed space may hold part of the bridge. Mapping instructions must execute below $8000 or from another always-visible region.
+
+Running entire drivers from ROM requires redesigning data access. After STA $FF3E the CPU cannot read $8000 diskBlkBuf, $8200 curDirHead, $8489 curDrive, its $9000 vectors or the GEOS jump table in RAM. Switching the next instruction in place after a simple JSR from $9000 will fail. Writes under ROM do not enable reads. Block operations need a bridge, buffer or explicit ROM/RAM transitions. Locate permanent bridge space, verify stack returns and IRQ handling, then measure per-sector costs.
+
+The next test is a real overlay switch through SetDevice on Plus/4. The ROM contains both the 1551 driver and its drive code but only runs TCBM2SD so far. The target system keeps the ROM connected after startup.

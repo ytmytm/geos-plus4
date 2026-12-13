@@ -1,0 +1,51 @@
+# Warm RESET, EnterDeskTop and ToBASIC
+
+## Which vector runs?
+
+The [booter](../reference/geos/geosboot.s) first writes temporary RESET and IRQ vectors under ROM. It later copies five bytes from $C0FB–$C0FF to $FFFB–$FFFF. At MainLoop the C1 test read `A4 CC C1 CE E2 F7` at $FFFA–$FFFF in RAM. The middle pair selects **RESET at $CEC1**. The first pair occupies the nominal NMI vector position. The boot disk prompt comes from the RESET path. The last pair points to IRQ at $F7E2.
+
+With the system ROM visible, $FFFC instead points to $FFF6. The system ROM there enables ROM and jumps to $F2A4 at $FFF9. A GEOS RAM hook cannot intercept that vector fetch. Keep cold startup in BASIC with the [function key launcher](rom.md).
+
+## Original 3.53 behavior
+
+* $CEC1 resets the stack, masks IRQs and clears decimal mode. $CEC6–$CED3 writes $7F to $FD30 and $FF08 and checks bit 5 of $FF08. A low bit branches to ToBASIC at $CE96. Otherwise $CED5 calls FirstInit ($C271).
+* $CED8 calls $C332. $CEDC checks NUMDRV. Unless it equals one, the code asks to turn off the second drive and waits for 256 consecutive reads of $FEC1 below 3. Then it asks to turn on A. At $CF32 it requires 256 consecutive zero reads of $FEF1. These loops have no timeout.
+* $CF49 displays the boot disk dialog at $CDD6 with text at $CE12. $CF4C–$CF6D calls system ROM via $C2D4 and inline addresses. SETNAM ($FFBD) takes nine bytes at $CF71, **GEOS BOOT**. SETLFS ($FFBA) uses A=X=Y=8. After another $FEF1 wait, LOAD ($FFD5) runs with A=0. Carry set returns to $CF32. Success jumps to $0903 inside the loaded booter.
+* The ordinary EnterDeskTop dialog at $C010 is separate. Its filename at $C006 is **DESK TOP**. A disk with only DeskTop cannot satisfy the legacy RESET loader. This explains the missing-file case independently of possible drive reset, mount or port timing problems.
+
+## ROM build change
+
+The [ca65 patch](../src/desktop.s) retains the keyboard escape and FirstInit. At $CED8 it replaces JSR $C332 with JMP $C22C. EnterDeskTop resets its stack and calls $C332 and $C39E itself before [searching active slots](devices.md#enterdesktop). The RAM handler no longer polls either TCBM port directly, loads GEOS BOOT or needs a resident $0903. Keep the mapping and active driver intact when entering it.
+
+| Segment in build/desktop.map | Offset in build/high.prg | RAM address | Bytes |
+|---|---|---|---:|
+| WARM | $0F9A–$0F9C | $CED8–$CEDA | 3 |
+| SPARE | $0F9D–$103B | $CEDB–$CF79 | 159 |
+
+Offsets include the two-byte PRG header. The high fragment loads at $BF40 from the compressed system package. These offsets are internal to that PRG, not raw cartridge offsets. SPARE is zero-filled, available for future resident code after checking any private application references. Leave $CF7A intact because $C23B jumps there. The compressed package shrank from 13060 to 12956 bytes. This recovers 104 ROM bytes and leaves 797 unallocated after port reservations. The active disk overlay still ends at $96D1.
+
+## Standalone GEOS on TCBM2SD
+
+The separate project at `../kicad-tcbm2sd/Nowy folder/geos` builds `warmreset.prg` from the original high fragment with ca65 and ld65. Its `warmreset.map` has the same WARM and SPARE ranges above. Only $CED8–$CF79 changes. The stock EnterDeskTop at $C05D and its drive selection remain intact. Exomizer includes the patched high fragment in GEOS. The distribution keeps GEOS BOOT for compatibility with the earlier loader.
+
+Build the standalone project with `make` in that directory. From this repository run `make vice-build` if needed and then `make tcbm-reset-test`. The [test](../tools/tcbm-reset-test.py) uses xplus4 3.10, the Pi1551 browser backend at #8 and no GEOS cartridge.
+
+* The test extracts GEOS from a disposable copy of geostcbm.d64 to the card directory and scratches GEOS BOOT on the copy. The browser serves KERNAL LOAD from the directory in this setup. With only the mounted D64 and no extracted PRG, the load returned error $04. GEOS block reads use the mounted image.
+* After CD:TEST.D64 and LOAD the test compares the PRG payload and checks the decompressed high fragment at $0900 entry. DeskTop must launch and reach MainLoop. The test clears the DeskTop header at $8140–$815C so a stale header cannot pass.
+* A temporary JMP ($FFFC) at $0903 follows the live RAM vector through $CEC1 and $C22C. DeskTop must restore the header at $51A8 entry and reach $C2F6 again. This tests recovery with a working mounted disk. The CPU reset and hardware limits below still apply.
+
+The run passed with the local browser build identified by `build/pi/build/vice-browser/build.json`. Both visits to MainLoop succeeded. A separate xplus4 3.8 comparison at $0900 found no differences outside $CED8–$CF79 in $0900–$FCFF between fresh builds before and after the patch. The previously distributed D64 also differs at $931E ($EC in the image, $FB in both fresh builds). This changes the BPL destination from $930B to $931A and predates the reset change.
+
+## Moving infrequent code to ROM
+
+The reset change already frees a contiguous region without requiring a bank switch. Keep these two other routines in RAM for now.
+
+* ToBASIC ($C241 → $CE96–$CEC0) occupies 43 bytes. Its first 15 bytes copy a 28-byte routine to $FFDD–$FFF8 and jump there. It blanks the screen, clears $C000–$FCFF including its own original code, then executes STA $FF3E at $FFF6. Execution continues in system ROM at $FFF9. A cartridge replacement would have to select system ROM before the final handoff. Count the selector, bridge and RAM stub against a maximum saving of 43 bytes.
+* EnterDeskTop ($C22C → $C05D–$C0D4) spans 120 bytes before StartAppl at $C0D5. It reads RAM under ROM and calls GEOS repeatedly. A future option is to copy the routine from ROM to scratch RAM once the application has terminated. Verify that GetFile, interrupts and the loaded DeskTop cannot overwrite the running copy. Keep the public entry and StartAppl fixed. The upper bound excludes filename and dialog data. Neither routine has been moved in this build.
+
+## Tests and limits
+
+* `make desktop-test` uses py65 and stubbed initialization, dialogs and ROM calls. It checks the original LOAD success and retry destinations, both keyboard escape branches and the new jump to EnterDeskTop.
+* `make cart-test` runs xplus4 3.10 with Pi1551 browser backend, C1 and TCBM2SD #8. The loader mounts a disposable copy of geos_3_53-clean.d64 as GEOS.D64. From MainLoop the monitor checks the RAM vector and explicitly starts execution at $CEC1. The original handler reached $CF32 and the dialog call at $CF49 in a baseline probe. The patched path reaches $C22C and reloads the DeskTop header at $51A8. A separate call to $C241 checks RAM clearing before ROM activation and BASIC entry at $D90A. BASIC later writes to the end of page $FC.
+* **Monitor CPU reset is a separate experiment.** In this build `reset 0` from MainLoop stopped at $FFF6 and then BASIC, even though the underlying RAM vector remained $CEC1. A minimal test without GEOS wrote $1234 to the RAM vector, executed STA $FF3F in low RAM, verified the visible vector and issued `reset 0` with breakpoints at $1234 and $FFF6. It reached $FFF6. Direct entry at $CEC1 tests software recovery only.
+* Physical RESET, Pi1551 drive emulation mode, Arduino and a physical 1551 remain unverified. A reset during a transfer, loss of a mounted image, invalid overlay, stale turbo state or a partially written BAM requires additional recovery. Avoid flushing uncertain data to a newly mounted disk. The current path assumes a working GEOS RAM image, driver and accessible DeskTop.

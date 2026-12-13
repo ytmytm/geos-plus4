@@ -1,0 +1,87 @@
+# DeskTop P/4 V2.0 incremental rebuild
+
+Use the Plus/4 DESK TOP from geos_3_53-clean.d64 as the binary reference. Scott Hutter's [GEOS 64 DeskTop 2.0 disassembly](https://github.com/geos64128/desktop-disassembly/tree/96330235e5b03d4184070c5c6d21018f901b7656) helps identify routines. Its absolute addresses, CVT metadata and record lengths are specific to C64.
+
+For the history behind these changes, see [The disk inside DeskTop](archaeology.md). The [formatter trace](../tools/archaeology.py) also identifies direct calls into the 1551 driver from record 1.
+
+## Local workflow
+
+Run `make desktop-rebuild` with c1541, ca65, ld65 and cmp. The target extracts `build/desktop.cvt` from the clean image, assembles [four regions](../src/desktop-record0.s), links with [desktop-record0.cfg](../src/desktop-record0.cfg) and compares `build/desktop-rebuilt.cvt` with the entire extracted file. No network access or C64 files are required. The local 30727-byte CVT has SHA-256 `f77eb8ed8e27489ebe792a38c86c40e151c6157c19da1db356ffcab3daca3a4e`. Keep private binaries under build/.
+
+The source reconstructs 289 bytes of record 0. It includes all remaining bytes from the original, including metadata, record padding and overlays. The original behavior is intentional in this reference target. Keep the comparison intact when adding a separate patched target. The test image still contains the original [TED conflict](bam.md) and [physical drive swap](devices.md#desktop-plus4).
+
+The ld65 map and monitor labels are in build/desktop-record0.map and build/desktop-record0.lbl. CVT and OTHER are file-only segments. CODE starts at file offset $02FA and loads at $1956. Its $41CE bytes occupy $1956–$5B23. The application entry is $51A8. The 34 bytes before the overlay at $5B46 have no verified free-space status. This rebuild adds zero resident bytes and changes no ROM allocation.
+
+| Purpose | C64 address | Plus/4 address | Plus/4 CVT offset | Bytes |
+|---|---|---|---|---:|
+| Clear maps during erase | $1E05 | $1E05 | $07A9 | 40 |
+| Save maps | $22F3 | $22F3 | $0C97 | 43 |
+| Restore maps | $2350 | $2350 | $0CF4 | 43 |
+| Swap A/B with C, including tables | $5331 | $5374 | $3D18 | 163 |
+
+The three BAM regions match byte for byte. The swap region differs in 12 operand bytes. In particular C64 s5374 corresponds to Plus/4 $53B7. Using the C64 address directly on Plus/4 would restart the swap. Each original span in the assembly checks its starting offset to detect accidental shifts.
+
+`make desktop-test` uses the rebuilt file in py65. It tests the swap sequence and guards, forces three types through the erase fragment and runs save and restore for types 2 and 3 with drive calls stubbed. In a separate c1541 test, importing the rebuilt CVT via -geoswrite into a freshly formatted scratch D64 and exporting via -geosread changed only zero-based offsets 1, 19 and 20 in the directory entry. These bytes belong to disk location fields. This checks file transport. Booting a modified application still needs its own test.
+
+## Comparing the six records
+
+Upstream record1.tas through record6.tas map to zero-based VLIR records 0 through 5. The C64 target files include a two-byte PRG address and may include padding. Use the record table at CVT offset 508 to determine actual lengths. The payload begins at 762. Advance by 254 times the block count per record. Size is (blocks − 1) × 254 + final pointer − 1.
+
+| VLIR | C64 target/desktop.cvt bytes | Plus/4 bytes | Plus/4 file offset (decimal) |
+|---:|---:|---:|---:|
+| 0 | 16829 | 16846 | 762 |
+| 1 | 2297 | 2687 | 17780 |
+| 2 | 2784 | 2744 | 20574 |
+| 3 | 2426 | 2448 | 23368 |
+| 4 | 2701 | 2697 | 25908 |
+| 5 | 2144 | 2025 | 28702 |
+
+C64 [record1.tas](https://github.com/geos64128/desktop-disassembly/blob/96330235e5b03d4184070c5c6d21018f901b7656/record1.tas#L6553-L6574) loads overlays at $5B1E with a $0AE2-byte limit. Plus/4 instructions at $5456–$5466 set $5B46 and $0ABA before ReadRecord. Both buffers end at $65FF inclusive. The largest observed Plus/4 overlay leaves two bytes in that buffer. A scan of records 1–5 found no literal little-endian $9C80 or $8900, or direct JSR $C2BC / $C2C8. Indirect accesses still require review.
+
+## Reproducing the C64 baseline
+
+With the pinned checkout in build/upstream-desktop and a native 64tass on PATH, run from the project root.
+
+```sh
+set -e
+mkdir -p build/desktop64
+cd build/upstream-desktop
+git rev-parse HEAD
+for n in 1 2 3 4 5 6; do
+    64tass -q "record$n.tas" -o "../desktop64/record$n"
+    cmp "../desktop64/record$n" "target/record$n"
+    tail -c +3 "../desktop64/record$n" | cmp - "original_data/record$n.bin"
+done
+```
+
+All six comparisons passed with native 64tass 1.56.2625. The local build did not run bundled executables or use createcvt.c to generate Plus/4 metadata. Check redistribution rights before publishing any upstream code or GEOS images.
+
+## Three icons and four drives
+
+The Plus/4 record 0 icon table at $377C–$3793 contains three eight-byte descriptors. The first two point to $3794. The third points to $3806, which can start dragging icon $16 and set $024C. The drop path through $4F56 selects $5374 or $5377. The keyboard table at $5306 with target bytes at $5313 and $5320 provides another route. The German help in VLIR record 5 describes swapping with C. `make desktop-test` verifies the three handler pointers and runs the dispatcher from $52F0 through CallRoutine ($C1D8) for key codes $C1 and $C2. This tests dispatch after key decoding, without mouse or keyboard hardware.
+
+### Historical implementation
+
+Maciej “YTM/Elysium” Witkowiak's [desktoppatch.tas](https://github.com/ytmytm/c64-geos-ramdrives/blob/454d7a8f8465e015a45db6db027973570a6e7baa/desktoppatch.tas), dated 1997-12-10, targets DeskTop128 2.0. The repository also contains RAM drive auto-exec installers. The patch itself assembles as a code fragment. The examined 128 desk B3 V2.0 CVT loads record 0 at $0D02. The A entry at $4FFE retains LDA #8 and BIT. The patch starts at $5001 (B entry), offset $42FF within the record, $45F9 in this CVT. ACME produces 138 bytes plus the two-byte PRG header. See the upstream GPL v2 notice before redistribution.
+
+For three drives the original uses #11 as temporary storage. With four it saves the bytes aliased by driveType and turboFlags at index 16−8, then performs four ChangeDiskDevice operations. For target A these are #8 → #16, #10 → #8, #11 → #10 and #16 → #11. It restores the aliased bytes afterwards. The source requires extended SetDevice checks and tests sysRAMFlg bit 6. This is different from [Area6510 InstallDriveD](https://bitbucket.org/mkgit64/area6510/src/master/releases/geos-instdrvd/), whose README warns that stock DeskTop V2 cannot swap with D occupied.
+
+### Plus/4 rotation experiment
+
+Letters in the table identify the original devices. The first three columns after the action are screen positions. Only one device is hidden.
+
+| Action | A icon | B icon | C icon | Hidden |
+|---|---|---|---|---|
+| Start | A | B | C | D |
+| C onto A | C | B | D | A |
+| C onto A again | D | B | A | C |
+| C onto A again | A | B | C | D |
+| C onto B | A | C | D | B |
+
+With three devices, exchange the target and C directly. With four, C replaces the target, the hidden device takes C and the displaced device becomes hidden. The other working position stays fixed. The [ca65 prototype](../src/carousel.s) permutes four device identities. Treat the result as a proposed slot table. [Resolve the transport](devices.md#mapping-geos-numbers-to-hardware) and physically renumber only moving IEC drives before publishing the new table. The prototype itself makes no ChangeDiskDevice calls. Keep the driver, turbo state, BAM and shadow identity with each drive.
+
+Run `make carousel-test` with ACME, ca65, ld65, py65, `../../atari-geos/c64-geos-ramdrives` and `../../c128-geos-256k/geos/128_desktop.cvt`. The [test](../tools/carousel-test.py) executes the assembled historical patch with stubbed selection, renumbering and UI calls. Distinct type bytes track drive identities. It compares all 6 three-drive and 24 four-drive permutations for both targets, plus missing-icon guards on Plus/4. ACME warns about old binary literal widths and the implicit CBM output format.
+
+The [test layout](../src/carousel.cfg) fits within the existing 163-byte swap region. In build/carousel/carousel.map the code occupies $5374–$539C (41 bytes), leaving 118 bytes through $5412. The four-byte table occupies $5413–$5416. The raw test binary starts at offset zero for $5374 and the table is at offset $9F. Neither the boot disk nor the reference rebuild installs it.
+
+**Integration work.** Initialize the mapping from active devices, using zero for an absent position. Validate all intermediate and final addresses, perform supported device changes and verify the resulting assignments before committing the rotation. Preserve the old view on failure. The experiment returns to its caller, while the original success path redraws through $3B4B and $51A8. Add that UI handling and preserve the map across redraws. Audit both directions of icon conversion ($4819/$481C and $4822), the current-drive comparison at $4F61, the EOR #1 partner lookup at $5A4B, drive names, copy destinations and the $88C3 expansion gate. Test mixed A/B operations with both TCBM orders before enabling the patch.

@@ -1,0 +1,134 @@
+# The missing mouse driver
+
+*Digital archaeology of GEOS 3.53 for the Commodore Plus/4*
+
+The fourth entry of the German DeskTop geos menu says “Eingabe wählen” (select input). The file type list even calls the device a “C64 Eingabetr.”. What would happen if someone supplied the missing file?
+
+## What survived the conversion
+
+I checked the linked directory sectors of `geos_3_53-clean.d64` and `P4GEOS1A.D64` through `P4GEOS4B.D64` in the local [source collection](sources.md). None of the live entries had GEOS type 10 (input) or 15 (128 input). The type byte is at offset 24 in each 32-byte directory slot, counting from the start of the slot including the two leading bytes. TDISK 1551 is type 11. This inventory cannot rule out other releases or drivers installed by an application.
+
+DeskTop still knows how to ask for a driver. The following are execution addresses in the clean DESK TOP CVT, with zero-based VLIR records. Record 0 loads at $1956 and record 3 at $5B46. The [C64 disassembly](https://github.com/geos64128/desktop-disassembly) names the corresponding routines in `record1.tas` and `record4.tas`.
+
+| Where | Evidence in the Plus/4 binary |
+|---|---|
+| Record 0, $4C69 | The fourth menu descriptor points to text at $2F81 and action $5525. The default count at $329C is four. |
+| Record 0, $5525 | The action calls $541D to select record 3 and jumps to $5B49. |
+| Record 3, $5B49 → $5D81 | The handler returns if $848A is zero. With a disk open it requests type $0A, supplies $88CB as the name buffer and calls $3B6C at $5DEB. |
+| Record 0, $39BD and $326F | A second path remembers the first type-10 filename pointer at $0255–56. If $88CB is empty and the pointer high byte is set, it copies the name and calls the same loader. |
+| Record 0, $3B6C | GetFile ($C208) receives the filename at $88CB. Success leads to JSR $FB80 at $3B9A. Error 5 is converted to success without calling the initializer. |
+
+There is a particularly useful fossil at $3BA8. The bytes `80 FB C0 FA 7A 01 00` describe a StashRAM transfer from $FB80 to bank 0 at $FAC0, length $017A (378 bytes). DeskTop still prepares it when $C00F is at least $13 and bit 5 of $88C4 is set. But $C2C8 jumps to $C25C, which just executes `LDX #0 / RTS`. The caller still describes the old transfer even though the Plus/4 kernel does no copying.
+
+That length would cover $FB80–$FCF9. The original joystick actually reads through $FCFC ($FCF5,X with X up to 7), followed by the three ASCII bytes `OUH` at $FCFD–$FCFF. Treat 378 bytes as a conservative target for a self-contained replacement. The descriptor neither limits GetFile nor proves that the loader validates a destination. A stock C64 file targeting $FE80 would land in Plus/4 I/O. Check file type, load address and length **before** allowing a new driver to load. Use disposable images for experiments.
+
+## The resident joystick
+
+The high PRG in [the source inventory](sources.md) loads at $BF40. Its $FB80 entry is at file offset $3C42 including the two-byte PRG header. The driver runs in RAM with system ROM hidden. It mixes code, tables and writable state.
+
+| Entry | Contract observed in 3.53 |
+|---|---|
+| $FB80 → $FB91 | Boot and DeskTop initialize the device. Clear coordinates and speed, set $8505 and $8506 to $FF and zero the motion increments. |
+| $FB83 → $FBA8 | Reset speed at $8507. Called from $E93C. |
+| $FB86 → $FBAE | InterruptMain ($C100 → $C0ED) calls $E96F, which calls this entry. Sample first, then test bit 7 of mouseOn ($30) before integrating motion. |
+
+$FC63 writes $FF to $FD30 and $FD to TED $FF08, then reads $FF08. That selects joystick **port 2**. Two matching samples are required. The low nibble indexes the direction table at $FCAD. Fire is bit 7. A direction change sets bit 6 of $39 and updates inputData ($8506). A button change sets bit 5 and writes mouseData ($8505), zero for down and $80 for up. $FB89–$FB8A accumulate fractions for X ($3A–$3B) and Y ($3C).
+
+The name `inputVector` is easy to misread. At $F792 the event dispatcher checks and clears bit 6 of $39, then calls the vector at $84A5 via $C1D8. Redirecting it would leave joystick sampling intact. A proportional mouse should implement the three entries above, accumulate signed deltas and preserve button transitions. Applying the joystick's two-sample filter to changing coordinates would discard motion.
+
+## Which hardware can supply motion?
+
+[Mouse Extension 1.1](https://plus4world.powweb.com/software/Mouse_Extension) and its [development thread](https://plus4world.powweb.com/forum/49321) document working Plus/4 hardware and discuss GEOS. I found no ready-to-load GEOS Plus/4 driver there. The utility's RAM version occupies $F270–$FADE inside the GEOS kernel. Its serial code also uses $03F7–$0436 and $07CD–$07D8. Use the protocol information without installing its interrupt handler or cursor renderer.
+
+| Device | Interface and evidence | GEOS experiment |
+|---|---|---|
+| PC serial mouse | Plus/4 user port, built-in ACIA and [RS-232 level converter](https://plus4world.powweb.com/dl/forum/20161227_Plus4_RS232mouse_documentation_V2.pdf). No SID required. Tested by the Mouse Extension author. | Measure receive overruns and packet recovery during disk transfers with interrupts masked. |
+| Commodore 1351 in proportional mode | A card exposing SID POTX/POTY and button lines, such as NST Audio Extension. The release notes flag right-click uncertainty on other cards. | Start with one known card. Check both axes, wraparound and the actual button mapping. Test with both TCBM addresses active. |
+| Amiga mouse or compatible USB adapter | NST Audio Extension. The author tested a TIKUS adapter in Amiga mode. Atari mode is listed as tentative. | Verify card-specific counters and button reads separately from the 1351 path. |
+
+TED register charts sometimes label bit 2 of $FF09/$FF0A as a light-pen interrupt. The [TED register notes](https://plus4world.powweb.com/plus4encyclopedia/500024) explicitly mark it unimplemented. There is no VIC-II style capture of the beam coordinates. [Trojan Light Pen users](https://plus4world.powweb.com/forum/47039) nevertheless report drawing on a Plus/4. The [hardware discussion](https://plus4world.powweb.com/forum/50853/Hardware) distinguishes the joystick-port pen from YAPE's user-port emulation. A CRT experiment would need its own position search and a check of how that interacts with the GEOS display.
+
+## Three uses of POTX and POTY
+
+The Commodore [KoalaPad manual](https://www.atarimania.com/documents/Koala_Pad_Touch_Tablet_Owners_Manual.pdf#page=7) describes reading coordinates through the two SID potentiometer registers. The [GEnie archive](https://cbmfiles.com/genie/GEOSDriversListing.php) lists several GEOS versions. Its [KOALA PAD 1](https://cbmfiles.com/genie/geniefiles/GEOSDrivers/KOALAPAD-1.CVT) is a useful compatibility test. This 896-byte CVT is type 10 but targets $FE80. Its initial jumps differ from the local source build. Reject it on Plus/4 even though DeskTop recognizes the file type.
+
+The local reference tree is `~/Maciejdev/beamracer-geos/geos/input/`. These are measured C64 payloads, excluding CVT headers. The last column compares them with the conservative 378-byte target before porting.
+
+| Source | Interpretation | Bytes | Margin |
+|---|---|---:|---:|
+| `mse1351.s` | Relative movement from changes in wrapping counters | 334 | 44 |
+| `koalapad.s` | Absolute tablet coordinates. Reject invalid readings and retain the last position on lift. | 361 | 17 |
+| `pcanalog.s` | Stick displacement determines cursor velocity. A held deflection keeps moving the cursor. | 348 | 30 |
+
+To reproduce from the Plus/4 project root, choose each source name in turn.
+
+```sh
+p="$HOME/Maciejdev/beamracer-geos/geos"
+mkdir -p build/input
+for n in mse1351 koalapad pcanalog
+do
+    ca65 -D bsw=1 -D drv1541=1 -D "$n=1" -I "$p/inc" -I "$p" \
+        "$p/input/$n.s" -o "build/input/$n.o"
+    ld65 -C "$p/input/inputdrv.cfg" "build/input/$n.o" \
+        -m "build/input/$n.map" -o "build/input/$n.bin"
+done
+wc -c build/input/*.bin
+```
+
+All three need a verified card mapping for the axes and buttons. Shared registers alone cannot identify the device. Start with a manually selected card and device. Replace C64 banking and CIA accesses, check SID sampling time, and relocate internal absolute references. In particular, KoalaPad calls hard-coded $FFxx addresses and writes to $FE8E. Changing the link address alone leaves these accesses intact. Test contact, lift, all corners, menu tracking and both buttons on hardware.
+
+## Proposed keyboard-only startup
+
+Keep the built-in port 2 joystick as recovery. Ship the other Plus/4 drivers and the calibrator on the boot disk. The three C64 payloads alone total 1043 bytes, exceeding the current [ROM margin](rom.md) by 246 bytes. Only one selected driver and its active parameters need to survive startup.
+
+1. After disk initialization, offer **I** for input setup before activating the saved driver. Read the keyboard directly through the startup keyboard routine, independently of pointer events. Enter setup automatically if the saved selection cannot load. A missing settings file defaults to the built-in joystick.
+2. Use **Up/Down** to select a device, **C** to calibrate the PC stick, **Return** to accept and **Run/Stop** to return to the joystick. Keep these keys available through errors and calibration. The pointer may supplement the keyboard.
+3. Stage the complete driver in temporary boot memory. Check Plus/4 identity, entry jumps, destination and size before replacing the joystick. Install with pointer IRQ dispatch suspended, initialize at $FB80 and resume dispatch. On a read or validation failure leave the joystick intact.
+4. Set the current input name at $88CB before DeskTop scans for the first type-10 file. Give the built-in joystick a nonempty name too. Otherwise the automatic path at $326F could silently override the keyboard choice. Check that DeskTop preserves this name at first launch and on EnterDeskTop. Apply the same file validation to its manual selector before enabling live replacement.
+
+### PC joystick calibration on the boot disk
+
+Maciej Witkowiak's `pcanalog.s` dates the driver to 1997, with a 1999 rewrite and a 2021 ca65 adaptation. The C64 binary already contains a ten-byte calibration table at payload offsets $0A–$13, immediately after the three jumps and the previous fire state. Preserve its field order in the port. Use a label for installation so a code layout change cannot overwrite instructions.
+
+| Axis | Low threshold | Center | High threshold | Negative divisor | Positive divisor |
+|---|---:|---:|---:|---:|---:|
+| X example | $2D | $33 | $39 | $07 | $05 |
+| Y example | $39 | $3E | $43 | $08 | $04 |
+
+### The original PCJ Calibrator
+
+The archive is in `~/Maciejdev/beamracer-geos/pcjoystick/`. It contains `PCjoy.d64`, the TASM applications `pcjc64ap.tas` and `pcjc128.tas`, drivers `pcj64drv.tas` and `pjdrv128.tas`, and the adapter notes in `pcjoystick.txt`. The latter describe the C64 paddle connection with two buttons on LEFT and RIGHT. Check the card's button wiring separately on Plus/4.
+
+The original program asks the user to connect the stick and press Return. It takes one center reading per axis, then prompts for full up, down, left and right in that order. Each extreme needs Return. It measures four independent spans. It does **not** sample idle noise. It sets fixed thresholds at center ±6 on X and ±5 on Y.
+
+For valid positive spans and divisors the original computation is
+
+```text
+scale = floor(maxMouseSpeed / 16)
+span  = center - minimum   (left, up)
+     or maximum - center   (right, down)
+divisor[direction] = floor(span / scale)
+pixels per update = sign * floor(abs(sample - center) / divisor[direction])
+```
+
+The driver measures displacement from the center, including the distance across the dead zone. It updates position directly. Holding the stick steady produces constant velocity. The threshold check suppresses motion from the low threshold inclusive to the high threshold exclusive for nearby readings. For the original C64 defaults, X=45 stays put but X=57 moves one pixel right. The driver branches on the sign of an eight-bit subtraction, which can misclassify distant samples. A scale of zero or a span smaller than the scale also makes the original divisions unsafe.
+
+The calibrator finds the driver by name and patches its first data sector in place. The first two bytes link to the next sector. C64 sector offsets 12–21 therefore correspond to payload offsets 10–19. The C128 driver has two more jump entries, so its sector offsets are 18–27. After WriteBuff the application selects the driver, loads and initializes it, then returns to DeskTop.
+
+**Source discrepancy.** In `pcjc128.tas` the saved track and sector are never restored for ReadBuff, the read itself is absent and only the X stores have the extra six-byte displacement. The Y stores overlap X. The executable on PCjoy.d64 reads the sector and shifts both axes correctly. Use the disk program as the reference for that path.
+
+Run [`make pcjoy-test`](../tools/pcjoy-test.py) with py65. The test runs both applications from the local D64 with synthetic SID readings, simulated dialogs and disk calls, and the Plus/4 kernel's Ddiv. It stops before WriteBuff and checks the entire sector in memory. With maxMouseSpeed 97, center (61,72), up 16, down 103, left 21 and right 110, both produce divisors 6, 8, 9 and 5 in left/right/up/down order. A separate run of the original C64 driver checks neutral, both threshold edges and motion. No hardware or disk write is involved.
+
+### Proposed Plus/4 calibration
+
+Keep the five Return prompts and explicitly ask the user to release the stick for the first one. Collect a short series of readings over distinct POT conversions. For each axis take the median as center and the idle range plus a small margin as the dead zone. Show the observed bounds and allow a retry if the resting stick drifts. Use unsigned comparisons and include both endpoints in the idle interval.
+
+For each direction measure the travel **beyond its own idle boundary**. Reject a missing or reversed span. A candidate linear response is `speed = floor(targetSpeed * distanceBeyondBoundary / usableTravel)`, clamped to targetSpeed. Compute each direction independently so unequal mechanical travel can still give equal top speed. For example, with 40 usable counts left and 20 right, 20 counts left and 10 right both give half speed. Check that release stops the cursor and preview all directions before saving. Keep the ten-byte field order above if using precomputed integer divisors, enforce a minimum divisor of one and measure the rounding error. Version any change of units. The response and noise measurement are proposals pending real stick tests.
+
+On confirmation save a versioned `INPUT CONFIG` file on the **original boot volume** with the driver and card identifiers and the ten calibration bytes for the PC stick. Read back and validate the saved values before reporting success. On write protection, disk full or a failed verification, keep the previous valid settings where possible and offer retry, explicit use for this session only, or joystick recovery. Never silently persist to another drive. Reuse valid calibration on cold boot and retain it across $FB80 initialization. EnterDeskTop must work with a different disk containing only DESK TOP.
+
+Acceptance tests should include boot without a pointing device, a stale driver name, an incompatible C64 file, a bad divisor, a write-protected boot image, a cold restart with asymmetric calibration and a return from an application after removing the boot disk. Use disposable images. These are planned tests.
+
+## Current test boundary
+
+Run `make archaeology`. The py65 test checks the menu and overlay pointers, starts at $3B6C with a simulated successful GetFile, forces the StashRAM branch and follows the original initialization. It supplies $77 (right and fire) and $FF (idle) at the TED read. The second sample changes state, a further sample advances X, and two idle samples release fire. This checks CPU code only. It does not exercise the file chooser, a real file replacement, TED timing, mouse hardware or a light pen.

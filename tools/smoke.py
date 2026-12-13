@@ -1,0 +1,56 @@
+"""Run real GEOS file routines. Stub only the device-facing driver entries."""
+from pathlib import Path
+from py65.devices.mpu6502 import MPU
+
+cpu = MPU()
+ram = cpu.memory
+high = Path("../kicad-tcbm2sd/Nowy folder/geos/bin/geoskernal.bf40-fcff.prg")
+ram[0xbf40:0xfd00] = high.read_bytes()[2:]
+ram[0x96d2:0x9800] = Path("build/common.bin").read_bytes()
+payload = bytes(range(254))
+
+
+def call(entry, expected, error=0):
+    cpu.pc = entry
+    cpu.sp = 0xff
+    cpu.stPushWord(0x3fff)
+    seen = []
+    for _ in range(10000):
+        if cpu.pc == 0x4000:
+            assert cpu.sp == 0xff and cpu.x == error and seen == expected
+            return
+        if cpu.pc in devices.values():
+            op = entries[previous]
+            assert cpu.pc == devices[op]
+            seen.append(op)
+            if op != "enter":
+                assert ram[4:6] == [18, 1] and ram[10:12] == [0, 128]
+                if op == "read":
+                    ram[0x8000:0x8100] = bytes([0, 255]) + payload
+                else:
+                    assert bytes(ram[0x8000:0x8100]) == bytes([0, 255]) + payload
+            cpu.x = error if op == "read" else 0
+            cpu.pc = cpu.stPopWord() + 1
+        else:
+            previous = cpu.pc
+            cpu.step()
+    raise RuntimeError(f"timeout at ${cpu.pc:04x}")
+
+
+for name in ("1551", "tcbm2sd", "1551"):
+    ram[0x9000:0x96d2] = Path(f"build/{name}.overlay").read_bytes()
+    entries = {0xc214: "enter", 0xc21a: "read", 0xc220: "write", 0xc223: "verify"}
+    devices = {op: cpu.WordAt(addr) for addr, op in
+               [(0x9008, "enter"), (0x900e, "read"), (0x9010, "write"), (0x9012, "verify")]}
+    for error in (5, 0):
+        ram[4:8] = [18, 1, 254, 0]
+        ram[16:18] = [0, 0x50]
+        ram[0x5000:0x50fe] = bytes(254)
+        call(0xc1ff, ["enter", "read"], error)
+        assert bytes(ram[0x5000:0x50fe]) == (bytes(254) if error else payload)
+    ram[14:18] = [0, 0x60, 0, 0x50]
+    ram[0x6000:0x6004] = [18, 1, 0, 255]
+    ram[0x8000:0x8100] = bytes(256)
+    cpu.a = 0
+    call(0xc1f9, ["enter", "write", "verify"])
+    print(name, "ReadFile (error + success), WriteFile + verify OK")
