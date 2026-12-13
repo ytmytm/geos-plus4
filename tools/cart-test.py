@@ -13,7 +13,7 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
     work = Path("build") / slot
     work.mkdir(exist_ok=True)
     with TemporaryDirectory() as card:
-        copyfile(geos/"geos_3_53-clean.d64", Path(card)/"GEOS.D64")
+        copyfile("build/GEOS.D64", Path(card)/"GEOS.D64")
         monitor = work / "boot.mon"
         if slot == "c0":
             image = rom.read_bytes()

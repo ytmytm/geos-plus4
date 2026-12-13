@@ -52,7 +52,12 @@ desktop-rebuild:
 desktop-test: cart desktop-rebuild
 	python3 tools/desktop-test.py
 
-cart-test: cart
+.PHONY: pair
+pair: cart
+	cp "$(GEOS_BIN)/geos_3_53-clean.d64" build/GEOS.D64
+	sha256sum build/geos.bin build/GEOS.D64 > build/pair.sha256
+
+cart-test: pair
 	python3 tools/cart-test.py
 
 vlir: cart
