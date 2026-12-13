@@ -115,3 +115,8 @@ dual-test: pair
 .PHONY: probe-test
 probe-test: cart
 	python3 tools/probe-test.py
+
+.PHONY: mixed-build
+mixed-build: vice-build
+	python3 build/pi/tools/build_browser_vice_test.py --vice-build "$(VICE_BUILD)" --emulation
+	python3 tools/dual-build.py "$(VICE_BUILD)" --mixed

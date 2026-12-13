@@ -1,14 +1,17 @@
-"""Link two independent Pi1551 browser instances into a private VICE binary."""
+"""Link Pi1551 browser #8 and an independent browser or emulated 1551 #9 into a private VICE binary."""
 from pathlib import Path
 from subprocess import run
 import sys
 
 vice = Path(sys.argv[1]).resolve()/"src"
 base = Path("build/pi/build/vice-browser").resolve()
-out = Path("build/dual").resolve()
+mixed = sys.argv[2:] == ["--mixed"]
+second = base.parent/"vice-emulation" if mixed else base
+out = Path("build/mixed" if mixed else "build/dual").resolve()
 out.mkdir(exist_ok=True)
 recipe = (base/"relink.mk").read_text()
-objects = [Path(p) for p in recipe.split() if p.endswith(".o") and Path(p).parent == base]
+objects = [Path(p) for p in (second/"relink.mk").read_text().split()
+           if p.endswith(".o") and Path(p).parent == second]
 
 
 def build(*args):
@@ -16,7 +19,8 @@ def build(*args):
 
 
 # Keep the firmware globals, coroutine and FatFs state private to drive 9.
-# The browser has empty attach/detach/reset hooks. Chain only the CPU wrapper.
+# Chain CPU execution only. The emulation backend mounts PI1551_TEST_DISK
+# at startup. This fixture does not route later VICE reset or attach events.
 build("ld", "-r", "--force-group-allocation", "-o", "second.o", *objects)
 build("objcopy", "--redefine-sym", "getenv=drive9_getenv",
       "--redefine-sym", "__wrap_drivecpu_execute=drive9_execute",
