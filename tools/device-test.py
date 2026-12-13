@@ -1,0 +1,116 @@
+"""Execute SetDevice with a banked GEOS cartridge and RAM writes under ROM."""
+from pathlib import Path
+from py65.devices.mpu6502 import MPU
+
+out = Path("build")
+rom = (out/"geos.bin").read_bytes()
+high = (out/"high.prg").read_bytes()[2:]
+tail = (out/"common.bin").read_bytes()
+drivers = {unit: (out/f"{name}.overlay").read_bytes()
+           for unit, name in [(8, "tcbm2sd"), (9, "1551")]}
+
+
+class Banks:
+    def __init__(self, selector):
+        self.selector = selector
+        self.bank = 0
+        self.visible = False
+        self.ram = bytearray(65536)
+        self.writes = []
+
+    def __getitem__(self, addr):
+        if self.visible and 0x8000 <= addr < 0xfc00:
+            assert self.bank == self.selector
+            return rom[addr-0x8000]
+        return self.ram[addr]
+
+    def __setitem__(self, addr, value):
+        if 0xfdd0 <= addr <= 0xfddf:
+            self.bank = addr & 15
+        elif addr in (0xff3e, 0xff3f):
+            self.visible = addr == 0xff3e
+        else:
+            if self.visible and addr >= 0x8000:
+                assert 0x9000 <= addr < 0x96d2
+                self.writes.append(addr)
+            self.ram[addr] = value
+
+
+def test(selector, masked):
+    mem = Banks(selector)
+    cpu = MPU(memory=mem)
+    m = mem.ram
+    m[0xbf40:0xfd00] = high
+    m[0x9000:0x96d2] = drivers[8]
+    m[0x96d2:0x9800] = tail
+    m[0xcedb] = selector
+    m[0x8489] = m[0xae] = 8
+    m[0x848e:0x8490] = bytes([1, 1])
+    m[0x100:0x110] = bytes(range(16))
+    m[2:0x20] = bytes(range(2, 0x20))
+
+    def select(unit, error=0, entry=0xc2b0, ret=0x4000, sp=0xff):
+        mem.writes.clear()
+        before = bytes(m)
+        cpu.sp = sp
+        cpu.stPushWord(ret-1)
+        cpu.pc = entry
+        cpu.a = unit
+        cpu.p = cpu.UNUSED | masked
+        for _ in range(6000):
+            if cpu.pc == ret:
+                break
+            if mem.visible:
+                assert cpu.p & cpu.INTERRUPT
+            assert cpu.pc != 0xc2a1, "OpenDisk after rejected selection"
+            cpu.step()
+        assert cpu.pc == ret and cpu.sp == sp and cpu.x == error
+        assert cpu.p & cpu.INTERRUPT == masked
+        assert not mem.visible and mem.bank == 0
+        assert m[0x100:0x110] == before[0x100:0x110]
+        assert m[2:0x20] == before[2:0x20]
+        assert m[0x96d2:0x9800] == tail
+        if error:
+            assert m[0x8000:0xfd00] == before[0x8000:0xfd00]
+            assert m[0xae] == before[0xae] and not mem.writes
+        elif unit in drivers:
+            assert m[0xae] == m[0x8489] == unit and m[0x88c6] == 1
+            if unit != before[0x8489]:
+                assert sorted(set(mem.writes)) == list(range(0x9000, 0x96d2))
+                expected = drivers[unit]
+                if unit == 9 and m[0xcedd] == 3:
+                    expected = (out/"tcbm2sd-9.overlay").read_bytes()
+                assert m[0x9000:0x96d2] == expected
+            else:
+                assert not mem.writes
+
+    select(8)
+    select(9, 13, entry=0xc09d)
+    select(10, 13)
+    select(11, 13)
+    select(4)
+    assert m[0xae] == 4 and m[0x8489] == 8
+    select(8)
+    m[0xcedd] = 3
+    select(9)
+    select(9)
+    select(8)
+    m[0xcedd] = 0xff
+    select(9, 13)
+    m[0xcedd] = 2
+    select(9, 13, sp=0x20)
+    select(9, 13, ret=0x926f)
+    # Force an ExitTurbo error without touching the actual drive.
+    m[0x9004:0x9006] = bytes([0, 0x40])
+    m[0x4000:0x4003] = bytes.fromhex("a2 05 60")
+    select(9, 5, ret=0x4100)
+    m[0x9004:0x9006] = drivers[8][4:6]
+    select(9)
+    select(9, ret=0x9274)
+    select(8)
+
+
+for bank in (5, 10, 15):
+    for irq in (0, MPU.INTERRUPT):
+        test(bank, irq)
+print("SetDevice A -> B -> A, C0/C1/C2, IRQ, stack, vectors and failure paths OK")

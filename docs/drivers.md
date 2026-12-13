@@ -73,3 +73,29 @@ Original SetDevice ($C2B0 → $D51D–$D54B) compares A with $AE, calls ExitTurb
 6. Media changes within a slot require fresh geometry and cache checks. Return control to the application after OpenDisk succeeds.
 
 Initially copy the entire overlay on every slot change, even between identical models. Audit mutable in-code data before skipping copies. ROM services could later expose a versioned JMP table for image and drive code retrieval independent of private Parobek addresses.
+
+## First resident switch
+
+The ROM build redirects the public SetDevice JMP at $C2B0 to [device.s](../src/device.s). Its entry at $CEE5 handles A/B. It returns X=13 for inactive drives, unsupported profiles, C/D and unsafe calls. Other device numbers retain the original $D51D handler. Success runs the original code at $D530 to set FA, drive type and curDrive. EnterDeskTop now guards OpenDisk after a failed selection.
+
+The selector is saved during boot while the high RAM is writable under ROM. The initial profile enables TCBM2SD #8 only. In the integration test B uses the 1551 driver at its original physical #9. The original port table remains intact. Only D64 overlays are present. The four-slot resolver is still a separate experiment.
+
+| Resident bytes in build/desktop.map | Offset in build/high.prg including header | Purpose |
+|---|---|---|
+| $CEDB | $0F9D | Runtime cartridge selector $05, $0A or $0F |
+| $CEDC–$CEDD | $0F9E–$0F9F | A/B profile, 0 absent, 2 original 1551, 3 TCBM2SD |
+| $CEDE | $0FA0 | Active driver kind |
+| $CEDF–$CF75 | $0FA1–$1037 | Selection, bridge template and guarded OpenDisk |
+
+The switch occupies 155 bytes, leaving four bytes at $CF76–$CF79. The [cartridge](../src/cart.s) dispatches through $800A (ROM file offset $000A). Its unrolled loops copy exactly six pages and $D2 bytes into RAM under ROM. They leave $96D2–$97FF intact and use no GEOS zero-page registers.
+
+A same-drive selection skips replacement, including a call from EnterTurbo. For a change, the routine checks stack space and rejects a direct return to the overlay pages. It calls ExitTurbo before overwriting code. It saves $0100–$010F on the stack, installs a 16-byte bridge there with IRQs masked and calls it with A=driver kind, X=selector and Y=unit. The ROM service returns X=0 for the restore loop. The bridge restores the system ROM selector and RAM visibility. SetDevice restores the original stack-page bytes and interrupt state. Calls require the normal GEOS RAM mapping with the system ROM selected underneath. The guard checks the immediate caller only. Do not initiate swaps inside nested driver operations.
+
+Run `make device-test` for the [py65 checks](../tools/device-test.py) with modeled ROM selection, all three banks, both IRQ states, non-disk calls, rejected selection, ExitTurbo failure, stack preservation and exact write coverage. The [VICE test](../tools/cart-test.py) uses the C2 build after MainLoop, injects a temporary B profile, calls $C2B0 for #9 then #8 and compares both RAM dumps. It exercises no physical 1551 transfer. Drive discovery, dirty BAM handling, state migration, and TDISK upload remain open.
+
+
+## TCBM2SD on both ports
+
+[The build](../tools/check.py) assembles the reference driver and a temporary #9 variant. The PRG load address is $9000 for both. The offset operand at $90A2 changes from $30 to $00. Another 28 operands in the read and write loops use $FEC0–$FEC3 instead of $FEF0–$FEF3. This preserves the instruction timings in both loops. The build verifies the #9 digest and common tail and emits build/port9.inc grouped by replacement byte.
+
+On a switch to B with profile 3, the ROM first copies the #8 image, then executes five LDA and 29 STA instructions (97 bytes) to update RAM under ROM. Switching back to A restores the original operands by copying the full overlay. Initial boot bypasses the port check. This assumes fixed A/B positions. Before implementing swaps, supply the resolved physical port to the ROM service independently of the GEOS letter.

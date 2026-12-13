@@ -22,7 +22,7 @@ The [ca65 patch](../src/desktop.s) retains the keyboard escape and FirstInit. At
 | WARM | $0F9A–$0F9C | $CED8–$CEDA | 3 |
 | SPARE | $0F9D–$103B | $CEDB–$CF79 | 159 |
 
-Offsets include the two-byte PRG header. The high fragment loads at $BF40 from the compressed system package. These offsets are internal to that PRG, not raw cartridge offsets. SPARE is zero-filled, available for future resident code after checking any private application references. Leave $CF7A intact because $C23B jumps there. The compressed package shrank from 13060 to 12956 bytes. This recovers 104 ROM bytes and leaves 797 unallocated after port reservations. The active disk overlay still ends at $96D1.
+Offsets include the two-byte PRG header. The high fragment loads at $BF40 from the compressed system package. These offsets are internal to that PRG, not raw cartridge offsets. The ROM build now uses 155 bytes of SPARE with the [resident switch](drivers.md#first-resident-switch). The standalone disk build still zero-fills it. Leave $CF7A intact because $C23B jumps there. Before SetDevice integration the reset patch reduced the package from 13060 to 12956 bytes. See the [current ROM map](rom.md#memory-map-and-reservations) for updated sizes. The active disk overlay still ends at $96D1.
 
 ## Standalone GEOS on TCBM2SD
 

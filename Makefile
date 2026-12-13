@@ -33,7 +33,7 @@ GEOS_BIN = ../kicad-tcbm2sd/Nowy folder/geos/bin
 cart: check tdisk
 	printf "%s  %s\n" bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195 "$(GEOS_BIN)/geoskernal.bf40-fcff.prg" | sha256sum -c -
 	ca65 --bin-include-dir "$(GEOS_BIN)" src/desktop.s -o build/desktop.o
-	ld65 -C src/desktop.cfg build/desktop.o -o build/high.prg -m build/desktop.map
+	ld65 -C src/desktop.cfg build/desktop.o -o build/high.prg -m build/desktop.map -Ln build/desktop.lbl
 	exomizer sfx 0x0700 -t4 -n -q -s "lda #0 sta 65286" -o build/system.prg \
 		build/boot.bin "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
 		build/common.prg build/high.prg
@@ -100,3 +100,7 @@ route-test: carousel-test
 	ca65 src/route.s -o build/carousel/route.o
 	ld65 -C src/route.cfg build/carousel/route.o -o build/carousel/route.bin -m build/carousel/route.map -Ln build/carousel/route.lbl
 	python3 tools/route-test.py
+
+.PHONY: device-test
+device-test: cart
+	python3 tools/device-test.py

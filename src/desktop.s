@@ -1,5 +1,6 @@
 ; GEOS 3.53 Plus/4. EnterDeskTop search and warm RESET path.
 .setcpu "6502"
+.include "device.inc"
 .segment "LOADADDR"
     .word $bf40
 .code
@@ -39,7 +40,11 @@ skip:
     .res $32-(*-search), $ea
 
 .segment "REST"
-    .incbin "geoskernal.bf40-fcff.prg", 2+$c09d-$bf40, $ced8-$c09d
+    .incbin "geoskernal.bf40-fcff.prg", 2+$c09d-$bf40, 3
+    jsr openSelected
+    .incbin "geoskernal.bf40-fcff.prg", 2+$c0a3-$bf40, $c2b0-$c0a3
+    jmp setDevice
+    .incbin "geoskernal.bf40-fcff.prg", 2+$c2b3-$bf40, $ced8-$c2b3
 
 ; Keep $CEC1 stack setup, keyboard escape to ToBASIC and FirstInit.
 ; EnterDeskTop already calls $C332. Skip 1551 polling and GEOS BOOT.
@@ -47,7 +52,8 @@ skip:
     jmp $c22c
 
 .segment "SPARE"
-    .res $cf7a-$cedb, 0
+    .include "device.s"
+    .res $cf7a-$cedb-(*-deviceBank), 0
 
 .segment "ENDHIGH"
     .incbin "geoskernal.bf40-fcff.prg", 2+$cf7a-$bf40

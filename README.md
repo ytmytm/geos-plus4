@@ -16,18 +16,20 @@ Support 1551 (real or Pi1551 emulation) and TCBM2SD in either physical TCBM posi
 
 The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobek. Reset leaves BASIC active. Press **F1 for C0** (`SYS1525`), **F2 for C1** (`SYS1578`) or **F3 for C2** (`SYS1546`). Starting GEOS overwrites the BASIC program in RAM.
 
-`make cart` builds `build/geos.bin` with the compressed system. The loader tries to mount `GEOS.D64` in the current directory on TCBM2SD #8. Tests use a copy of geos_3_53-clean.d64 with DeskTop. Drive selection and mount error handling are pending.
+`make pair` builds `build/geos.bin`, copies the clean boot disk to `build/GEOS.D64` and writes `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on TCBM2SD #8. Tests use a copy of geos_3_53-clean.d64 with DeskTop. Drive selection and mount error handling are pending.
 
-**Current status.** DeskTop boots on TCBM2SD #8 in VICE. The ROM stores the 1551 code as data. The linker reserves 13696 bytes for the pending IEC, RAM disk, Hannes and shadow ports, leaving 797 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+**Current status.** DeskTop boots on TCBM2SD #8 in VICE. SetDevice can install the 1551 overlay from ROM. The default profile enables only TCBM2SD #8. The linker reserves 13696 bytes for the pending IEC, RAM disk, Hannes and shadow ports, leaving 467 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 
 The design swaps code in RAM and stores configuration and slot state separately. The [Configure R VLIR analysis](docs/configure-vlir.md) shows how to separate RAM disk and shadow logic from Hannes access.
 
-Two ca65 sources yield interchangeable 1746-byte overlays and a common 302-byte tail. Changing five call targets unifies the file routines. A 6502 test follows real GEOS vectors through 1551 → TCBM2SD → 1551. Python swaps the overlays and simulates drive operations. A running multi-drive system is still pending.
+The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switches 1746-byte overlays while retaining the 302-byte common tail. In VICE a test profile switches TCBM2SD → 1551 → TCBM2SD after DeskTop starts.
 
 | Command from the repository root | Result |
 |---|---|
+| `make pair` | Local ROM and clean D64 with checksums. Requires the local GEOS inputs. |
+| `make device-test` | Run the linked RAM and ROM SetDevice code in py65 with modeled bank switching. |
 | `make cart` | 32 KiB image and ld65 map. Requires original GEOS fragments and TDISK. |
 | `make vice-build` then `make cart-test` | Reset to BASIC, expand KEY and boot GEOS in C0, C1 and C2. Compare RAM after decompression and reach MainLoop. |
 | `make pcjoy-test` | [PCJ Calibrator](docs/input.md#the-original-pcj-calibrator). Run the C64 and C128 binaries from PCjoy.d64 with synthetic POT readings in py65. |

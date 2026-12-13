@@ -6,7 +6,11 @@ geos = Path("../kicad-tcbm2sd/Nowy folder/geos/bin")
 high = Path("build/high.prg").read_bytes()
 original = (geos/"geoskernal.bf40-fcff.prg").read_bytes()
 assert high[:0xc06b-0xbf3e] == original[:0xc06b-0xbf3e]
-assert high[0xc09d-0xbf3e:0xced8-0xbf3e] == original[0xc09d-0xbf3e:0xced8-0xbf3e]
+# Only the guarded OpenDisk and SetDevice entries change in this range.
+for start, end in [(0xc09d, 0xc0a0), (0xc0a3, 0xc2b0), (0xc2b3, 0xced8)]:
+    assert high[start-0xbf3e:end-0xbf3e] == original[start-0xbf3e:end-0xbf3e]
+assert original[0xc0a0-0xbf3e:0xc0a3-0xbf3e] == bytes.fromhex("20 a1 c2")
+assert original[0xc2b0-0xbf3e:0xc2b3-0xbf3e] == bytes.fromhex("4c 1d d5")
 assert high[0xcf7a-0xbf3e:] == original[0xcf7a-0xbf3e:]
 
 

@@ -1,11 +1,14 @@
 ; GEOS 3.53 boot test with one C0/C1/C2 image in VICE.
 .setcpu "6502"
+.include "device.inc"
 .import __BRIDGE_LOAD__, __BRIDGE_SIZE__
 
 .segment "START"
     jmp install
     jmp start
     .byte 9, "CBM"
+    .assert * = ROM_SWITCH, lderror, "ROM driver entry"
+    jmp switchDriver
 
 ; Phoenix sets $FB. Use the same SYS locations as Parobek.
 install:
@@ -113,9 +116,38 @@ done:
 copySystem:
     copy system, $1001, (systemEnd-system)
     rts
-copyDriver:
-    copy tcbm, $9000, $6d2
+
+; Called from the stack-page trampoline with IRQs masked. Copy exactly
+; $06D2 bytes under ROM without changing GEOS registers in zero page.
+.macro overlay source
+    ldx #0
+:   .repeat 6, page
+        lda source+page*$100,x
+        sta $9000+page*$100,x
+    .endrepeat
+    inx
+    bne :-
+:   lda source+$600,x
+    sta $9600,x
+    inx
+    cpx #$d2
+    bne :-
+    ldx #0                  ; start restoring the stack-page bridge
     rts
+.endmacro
+
+switchDriver:
+    cmp #DRV_1551
+    beq :+
+    jsr installSD
+    cpy #9                  ; fixed A/B profile until physical routing is installed
+    bne ready
+    .include "../build/port9.inc"
+ready:
+    rts
+:   overlay real
+installSD:
+    overlay tcbm
 
 .segment "BRIDGE"
 ; Exomizer returns to $0700. Copy the overlay after decompression
@@ -125,7 +157,8 @@ bridge:
 selectBank:
     ldx #0
     sta $fdd0,x
-    jsr copyDriver
+    stx BANK_SAVE
+    jsr installSD
     sta $fdd0
     lda #8
     sta $ae

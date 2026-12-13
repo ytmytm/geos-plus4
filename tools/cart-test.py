@@ -65,6 +65,17 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
                              f'bsave "{basic}" 0 $c000 $fcff', "bank default",
                              "break $d90a", "g", "bank ram",
                              f'bsave "{returned}" 0 $055f $05e6'])
+        if slot == "c2":
+            # Use a disposable profile after MainLoop. No command goes to drive B.
+            commands.extend(["bank ram", "> $cedd $02", "> $848f $01", "> $8493 $00",
+                             "> $0700 $78 $a9 $09 $20 $b0 $c2 $a9 $08 $20 $b0 $c2 $ea",
+                             "bank default"])
+            for pc, name in [(0x706, "1551"), (0x70b, "tcbm2sd")]:
+                dump = work / (name + ".bin")
+                dump.unlink(missing_ok=True)
+                commands.extend([f"break ${pc:04x}", "g $0700" if pc == 0x706 else "g",
+                                 "bank ram", f'bsave "{dump}" 0 $8489 $97ff',
+                                 "bank default", "delete"])
         monitor.write_text("\n".join(commands + ["quit", ""]))
         with (work / "vice.log").open("w") as log:
             run(["env", f"PI1551_TEST_ROOT={card}", vice, "-default", "-directory", data,
@@ -82,7 +93,16 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
     assert ram[0x8c00:0x9000] == (geos/"geoskernal.8c00-8fff.prg").read_bytes()[2:]
     assert ram[0x9000:0x96d2] == Path("build/tcbm2sd.overlay").read_bytes()
     assert ram[0x96d2:0x9800] == Path("build/common.bin").read_bytes()
-    assert ram[0xbf40:] == Path("build/high.prg").read_bytes()[2:]
+    high = bytearray(Path("build/high.prg").read_bytes()[2:])
+    high[0xcedb-0xbf40] = (key+1)*5
+    assert ram[0xbf40:] == high
+    if slot == "c2":
+        for unit, name in [(9, "1551"), (8, "tcbm2sd")]:
+            state = bytes(0x8489) + (work/(name+".bin")).read_bytes()
+            assert state[0x8489] == unit
+            assert state[0x9000:0x96d2] == Path(f"build/{name}.overlay").read_bytes()
+            assert state[0x96d2:] == Path("build/common.bin").read_bytes()
+        print("C2 SetDevice ROM overlays A -> B -> A OK")
     assert (work/"desktop.bin").read_bytes()[11:].startswith(b"\xa8\x51DeskTop P/4 V2.0")
     assert (work/"loop.bin").read_bytes()[0] == 8
     if slot == "c0":

@@ -14,7 +14,7 @@ After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two b
 
 SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the Exomizer SFX package to $1001. There is no planned return to the BASIC program. After restoring system ROM it sends CD:GEOS.D64 on channel 15 and jumps to $100D (SYS4109). The prototype lacks missing-image and missing-device handling.
 
-Exomizer unpacks the booter to $0900, low KERNAL to $8C00, common tail to $96D2 and high KERNAL to $BF40. Even common.prg needs a PRG header. The unpacker overwrites gaps between segments. Only after SFX returns to $0700 can the helper copy the TCBM2SD overlay from ROM to $9000, restore KERNAL and jump to $0900. $0700 belongs to BASIC's working stack and is for startup only. DeskTop clears $FB at $51B6. Runtime switching needs permanent storage for the selector and bridge.
+Exomizer unpacks the booter to $0900, low KERNAL to $8C00, common tail to $96D2 and high KERNAL to $BF40. Even common.prg needs a PRG header. The unpacker overwrites gaps between segments. Only after SFX returns to $0700 can the helper copy the TCBM2SD overlay from ROM to $9000, restore KERNAL and jump to $0900. $0700 belongs to BASIC's working stack and is for startup only. DeskTop clears $FB at $51B6. The bridge saves the selector to $CEDB under ROM. The runtime switch uses a temporary stack-page bridge.
 
 ## What must run before the first disk read?
 
@@ -56,36 +56,36 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 
 | CPU read address | Bytes | Contents |
 |---|---:|---|
-| $8000–$80EC | 237 | Header, KEY, SYS and copy routine |
-| $80ED–$812E | 66 | BRIDGE, runs at $0700–$0741 |
-| $812F–$B3CA | 12956 | SFX package with decompressor, excluding two PRG address bytes |
-| $B3CB–$C362 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $C363–$D0E2 | 3456 | IEC 1541 reserve |
-| $D0E3–$DE62 | 3456 | IEC 1571 reserve |
-| $DE63–$EBE2 | 3456 | IEC 1581 reserve |
-| $EBE3–$F2E2 | 1792 | RAM disk reserve |
-| $F2E3–$F4E2 | 512 | Hannes bank access reserve |
-| $F4E3–$F8E2 | 1024 | Shadow reserve |
-| $F8E3–$FBFF | **797** | Unallocated |
+| $8000–$81B2 | 435 | Header, KEY, SYS, loader and runtime copy service at $800A |
+| $81B3–$81F7 | 69 | BRIDGE, runs at $0700–$0744 |
+| $81F8–$B514 | 13085 | SFX package excluding the two PRG address bytes |
+| $B515–$C4AC | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $C4AD–$D22C | 3456 | IEC 1541 reserve |
+| $D22D–$DFAC | 3456 | IEC 1571 reserve |
+| $DFAD–$ED2C | 3456 | IEC 1581 reserve |
+| $ED2D–$F42C | 1792 | RAM disk reserve |
+| $F42D–$F62C | 512 | Hannes bank access reserve |
+| $F62D–$FA2C | 1024 | Shadow reserve |
+| $FA2D–$FBFF | **467** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
 
 **13696 bytes of $FF padding are reserved for required ports.** Each $0D80 allocation matches a GEOS64 slot including drive code and fits the examined IEC variants. The RAM disk baseline is [Configure R](configure-vlir.md) record 5. The 512-byte Hannes and 1024-byte shadow estimates need measurement. Shadow also needs expansion space for sectors and metadata. Physical 1581 and D81 support is required regardless of RAM disk capacity. Even 512 KiB Hannes cannot hold a full RAM1581 image.
 
-Reservations protect space against loader growth. Replace padding with code as each port progresses and check the map after every link. ROM capacity leaves the active $9000 code limit at 1746 bytes. Only TCBM2SD currently runs from this catalog.
+Reservations protect space against loader growth. Replace padding with code as each port progresses and check the map after every link. ROM capacity leaves the active $9000 code limit at 1746 bytes. The initial profile boots TCBM2SD. SetDevice can also load the original 1551 overlay.
 
 ## If the code outgrows ROM
 
-1. The system package occupies 12956 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 12956 bytes for **13753 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
+1. The system package occupies 13085 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13085 bytes for **13552 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
 3. After boot, switching drivers must work with the boot disk removed. EnterDeskTop searches any active drive for DESK TOP. Configure and its drivers may ship as a boot disk VLIR file. Every record needed later must already have a persistent copy in ROM or reserved RAM before handing over control. On 64 KiB the overlay catalog stays in ROM. IEC, RAM disk and shadow take priority over D80/D82 and CIAIDE-style BAM paging.
 
 ## Verification
 
 Run `make vice-build` then `make cart-test`. The [VICE test](../tools/cart-test.py) mounts the same ROM via -functionlo/-functionhi (16 KiB each), -c1 and -c2 with a fresh GEOS.D64 copy in the Pi1551 backend each time. It checks KEY length and text in BASIC and sets $055D/$055E as KERNAL routine $DC2C would. The system reads the command itself. The test skips the physical keypress.
 
-At $0900 the test compares every segment and the active overlay byte for byte. It checks the DeskTop P/4 V2.0 header at $51A8 and curDrive=8 in MainLoop at $C2F6. In C0 the monitor also calls $C22C and checks reentry with the same header. In C1 it tests the [RAM RESET and ToBASIC paths](reset.md). Logs and dumps go to build/c0, build/c1 and build/c2. Writes, GUI interaction after startup, physical TED and Arduino remain untested.
+At $0900 the test compares every segment and the active overlay byte for byte, accounting for the selector at $CEDB. The C2 test switches A → B → A after reaching MainLoop and compares both overlays and the common tail. It checks the DeskTop P/4 V2.0 header at $51A8 and curDrive=8 in MainLoop at $C2F6. In C0 the monitor also calls $C22C and checks reentry with the same header. In C1 it tests the [RAM RESET and ToBASIC paths](reset.md). Logs and dumps go to build/c0, build/c1 and build/c2. Writes, GUI interaction after startup, physical TED and Arduino remain untested.
 
 ## Calling drivers
 
@@ -95,4 +95,4 @@ At $0900 the test compares every segment and the active overlay byte for byte. I
 
 Running entire drivers from ROM requires redesigning data access. After STA $FF3E the CPU cannot read $8000 diskBlkBuf, $8200 curDirHead, $8489 curDrive, its $9000 vectors or the GEOS jump table in RAM. Switching the next instruction in place after a simple JSR from $9000 will fail. Writes under ROM do not enable reads. Block operations need a bridge, buffer or explicit ROM/RAM transitions. Locate permanent bridge space, verify stack returns and IRQ handling, then measure per-sector costs.
 
-The next test is a real overlay switch through SetDevice on Plus/4. The ROM contains both the 1551 driver and its drive code but only runs TCBM2SD so far. The target system keeps the ROM connected after startup.
+The [first resident switch](drivers.md#first-resident-switch) executes the copy service in ROM. The GEOS ROM must remain connected after startup.
