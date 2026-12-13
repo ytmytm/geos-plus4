@@ -57,17 +57,17 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 | CPU read address | Bytes | Contents |
 |---|---:|---|
 | $8000–$81D1 | 466 | Header, KEY, SYS, loader and runtime copy service at $800A |
-| $81D2–$8289 | 184 | BRIDGE, runs at $0700–$07B7 |
-| $828A–$835B | 210 | PROBE, runs at $0B00–$0BD1 |
-| $835C–$B678 | 13085 | SFX package excluding the two PRG address bytes |
-| $B679–$C610 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $C611–$D390 | 3456 | IEC 1541 reserve |
-| $D391–$E110 | 3456 | IEC 1571 reserve |
-| $E111–$EE90 | 3456 | IEC 1581 reserve |
-| $EE91–$F590 | 1792 | RAM disk reserve |
-| $F591–$F790 | 512 | Hannes bank access reserve |
-| $F791–$FB90 | 1024 | Shadow reserve |
-| $FB91–$FBFF | **111** | Unallocated |
+| $81D2–$8293 | 194 | BRIDGE, runs at $0700–$07C1 |
+| $8294–$8365 | 210 | PROBE, runs at $0B00–$0BD1 |
+| $8366–$B682 | 13085 | SFX package excluding the two PRG address bytes |
+| $B683–$C61A | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $C61B–$D39A | 3456 | IEC 1541 reserve |
+| $D39B–$E11A | 3456 | IEC 1571 reserve |
+| $E11B–$EE9A | 3456 | IEC 1581 reserve |
+| $EE9B–$F59A | 1792 | RAM disk reserve |
+| $F59B–$F79A | 512 | Hannes bank access reserve |
+| $F79B–$FB9A | 1024 | Shadow reserve |
+| $FB9B–$FBFF | **101** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -79,7 +79,7 @@ Reservations protect space against loader growth. Replace padding with code as e
 ## If the code outgrows ROM
 
 1. The system package occupies 13085 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13085 bytes for **13196 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13085 bytes for **13186 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
 3. After boot, switching drivers must work with the boot disk removed. EnterDeskTop searches any active drive for DESK TOP. Configure and its drivers may ship as a boot disk VLIR file. Every record needed later must already have a persistent copy in ROM or reserved RAM before handing over control. On 64 KiB the overlay catalog stays in ROM. IEC, RAM disk and shadow take priority over D80/D82 and CIAIDE-style BAM paging.
 
 ## Verification

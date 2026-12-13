@@ -9,14 +9,16 @@ parser = argparse.ArgumentParser(description=__doc__)
 modes = parser.add_mutually_exclusive_group()
 modes.add_argument("--mixed", action="store_true", help="Pi1551 in 1551 emulation mode on B")
 modes.add_argument("--upload", action="store_true", help="compare stock VICE drive RAM before M-E")
+modes.add_argument("--native", action="store_true", help="VICE true-drive 1551 on B")
 args = parser.parse_args()
-mixed = args.mixed
+native = args.native or args.upload
+mixed = args.mixed or native
 
 work = Path("build/mixed" if mixed else "build/dual").resolve()
-if args.upload:
-    work = Path("build/upload").resolve()
+if native:
+    work = Path("build/upload" if args.upload else "build/native").resolve()
 work.mkdir(exist_ok=True)
-vice = Path("build/pi/build/vice-browser/xplus4") if args.upload else work/"xplus4"
+vice = Path("build/pi/build/vice-browser/xplus4") if native else work/"xplus4"
 flags = ["-DMIXED=1"] if mixed else []
 data = Path("/usr/local/share/vice")
 run(["acme", *flags, "-f", "cbm", "-l", work/"labels", "-o", work/"test.prg",
@@ -28,7 +30,9 @@ drive = work/"drive.bin"
 for dump in (drive, result, work/"status.bin", work/"slots.bin"):
     dump.unlink(missing_ok=True)
 monitor = work/"dual.mon"
-snapshot = f'bsave "{drive}" 0 9:$0400 9:$05f3\nquit' if args.upload else ""
+snapshot = f'bsave "{drive}" 0 9:$0400 9:$05f3' if native else ""
+if args.upload:
+    snapshot += "\nquit"
 monitor.write_text(f"""break $d90a
 g
 delete
@@ -62,25 +66,26 @@ with TemporaryDirectory() as card:
         (Path(card)/f"{name}.D64").write_bytes(image)
     env = dict(os.environ, PI1551_TEST_ROOT=card, P1551_DEVICE_NUMBER="8")
     env.pop("PI1551_TEST_DYNAMIC_DEVICE", None)
-    if mixed:
+    if args.mixed:
         env.update(PI1551_TEST_ROM=str(data/"DRIVES/dos1551-318008-01.bin"),
                    PI1551_TEST_DISK="B.D64", PI1551_TEST_DRIVE_RAM=str(drive),
                    PI1551_TEST_NO_HOOKS="1")
     with (work/"vice.log").open("w") as log:
-        disk = ["-9", Path(card)/"B.D64"] if args.upload else []
+        disk = ["-9", Path(card)/"B.D64"] if native else []
         run([vice, "-default", "-directory", data, "-console", "+sound", "-warp",
              "+trapdevice8", "-drive8type", "1551", "-drive8truedrive", "-drive8ram8000",
              "+trapdevice9", "-drive9type", "1551", "-drive9truedrive", *disk,
              "-dos1551", data/"DRIVES/dos1551-318008-01.bin", "-c1", Path("build/geos.bin").resolve(),
-             "-initbreak", "reset", "-moncommands", monitor, "-limitcycles", "25000000"],
+             "-initbreak", "reset", "-moncommands", monitor, "-limitcycles", "40000000"],
             env=env, stdout=log, stderr=STDOUT, check=True, timeout=180)
 status = (work/"status.bin").read_bytes().split(b"\0")[0]
-if args.upload:
+if native:
     assert drive.read_bytes() == Path("build/tdisk-0400.bin").read_bytes()
     assert status.startswith(b"00,"), status
     print("VICE 1551 #9 RAM $0400-$05F3 matches all 500 TDISK bytes before M-E")
-    raise SystemExit
-if mixed:
+    if args.upload:
+        raise SystemExit
+elif mixed:
     # The native backend dumps RAM periodically. $058B onwards is mutable.
     assert drive.read_bytes()[0x400:0x58b] == Path("build/tdisk-0400.bin").read_bytes()[:395]
     assert status.startswith(b"00,"), status

@@ -118,7 +118,15 @@ After 65536 unsuccessful first-ACK polls the routine restores port A output and 
 
 Both [tests](../tools/dual-test.py) use xplus4 3.10, 64 KiB, C1, Pi1551 revision 23354f26 in browser mode on A and DOS 318008-01 on B. They use disposable copies of the clean boot disk without a standalone TDISK file. B has a distinct one-sector file payload at T1/S0.
 
-* `make vice-build` then `make upload-test` uses VICE's own 1551 CPU for B and mounts B.D64 with `-9`. The monitor stops at $100D before decompression and M-E. All 500 bytes of 9:$0400–$05F3 in build/upload/drive.bin matched the decoded ROM payload. A separate attempt to read B with this VICE model returned X=$21 (NO_SYNC) on T1/S0 and T17/S0. The cause remains unresolved.
+* `make vice-build` then `make upload-test` uses VICE's own 1551 CPU for B and mounts B.D64 with `-9`. The monitor stops at $100D before decompression and M-E. All 500 bytes of 9:$0400–$05F3 in build/upload/drive.bin matched the decoded ROM payload. A separate attempt to read B with this VICE model returned X=$21 (NO_SYNC) on T1/S0 and T17/S0. After [DOS initialization](#why-vice-returned-no_sync), `make native-test` passed the full A → B → A sequence on T1/S0 using the unmodified VICE drive model.
 * `make mixed-build` then `make mixed-test` uses Pi1551 1551 emulation on B, with B.D64 inserted by the backend and fast hooks disabled. The fixture checks both drive types and turboFlags B=$80 at DeskTop MainLoop. It mounts A.D64 on A and calls ReadFile on A → B → A. Each call returned X=0 and the expected 254 bytes. The periodic Pi1551 RAM dump in build/mixed/drive.bin retains the original code through $058A. Bytes from $058B include mutable drive parameters.
 
 The successful read covers one TCBM order in emulation. Physical hardware, writes, drive reset recovery and booting from a 1551 still need tests.
+
+### Why VICE returned NO_SYNC
+
+The 1551 returned job status 3. GEOS at $93D4 adds $1E, yielding X=$21. The same 500 bytes were in drive RAM on both runs. The difference was the position of the head before M-E.
+
+A diagnostic xplus4 build wrapped rotation_sync_found in drive/rotation.c and logged the current half-track, read mode and attach clock. With B.D64 mounted at startup, reads sampled half-track 37 in read mode with attach_clk already zero. VICE builds each missing D64 half-track as zero-filled data in diskimage/fsimage-dxx.c. There are no sync marks between tracks 18 and 19. The startup path had skipped the original DOS file open and utility load, so a first access from TDISK could encounter this state.
+
+Sending DOS Initialize on channel 15 before M-W returned 00 and moved the head through 39 to 36 (track 18). The loader issues this command only after matching the stock 1551 banner. The Arduino implementation of I can close the active image. Initialization prepares the medium, while the M-W responses independently decide whether to publish a resident driver.

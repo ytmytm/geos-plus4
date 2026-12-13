@@ -127,3 +127,7 @@ mixed-test: pair
 
 upload-test: pair
 	python3 tools/dual-test.py --upload
+
+.PHONY: native-test
+native-test: pair
+	python3 tools/dual-test.py --native

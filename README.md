@@ -18,7 +18,7 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 `make pair` builds `build/geos.bin`, copies the clean boot disk to `build/GEOS.D64` and writes `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on TCBM2SD #8. Tests use a copy of geos_3_53-clean.d64 with DeskTop. Drive selection and mount error handling are pending.
 
-**Current status.** DeskTop boots on TCBM2SD #8 in VICE. SetDevice can install the 1551 overlay from ROM. The loader assumes TCBM2SD #8 and [probes #9](docs/devices.md#startup-probe-for-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 13696 bytes for the pending IEC, RAM disk, Hannes and shadow ports, leaving 111 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+**Current status.** DeskTop boots on TCBM2SD #8 in VICE. SetDevice can install the 1551 overlay from ROM. The loader assumes TCBM2SD #8 and [probes #9](docs/devices.md#startup-probe-for-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 13696 bytes for the pending IEC, RAM disk, Hannes and shadow ports, leaving 101 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 
@@ -35,6 +35,7 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 | `make vice-build` then `make cart-test` | Reset to BASIC, expand KEY and boot GEOS in C0, C1 and C2. Compare RAM after decompression and reach MainLoop. |
 | `make dual-build` then `make dual-test` | Build a private two-port VICE with GNU binutils and verify GEOS ReadFile on two disposable D64 images. |
 | `make vice-build` then `make upload-test` | Compare all 500 TDISK bytes in VICE 1551 RAM before M-E. |
+| `make vice-build` then `make native-test` | Read A → B → A with the standard VICE 1551 on B after DOS initialization. |
 | `make mixed-build` then `make mixed-test` | [Read A → B → A](docs/drivers.md#mixed-tcbm-pair) with Pi1551 browser on A and Pi1551 emulating 1551 on B. |
 | `make pcjoy-test` | [PCJ Calibrator](docs/input.md#the-original-pcj-calibrator). Run the C64 and C128 binaries from PCjoy.d64 with synthetic POT readings in py65. |
 | `make boot-unit-test` | Check BASIC LOAD → SYS for devices 8–11 in stock xplus4 with virtual disks. |

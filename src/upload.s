@@ -1,6 +1,11 @@
 ; The cartridge staged the 500-byte payload at $0C06. Reuse the last
 ; six bytes of each transmitted chunk for the next binary M-W header.
 upload:
+    ; Let DOS find track 18 before TDISK takes over the drive.
+    lda #1
+    ldx #<initialize
+    ldy #>initialize
+    jsr openStatus
     lda #0
     sta $02
     lda #$0c
@@ -35,3 +40,4 @@ chunk:
 failedUpload:
     rts
 header: .byte "M-W", 0, 4, 25
+initialize: .byte "I"

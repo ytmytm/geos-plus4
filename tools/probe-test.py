@@ -47,7 +47,7 @@ def probe(replies, expected, busy=False, writes=0):
     if writes:
         commands = [b"M-W" + (0x400+i).to_bytes(2, "little") + bytes([25]) + code[i:i+25]
                     for i in range(0, 25*writes, 25)]
-        assert names == [b""] + commands
+        assert names == [b"", b"I"] + commands
     else:
         assert names == [b"", b"U9"][:len(replies)]
     assert m[labels["foundB"]+1] == expected
@@ -55,9 +55,9 @@ def probe(replies, expected, busy=False, writes=0):
 
 ok = b"00, OK,00,00\r"
 dos = b"73,CBM DOS V2.6 TDISK,00,00\r"
-probe([dos] + [ok]*20, 2, writes=20)
-probe([dos, ok, b"30,SYNTAX ERROR,00,00\r"], 0, writes=2)
-probe([dos, ok, b"74,DRIVE NOT READY,00,00\r"], 0, writes=2)
+probe([dos, ok] + [ok]*20, 2, writes=20)
+probe([dos, ok, ok, b"30,SYNTAX ERROR,00,00\r"], 0, writes=2)
+probe([dos, ok, ok, b"74,DRIVE NOT READY,00,00\r"], 0, writes=2)
 probe([], 0, busy=True)
 probe([b"73, TCBM2SD BY YTM 2024,00,02\r"], 3)
 probe([ok, b"73,PI1551 V01.90 (TCBM2SD COMPAT),00,00\r"], 3)
