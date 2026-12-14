@@ -65,6 +65,12 @@ GEOS uses **two** 1000-byte planes at $9800 and $9C00. See [the BAM conflict](ba
 
 The [resident gate](../src/device.s) branches directly to Hannes from the stack page at $0100–$011C. The page mover uses $0120–$0140. The shadow path never enables ROM. Actual overlay replacement and starting IEC turbo still use ROM, so these results do not guarantee a flicker-free display during those operations. No physical TED or 6502plus4 test was performed. If hardware also banks TED fetches, reserving both planes would cost eight pages per bank before considering bitmap fetches. Logical sector numbers could stay linear by skipping the gap in the page translation. Three banks of 220 pages would no longer hold a 683-sector RAM1541 with this metadata layout.
 
+#### Isolating TED fetches in VICE
+
+Run `make ted-vice` to build `build/ted-vice/xplus4` with the usual input patches and the separate [diagnostic patch](../vice/diagnostic/ted-attributes.patch). Use the same command line as for `build/input-vice/xplus4`. The normal build remains unchanged. This experiment forces both attribute pointers to base RAM only in bitmap mode with the screen at $9C00. It changes emulator behavior and can hide mapping bugs.
+
+`make ted-test` requires Pillow. In xplus4 3.10 with C1, a true 1541 #8, a temporary D64 and 256 KiB Hannes, the [monitor test](../tools/ted-test.py) freezes DeskTop at MainLoop and runs a delay below $1000 with IRQs masked. It holds each mapping for several frames so a screenshot captures the entire effect. Selecting $7E at $FD16 changed zero pixels in both builds. With the home bank selected, enabling C1 via $FF3E changed 62190 pixels in the ordinary input build and zero in the diagnostic build. See home.png, hannes.png and rom.png in each build directory. This measures a sustained mapping, not the duration or frequency of normal flashes.
+
 ### DeskTop page changes
 
 The old 1541 cache indexed eight tags by sector modulo eight. Other models shared one active cache. DeskTop calls NewDisk even for a page key, so the old initialization path discarded cached sectors on every change. The old 1541 activity LED also came on before checking for a hit. It now lights for physical operations.

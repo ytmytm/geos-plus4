@@ -6,7 +6,12 @@ import sys
 
 build = Path(sys.argv[1]).resolve()/"src"
 source = build.parent.parent/"vice"
-out = Path("build/input-vice").resolve()
+patches = sorted(Path("vice").glob("*.patch"))
+out = Path("build/input-vice")
+if "--ted-ram" in sys.argv:
+    patches.append(Path("vice/diagnostic/ted-attributes.patch"))
+    out = Path("build/ted-vice")
+out = out.resolve()
 out.mkdir(parents=True, exist_ok=True)
 objects = []
 
@@ -16,7 +21,7 @@ def make(directory, command):
     run(["make", "-f", "-", "local-input"], cwd=directory, input=recipe, text=True, check=True)
 
 
-for patch in sorted(Path("vice").glob("*.patch")):
+for patch in patches:
     files = [Path(line[6:]) for line in patch.read_text().splitlines() if line.startswith("--- a/")]
     for path in files:
         (out/path.parent).mkdir(parents=True, exist_ok=True)

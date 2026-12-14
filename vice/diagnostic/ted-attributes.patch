@@ -1,0 +1,9 @@
+--- a/src/plus4/ted.c
++++ b/src/plus4/ted.c
+@@ -502,2 +502,6 @@
+     screen_addr = ((ted.regs[0x14] & 0xf8) << 8) | 0x400;
++    /* Diagnostic only. Isolate attribute fetches during GEOS ROM calls. */
++    if (screen_addr == 0x9c00 && (ted.regs[0x06] & 0x20)) {
++        cpu_romsel = 0;
++    }
+     screen_base = mem_get_tedmem_base((screen_addr >> 14) | cpu_romsel)

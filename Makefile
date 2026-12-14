@@ -250,6 +250,13 @@ icon-copy-test: pair
 	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1571
 	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1581
 
+.PHONY: ted-vice ted-test
+ted-vice:
+	python3 tools/input-vice.py "$(VICE_BUILD)" --ted-ram
+
+ted-test: input-vice ted-vice pair
+	python3 tools/ted-test.py
+
 .PHONY: input-vice input-cart-test
 input-vice:
 	python3 tools/input-vice.py "$(VICE_BUILD)"
