@@ -1,6 +1,7 @@
 ; Replace DeskTop after boot. All operations use T1 S0 on disposable images.
 .setcpu "6502"
 .include "geos.inc"
+.include "device.inc"
 .code
 .export first, second, done
     sei
@@ -34,9 +35,9 @@ readTwice:
     LoadW r4, $5000
     jsr ReadBlock
     stx $5200
-    MoveB PAGE, $5204
+    MoveB SHADOW_HIT, $5204
     LoadW r4, $5100
     jsr ReadBlock
     stx $5201
-    MoveB PAGE, $5205
+    MoveB SHADOW_HIT, $5205
     rts

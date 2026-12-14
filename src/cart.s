@@ -373,6 +373,9 @@ profiles: .res 4,0
 inputChoice: .byte 0
 .export cacheMode
 cacheMode: .byte 0
+.export cacheBanks
+cacheBanks: .res 4,0
+cacheIndex: .byte 0
 summaryMemory: .byte 0
 saveCalibration: .byte 0
 calibration: .res 8,0
@@ -576,9 +579,6 @@ doubleSide: .byte "U0>M1"
 .export uploadAll
 uploadAll:
     lda cacheMode
-    sta $4b06+3
-    sta $7306+3
-    sta $5306+3
     beq :+
     ldx #TDiskShadow::length-1
 copySensor:
@@ -592,7 +592,24 @@ copySensor:
     ldy #8
 nextUpload:
     sty unit+1
-    lda profiles-8,y
+    lda cacheMode
+    beq :+
+    lda cacheBanks-8,y
+    bne :+
+    lda #SHADOW_BYPASS
+:   sta $4b06+3
+    sta $7306+3
+    sta $5306+3
+    ldx cacheMode
+    beq :+
+    sta $5c06+(TDiskShadow::selector-$0400)
+    cmp #SHADOW_BYPASS
+    beq originalInit
+    LoadW $5c06+$181, TDiskShadow::init-1
+    jmp :+
+originalInit:
+    LoadW $5c06+$181, $0560-1
+:   lda profiles-8,y
     cmp #PROFILE_SD
     beq skipUpload
     cmp #PROFILE_1571
@@ -738,13 +755,25 @@ ramPartsEnd:
 cacheDispatch = Cache::dispatch
 .segment "SHADOW"
 installCache:
-    LoadB HANNES_REG, Cache::control
-    copy __CACHECODE_LOAD__, Cache::lookup, __CACHECODE_SIZE__
-    lda cacheMode
-    cmp #7
-    bne :+
-    LoadB Cache::lruBank+1, $78
-:   LoadB HANNES_REG, HANNES_HOME
+    ; The common router always starts in $7E, including with RAM1541.
+    lda #Cache::control
+    ldy #4
+installBank:
+    sty cacheIndex
+    sta HANNES_REG
+    copy __CACHECODE_LOAD__, Cache::route, __CACHECODE_SIZE__
+    ldy cacheIndex
+:   dey
+    bmi installed
+    lda cacheBanks,y
+    beq :-
+    and #$0f
+    ora #$70
+    cmp #Cache::control
+    beq :-
+    bne installBank
+installed:
+    LoadB HANNES_REG, HANNES_HOME
     rts
 .segment "PAD"
     .byte $ff

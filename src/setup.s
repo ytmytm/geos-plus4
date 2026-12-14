@@ -5,6 +5,9 @@ screen = $6400
 colors = $6000
 timerLine = screen+40*20
 setup:
+    lda bootUnit+1
+    and #3
+    sta focus
     ldx #39
 :   lda timerText,x
     sta timerLine,x
@@ -29,36 +32,11 @@ show:
     lda memoryOption,x
     sta screen+40*5,x
     lda cacheOption,x
-    sta screen+40*18,x
+    sta screen+40*12,x
     lda ramOption,x
-    sta screen+40*17,x
+    sta screen+40*18,x
     dex
     bpl :-
-    ldx #3
-slot:
-    txa
-    pha
-    lda profiles,x
-    cmp #PROFILE_1571
-    bcc :+
-    sbc #PROFILE_1571-4
-:   asl
-    asl
-    asl
-    tay
-    lda column,x
-    tax
-:   lda models,y
-    sta screen+40*9,x
-    inx
-    iny
-    tya
-    and #7
-    bne :-
-    pla
-    tax
-    dex
-    bpl slot
     ldy #0
     lda hannesBanks
     beq :+
@@ -75,55 +53,91 @@ slot:
     cpx #8
     bne :-
 redraw:
-    ldy #3
-:   lda #$20
-    ldx column,y
-    sta screen+40*7,x
-    lda #$71
-    sta colors+40*7+2,x
-    dey
-    bpl :-
-    ldy bootUnit+1
-    ldx column-8,y
-    lda #$3e
-    sta screen+40*7,x
-    lda #$75
-    sta colors+40*7,x
-    sta colors+40*7+2,x
-    jsr ramSlot
-    ldy #0
-    lda #$2d
-    cpx #0
-    beq drawSlot
+    jsr cachePlan
+    ldx #3
+slot:
     txa
+    pha
+    ora #8
+    cmp ramUnit
+    bne showPhysical
+    lda ramChoice
+    clc
+    adc #5
+    bne model
+showPhysical:
+    lda disabled,x
+    beq :+
+    lda #9
+    bne model
+:   lda profiles,x
+    cmp #PROFILE_1571
+    bcc model
+    sbc #PROFILE_1571-4
+model:
+    asl
+    asl
+    asl
+    tay
+    lda column,x
+    tax
+:   lda models,y
+    sta screen+40*9,x
+    inx
+    iny
+    tya
+    and #7
+    bne :-
+    pla
+    tax
+    ldy column,x
+    lda #' '
+    cpx focus
+    bne :+
+    lda #$3e
+:   sta screen+40*7,y
+    lda #$71
+    sta colors+40*7+2,y
+    txa
+    ora #8
+    cmp bootUnit+1
+    bne :+
+    lda #$75
+    sta colors+40*7+2,y
+:   lda cacheBanks,x
+    bne enabled
+    jsr eligible
+    ldy #0
+    bcc drawCache
+    ldy #8
+    bne drawCache
+enabled:
+    ldy #16
+    lda cacheMode
+    cmp #15
+    bne drawCache
+    ldy #24
+drawCache:
+    txa
+    pha
+    lda column,x
+    tax
+:   lda cacheNames,y
+    sta screen+40*10,x
+    inx
+    iny
+    tya
+    and #7
+    bne :-
+    pla
+    tax
+    dex
+    bmi :+
+    jmp slot
+:   lda bootUnit+1
     sec
     sbc #7
-drawSlot:
-    sta screen+40*17+30
-    cpx #0
-    beq drawState
-    lda ramChoice
-    asl
-    asl
-    asl
-    adc #8
-    tay
-drawState:
-    ldx #0
-:   lda ramNames,y
-    sta screen+40*17+20,x
-    iny
-    inx
-    cpx #8
-    bne :-
-    jsr cachePlan
-    ldx #0
-:   lda cacheNames,y
-    sta screen+40*18+20,x
-    iny
-    inx
-    cpx #8
-    bne :-
+    sta screen+40*13+34
     ldx #11
 :   lda #' '
     ldy inputChoice
@@ -159,12 +173,32 @@ shadowKey:
     and #$20               ; S
     bne checkInput
     jsr waitRelease
-    lda cacheMode
+    ldx focus
+    jsr eligible
+    bcc unchanged
+    lda cacheBanks,x
     beq :+
     lda #0
     beq :++
-:   lda hannesBanks
-:   sta cacheMode
+:   lda #1
+:   sta cacheBanks,x
+unchanged:
+    jmp redraw
+checkType:
+    jsr waitRelease
+    ldx focus
+    txa
+    ora #8
+    cmp bootUnit+1
+    beq unchanged
+    lda profiles,x
+    ora disabled,x
+    beq unchanged
+    lda profiles,x
+    ldy disabled,x
+    sta disabled,x
+    tya
+    sta profiles,x
     jmp redraw
 checkInput:
     lda #$ef
@@ -191,6 +225,27 @@ calibrateKey:
     jsr waitRelease
     jmp calibrate
 scanDrives:
+    lda #$fb
+    jsr contacts
+.export typeKey
+typeKey:
+    and #$40               ; T
+    beq checkType
+    lda #$fb
+    jsr contacts
+.export bootKey
+bootKey:
+    and #$20               ; F
+    bne scanSlots
+    jsr waitRelease
+    ldx focus
+    lda profiles,x
+    beq unchanged
+    txa
+    ora #8
+    sta bootUnit+1
+    jmp redraw
+scanSlots:
     ldx #5
 :   lda rows,x
     jsr contacts
@@ -206,29 +261,38 @@ pressed:
     beq startBoot
     cpx #4
     beq toggle
+    stx focus
+    jsr waitRelease
+    jmp redraw
+toggle:
+    jsr waitRelease
+    ldx focus
     lda profiles,x
+    ora disabled,x
+    bne noAction
+    lda hannesBanks
     beq noAction
     txa
     ora #8
-    sta bootUnit+1
-    jmp redraw
-toggle:
-    jsr ramSlot
-    cpx #0
-    beq noAction
-    jsr waitRelease
-    ldx ramChoice
-    inx
+    ldy ramUnit
+    beq assign
+    cmp ramUnit
+    bne noAction
+assign:
+    sta ramUnit
+    inc ramChoice
     lda hannesBanks
     cmp #15
-    beq :+
+    ldx ramChoice
+    bcc small
+    cpx #4
+    bcc updated
+small:
     cpx #2
-    bcs off
-:   cpx #4
-    bcc :+
-off:
-    ldx #0
-:   stx ramChoice
+    bcc updated
+    LoadB ramChoice, 0
+    sta ramUnit
+updated:
     jmp redraw
 startBoot:
 release:
@@ -305,62 +369,84 @@ cancelTimer:
     bpl :-
     clc                     ; scan the same key normally
     rts
-; Select the native cache layout on each redraw. D64 uses banks
-; $7C..$7E. Larger RAM drives grow from $70. Only the small cache
-; can share $7D with RAM1581. The 1541 has its own eight fixed slots.
-cachePlan:
-    ldy #0
-    lda hannesBanks
-    beq disable
-    ldx #3
-:   lda profiles,x
-    cmp #PROFILE_1551
-    beq nativeCache
-    cmp #PROFILE_1571
-    bcs nativeCache
-    dex
-    bpl :-
-    ldx #3
-:   lda profiles,x
-    cmp #PROFILE_1541
-    beq smallCache
-    dex
-    bpl :-
-disable:
-    lda #0
-    beq planned
-nativeCache:
-    lda hannesBanks
-    cmp #15
-    bne partial
-    ldx ramChoice
-    beq fullCache
-    cpx #3
-    beq smallCache
-    lda #7                 ; 224 slots in bank $78
-    bne mediumCache
-partial:
-    ldx ramChoice
-    bne smallCache
-mediumCache:
-    ldy #24
-    bne planned
-fullCache:
-    ldy #32
-    bne planned
-smallCache:
-    lda #1
-    ldy #16
-planned:
-    ldx cacheMode
-    bne apply
-    cpy #0
-    beq :+
-    ldy #8
-:   rts
-apply:
-    sta cacheMode
+focus: .byte 0
+disabled: .res 4,0
+; Return carry set for a physical server with a sensor and available RAM.
+eligible:
+    lda profiles,x
+    beq unavailableSlot
+    cmp #PROFILE_SD
+    beq unavailableSlot
+    lda cacheBanks,x
+    bne available
+    lda remaining
+    beq unavailableSlot
+available:
+    sec
     rts
+unavailableSlot:
+    clc
+    rts
+
+; One 224-sector LRU per physical drive. A lone 1581 can use the full
+; 1 MiB layout. RAM1541 reserves the top three banks, RAM1571 the low six.
+remaining: .byte 0
+freeBanks: .byte 15,12,9,0
+firstBank: .byte $80,$80,$86,$80
+cachePlan:
+    ldx ramChoice
+    lda freeBanks,x
+    ldy firstBank,x
+    ldx hannesBanks
+    cpx #15
+    beq :+
+    ldy #$8c
+    txa
+    ldx ramChoice
+    beq :+
+    lda #0
+:   sta remaining
+    sty nextBank
+    LoadB cacheMode, 0
+    ldx #0
+plan:
+    lda cacheBanks,x
+    beq advanceSlot
+    lda remaining
+    beq clear
+    lda profiles,x
+    beq clear
+    cmp #PROFILE_1581
+    bne lru
+    lda remaining
+    cmp #15
+    bne lru
+    ; Never drop an already selected LRU to expand a 1581.
+    txa
+    tay
+:   iny
+    cpy #4
+    beq :+
+    lda cacheBanks,y
+    bne lru
+    beq :-
+:   LoadB cacheMode, 15
+    LoadB remaining, 0
+    lda #$8e
+    bne clear
+lru:
+    LoadB cacheMode, 3
+    dec remaining
+    lda nextBank
+    inc nextBank
+clear:
+    sta cacheBanks,x
+advanceSlot:
+    inx
+    cpx #4
+    bne plan
+    rts
+nextBank: .byte 0
 rows:  .byte $fd,$f7,$fb,$fb,$fb,$fe
 masks: .byte 4,16,16,4,2,2  ; A B C D R RETURN
 column:
@@ -374,18 +460,18 @@ timerText: .byte " AUTO START IN 10 S   ANY KEY TO STOP   "
     .assert *-timerText = 40, error, "timer row width"
 title:     .byte "          GEOS PLUS/4  STARTUP          "
 choices:   .byte "   A  #8     B  #9     C  #10    D  #11 "
-actions:   .byte "   A-D  SELECT BOOT     RETURN  START   "
-ramOption: .byte "   R    NEW RAMDISK          >          "
+actions: .byte "   A-D  SELECT     F  BOOT DRIVE  A     "
+ramOption: .byte "   R    RAM TYPE       RETURN  START    "
     .assert *-title = 160, error, "setup row width"
 memoryOption: .byte "            HANNES                      "
-cacheOption:  .byte "   S    SHADOW                SECTORS   "
+cacheOption: .byte "   T    ON/OFF     S  SHADOW (SECTORS)  "
 memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
-cacheNames: .byte "N/A     ","OFF     ","ON     8","ON   224","ON  3200"
+cacheNames: .byte "   -    ","   OFF  ","   224  ","  3200  "
 inputOption: .byte "   I    INPUT                           "
 inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","LIGHTPEN"
 calLabel: .byte "K  CALIBRATE"
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
-ramNames: .byte "N/A     ","OFF     ","RAM1541 ","RAM1571 ","RAM1581 "
+    .byte " RAM1541"," RAM1571"," RAM1581","   OFF  "
 .repeat 26,i
     .charmap $41+i,$41+i
 .endrepeat

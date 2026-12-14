@@ -23,8 +23,9 @@ SHADOW_CALL = $cf6c
 SHADOW_MODE = $fb55
 SHADOW_HIT = $fb56
 SHADOW_RESET = $80
-SHADOW_LOOKUP = $81
-SHADOW_FILL = $82
+SHADOW_LOOKUP = $90
+SHADOW_FILL = $a0
+SHADOW_BYPASS = $8f        ; selector $7F is home RAM
 
 ; DeskTop saves these four bytes with the destination BAM during VLIR copy.
 NATIVE_STATE = $96ce

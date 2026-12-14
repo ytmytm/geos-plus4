@@ -4,6 +4,7 @@
 .setcpu "6502"
 .include "geos.inc"
 .include "iec1541.inc"
+.include "device.inc"
 
 via = $1800
 buffer = $0700
@@ -45,9 +46,6 @@ idle:
 command:
     jsr recvByte
     beq exitTurbo
-    pha
-    jsr D_DUNK8_1
-    pla
     cmp #TURBO_LISTEN
     bcc :+
     sta $77                 ; DOS LISTEN and TALK addresses
@@ -56,7 +54,20 @@ command:
     jmp exitTurbo
 :   cmp #TURBO_INIT
     bne block
+    ; DeskTop calls NewDisk even for a page change on the same volume.
+    jsr sense
+    lda enableShadow
+    cmp #SHADOW_BYPASS
+    beq init
+    lda state
+    cmp #SHADOW_LOOKUP
+    bne init
+    lda $00
+    cmp #1
+    beq status
+init:
     jsr invalidate
+    jsr D_DUNK8_1
     jsr Drv_NewDisk
     jmp status
 block:
@@ -81,6 +92,7 @@ block:
     jmp DriveLoop
 write:
     jsr invalidate
+    jsr D_DUNK8_1
     jsr Drv_WriteSec
 status:
     jsr report
@@ -396,19 +408,14 @@ D_DUNK12_3:
 	LoadB $48, $ff
 	rts
 
-; Only the currently running server owns the eight Hannes pages.
-; A blocked write-protect sensor during removal cancels all tags.
+state: .byte SHADOW_RESET
 sense:
     lda $1c00
     and #$10
     bne sensed
 invalidate:
-    ldx #7
-    lda #0
-:   sta tracks,x
-    dex
-    bpl :-
-    lda #0
+    lda #SHADOW_RESET
+    sta state
 sensed:
     rts
 cachedRead:
@@ -417,53 +424,22 @@ cachedRead:
     lda enableShadow
     beq uncached
     jsr sense
-    beq uncached
-    lda DDatas+1
-    and #7
-    tax
-    lda DDatas
-    cmp tracks,x
-    bne miss
-    lda DDatas+1
-    cmp sectors,x
-    bne miss
-    clc
-    txa
-    adc #$f4
-    pha
     jsr turnaround
-    pla
+    lda state
+    ora enableShadow
     jsr sendByte
+    lda #SHADOW_LOOKUP
+    sta state
+    jsr recvByte
+    beq uncached
     sec
     rts
-miss:
-    txa
-    pha
-    jsr readRetry
-    pla
-    tax
-    lda $00
-    cmp #1
-    bne error
-    lda DDatas
-    sta tracks,x
-    lda DDatas+1
-    sta sectors,x
-    txa
-    clc
-    adc #$74
-    pha
-    jsr turnaround
-    pla
-    jsr sendByte
-    clc
-    rts
 uncached:
+    jsr D_DUNK8_1           ; light the activity LED only for physical I/O
     jsr readRetry
     lda $00
     cmp #1
     beq sendResult
-error:
     jsr invalidate
 sendResult:
     jsr report
@@ -478,8 +454,6 @@ readRetry:
     bne :+
     jmp Drv_ReadSec
 :   rts
-tracks: .res 8,0
-sectors: .res 8,0
 DDatas: .word 0
     ; Round up to a whole number of the loader's M-W packets.
     .res (25-((*-DriveStart) .mod 25)) .mod 25, 0

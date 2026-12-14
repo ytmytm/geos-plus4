@@ -1,5 +1,5 @@
-; Native IEC and TDISK share a single active cache. The server requests
-; invalidation after M-E, a write, initialization or a sensor transition.
+; IEC and TDISK return their boot-time bank in the low nibble. The server requests
+; invalidation after M-E, a write or a sensor transition.
 .scope Cache
 control = HANNES_FIRST+2
 bridge = $0110
@@ -27,7 +27,7 @@ template:
     ldx #control
     stx HANNES_REG
     sta $ff3f
-    jsr lookup
+    jsr route
     ldx #HANNES_HOME
     stx HANNES_REG
     sta $ff3e
@@ -59,8 +59,28 @@ dataPage = operation+2
 
 .segment "CACHECODE"
 ; Executes in expansion RAM, retaining all GEOS zero-page registers.
-; 8 slots coexist with RAM1541. Without it, 224 slots use a full
-; LRU list. A verified 1 MiB machine instead uses 3200 fixed slots.
+; Each selected bank has the same code at $F400. Switch in place.
+; A fill immediately follows the last miss with interrupts masked.
+last = $fb00
+route:
+    cmp #SHADOW_FILL
+    beq reuse
+    sta last
+reuse:
+    ldx last
+    pha
+    txa
+    and #$0f
+    cmp #$0f
+    bne :+
+    pla
+    ldy #0
+    rts
+:   ora #$70
+    sta HANNES_REG
+    sta lruBank+1
+    pla
+    and #$f0
 lookup:
     cmp #SHADOW_FILL
     beq fill
@@ -79,11 +99,6 @@ search:
     bne :+
     jmp direct
 :
-    ldx #224
-    cpy #1
-    bne :+
-    ldx #8
-:   stx capacity
     ldx #0
 :   ldy recent,x
     lda tracks,y
@@ -94,7 +109,7 @@ search:
     beq promote
 next:
     inx
-    cpx capacity
+    cpx #224
     bne :-
 miss:
     ldy #0
@@ -102,8 +117,7 @@ miss:
 fill:
     cpy #15
     beq directFill
-    ldx capacity
-    dex
+    ldx #223
     ldy recent,x
     lda r1L
     sta tracks,y
@@ -127,13 +141,8 @@ lruBank:
     lda #HANNES_FIRST+1
     sta dataBank
     tya
-    ldx capacity
-    cpx #8
-    bne :+
     clc
-    adc #$f4
-    bne transfer
-:   adc #$0f                ; carry set
+    adc #$10
 transfer:
     sta dataPage
     jsr movePage
@@ -223,7 +232,6 @@ missDirect:
     ldy #0
     rts
 masks: .byte 1,2,4,8,16,32,64,128
-capacity: .byte 0
 bitIndex: .byte 0
 bitMask: .byte 0
 low: .byte 0

@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+import re
 from setup_return import setup_return
 
 model, ram = sys.argv[2:]
@@ -19,13 +20,21 @@ def labels(path):
             (line.split() for line in path.read_text().splitlines())}
 
 
-page = labels(Path("build/iec1541.lbl"))["page"] if model == "1541" else 0xfb56
-run(["ca65", "-D", f"PAGE={page}", "src/shadow-test.s", "-o", work/"test.o"], check=True)
+run(["ca65", "src/shadow-test.s", "-o", work/"test.o"], check=True)
 run(["ld65", "-C", "src/iec-test.cfg", work/"test.o", "-o", work/"test.bin",
      "-Ln", work/"test.lbl"], check=True)
 symbols = labels(work/"test.lbl")
 commands = ["break $d90a", "g", "delete", "> $055d $08 $12", setup_return("S"),
-            "break $c2f6", "g", "delete", f'bload "{work}/test.bin" 0 $2000']
+            "break $c2f6", "g", "delete"]
+trace = work/"pages.trace"
+trace.write_text("")
+if ext == "d64":
+    # The boot D64 has two pages of icons. Trace lookup and fill requests
+    # until the real DeskTop keyboard handler returns to the monitor stub.
+    for key in "2121":
+        commands += ["trace exec $cf6c", f"> $8504 ${ord(key):02x}",
+                     "> $0700 $20 $74 $52", "break $0703", "g $0700", "delete"]
+commands += [f'bload "{work}/test.bin" 0 $2000']
 commands += [f'bsave "{work}/mode.bin" 0 $fb55 $fb55']
 for stage in ("first", "second", "done"):
     (work/f"{stage}.bin").unlink(missing_ok=True)
@@ -48,18 +57,22 @@ with (work/"vice.log").open("w") as log:
          "+sound", "-warp", "-c1", "build/geos.bin", "-ramsize", ram,
          "-memoryexphack", "3" if ram == "1024" else "2", "+trapdevice8", "-drive8type", model,
          "-drive8truedrive", "-8", (work/f"1.{ext}").resolve(), "-initbreak", "reset",
-         "-moncommands", monitor.resolve(), "-limitcycles", "440000000"],
+         "-monlogname", trace.resolve(), "-monlog", "-moncommands", monitor.resolve(), "-limitcycles", "440000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
-assert (work/"mode.bin").read_bytes() == bytes([15 if ram == "1024" else 1 if model == "1541" else 3])
+if ext == "d64":
+    pages = trace.read_text().lower().split(".c:0703 ")[:-1]
+    assert len(pages) == 4
+    for i, page in enumerate(pages):
+        calls = re.findall(r"\.c:cf6c .*? a:(..)", page)
+        assert calls.count("9c") >= 2, calls
+        assert (calls.count("a0") > 0) == (i == 0), calls
+        print(model, "page", "2121"[i], "lookups", calls.count("9c"), "fills", calls.count("a0"))
+assert (work/"mode.bin").read_bytes() == bytes([15 if ram == "1024" else 3])
 for n, stage in enumerate(("first", "second", "done"), 1):
     result = (work/f"{stage}.bin").read_bytes()
     image[2] = n
     assert result[512:514] == bytes(2), (stage, result[512:])
-    # VICE may still report insertion until the first physical read.
-    tags = (b"\x00\x74", b"\x74\xf4") if n == 2 else (b"\x74\xf4",)
-    if model != "1541":
-        tags = (b"\0\1",)
-    assert result[516:518] in tags, (stage, result[512:])
+    assert result[516:518] == b"\0\1", (stage, result[512:])
     assert result[:512] == image[:256]*2, (stage, result[2], result[258])
 if ram == "1024":
     assert (work/"passes.bin").read_bytes() == bytes([2])

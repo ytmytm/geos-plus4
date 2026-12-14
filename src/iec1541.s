@@ -5,7 +5,7 @@
 .include "iec1541.inc"
 .include "hannes.inc"
 .include "device.inc"
-; Verify bypasses the drive-side shadow tags.
+; Verify bypasses the sector cache.
 .ifndef NATIVE
 checkParams = $956c         ; shared D64 track check
 .endif
@@ -45,8 +45,7 @@ borderFlag: .byte 0
     keep $9014, $904d
 
 .endif
-; These two routines execute in common RAM at $0100 with IRQ masked.
-; The first uses the Plus/4 318004-05 serial routines for M-E.
+; The $0100 gateway runs with IRQ masked and uses the Plus/4 318004-05 serial routines for M-E.
 gateway:
     sta $fdd0
     sta $ff3e
@@ -66,24 +65,8 @@ gateway:
 command: .byte "M-E"
     .word TURBO_ENTRY
 gateSize = *-gateway
-.ifndef NATIVE
-shadowGate:
-    ldy #0
-:   lda (r4),y
-    ldx #HANNES_FIRST
-    stx HANNES_REG
-shadowOp:
-    sta $f400,y
-    ldx #HANNES_HOME
-    stx HANNES_REG
-    sta (r4),y
-    iny
-    bne :-
-    rts
-    .assert *-shadowGate <= gateSize, error, "shadow bridge size"
-.endif
-page: .byte 0
-; Save the original stack-page contents before either bridge is installed.
+listenUnit: .byte 0
+; Save the original stack-page contents before installing the gateway.
 runGate:
     ldy #0
 :   lda $0100,y
@@ -94,7 +77,7 @@ runGate:
     iny
     cpy #gateSize
     bne :-
-    lda page
+    lda listenUnit
     jsr $0100
     ldx #gateSize-1
 :   pla
@@ -103,18 +86,6 @@ runGate:
     bpl :-
     rts
 .ifndef NATIVE
-copyShadow:
-    ora #$80
-    sta shadowOp+2
-    lda page
-    asl
-    lda #$99                ; STA abs,Y fills a missed page
-    bcc :+
-    lda #$b9                ; LDA abs,Y reads a hit
-:   sta shadowOp
-    ldx #shadowGate-gateway
-    jsr runGate
-    jmp success
     pad $90d2
     jmp newDisk
     keep $90d5, $923e
@@ -265,11 +236,7 @@ transaction:
     sei
     cld
     tsx
-.ifdef NATIVE
     cpx #$98
-.else
-    cpx #$80
-.endif
     bcs :+
 unavailable:
     plp
@@ -279,9 +246,6 @@ unavailable:
     lda #0
     sta ticks
     sta ticks+1
-.ifndef NATIVE
-    sta page
-.endif
     ldy curDrive
     lda _turboFlags,y
     and #$40
@@ -351,7 +315,6 @@ failed:
     bne finish
 read:
     jsr receive
-.ifdef NATIVE
     bpl normal
     jsr SHADOW_CALL
     tya
@@ -360,21 +323,8 @@ read:
     bne success
     jsr receive
 normal:
-.else
-    and #$7f
-    cmp #$74
-    bcc normal
-    cmp #$7c
-    bcs failed
-    lda bits
-    sta page
-    bmi shadow
-    bpl fill
-normal:
-.endif
     cmp #1
     bne result
-fill:
     ldy #0
     lda op
     cmp #VERIFY_BLOCK
@@ -383,18 +333,11 @@ fill:
     sta (r4),y
     iny
     bne :-
-.ifndef NATIVE
-    lda page
-    beq success
-shadow:
-    jmp copyShadow
-.else
     lda SHADOW_MODE
     beq success
     lda #SHADOW_FILL
     jsr SHADOW_CALL
     beq success
-.endif
 compare:
     sty mismatch
 :   jsr receive
@@ -428,13 +371,10 @@ start:
     and #$10
     bne :+
     tya
-:   sta page
+:   sta listenUnit
     ldx #0
     jsr runGate
     ldx #0
-.ifndef NATIVE
-    stx page
-.endif
 :   pla
     sta STATUS,x
     inx

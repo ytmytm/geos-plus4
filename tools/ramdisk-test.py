@@ -34,7 +34,7 @@ g
 delete
 screenshot "{work}/setup.png" 2
 > ${labels["inputChoice"]:04x} $01
-{setup_return("S"+"R"*kind)}
+{setup_return("SB"+"R"*kind)}
 break $09a9
 g
 delete

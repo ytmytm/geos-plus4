@@ -5,6 +5,7 @@
 patch:
 .org $058d
 state: .byte SHADOW_RESET
+selector: .byte 0
 idle:
     lda $01
     and #$10
@@ -20,9 +21,7 @@ poll:
     cmp #14
     beq query
     bcs idle
-    cmp #2                 ; exit, initialize or write
-    beq changed
-    cmp #4
+    cmp #2                 ; exit or write
     beq changed
     cmp #12
     bne dispatch
@@ -39,6 +38,9 @@ query:
     sta $17
     jsr $048b              ; normal two-byte T/S packet
     jsr $04dc
+    lda state
+    ora selector
+    sta state
     lda #<state
     sta $16
     ldy #1
@@ -46,6 +48,16 @@ query:
     lda #SHADOW_LOOKUP
     sta state
     jmp $0400
+; Command $82 normally runs a DOS seek even on every DeskTop page key.
+init:
+    lda state
+    cmp #SHADOW_LOOKUP
+    bne seek
+    lda #1
+    sta $02
+    rts
+seek:
+    jmp $0560
 length = *-$058d
 .assert * <= $05f4, error, "TDISK extension exceeds padding"
 .reloc

@@ -4,35 +4,12 @@
 ramChoice: .byte 0
 RAM_BAM = $1000 + (17*21-PAGES_PER_BANK)*256
 .export initRAM
-; Return a GEOS unit number in X or zero when no RAM disk fits.
-ramSlot:
-    lda hannesBanks
-    cmp #3
-    bcc noRAM
-    lda bootUnit+1
-    eor #1
-    tax
-    cpx #8
-    beq scanRAM
-    lda profiles-8,x
-    beq foundSlot
-scanRAM:
-    ldx #9
-:   lda profiles-8,x
-    beq foundSlot
-    inx
-    cpx #12
-    bne :-
-noRAM:
-    ldx #0
-foundSlot:
-    rts
+.export ramUnit
+ramUnit: .byte 0
 initRAM:
-    lda ramChoice
-    beq noRAM
-    jsr ramSlot
-    cpx #0
-    beq noRAM
+    ldx ramUnit
+    bne allocate
+    rts
 allocate:
     ldy ramChoice
     lda ramProfiles-1,y

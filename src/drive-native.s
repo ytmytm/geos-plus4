@@ -83,6 +83,7 @@ loop:
     beq uncached
     jsr turnaround
     lda state
+    ora enable
     jsr sendByte
     lda #SHADOW_LOOKUP
     sta state
@@ -144,7 +145,7 @@ ready:
     jsr turnaround
     lda #1
     jsr sendByte
-    jmp invalidate
+    jmp loop                ; NewDisk alone is not a sensor transition
 
 .ifdef D81
 ; CIA PA7 stays low until a seek. DOS 318045-02 can return the previous

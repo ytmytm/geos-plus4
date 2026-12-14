@@ -26,7 +26,7 @@ class Matrix(list):
         return super().__getitem__(addr)
 
 
-def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
+def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache=(0,0,0,0), fps=50, active=None):
     m = Matrix([0]*65536)
     for part in ("BRIDGE", "PROBE", "MENU"):
         src, dest, length = (labels[f"__{part}_{k}__"] for k in ("LOAD", "RUN", "SIZE"))
@@ -48,8 +48,9 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
     contacts["S"] = (253, 32)
     contacts["I"] = (239, 2)
     contacts[" "] = (127, 16)  # SPACE has no menu action
+    contacts.update(T=(251, 64), F=(251, 32))
     queue = iter([*keys, "RETURN"] if keys is not None else [None])
-    for _ in range(180000):
+    for _ in range(380000):
         if cpu.pc == labels["stageSystem"]:
             assert not m[0xff06] & 16
             cpu.pc = labels["enableVideo"]
@@ -65,7 +66,6 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
             break
         if cpu.pc == labels["setupWait"]:
             assert m[0xff14] == 0x60
-            line = 0x6400+40*17
             assert m[0x6400+40*3+10:0x6400+40*3+14] == [7,5,15,19]
             if manual:
                 assert m[timer:timer+40] == [32]*40
@@ -74,10 +74,11 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
             assert not m.bounce
             key = next(queue)
             if key == "RETURN":
-                assert m[line+30] == (offer-7 if offer else 45)
-                state = (["OFF", "RAM1541", "RAM1571", "RAM1581"][ram] if offer else "N/A").ljust(8)
-                assert m[line+20:line+28] == [ord(c) & 63 for c in state]
-                assert m[0x6400+40*7+1+10*(expected-8)] == 62
+                assert m[0x6400+40*13+34] == expected-7
+                if unit_ram:
+                    line = 0x6400+40*9+2+10*(unit_ram-8)
+                    state = ("", "RAM1541", "RAM1571", "RAM1581")[ram]
+                    assert m[line:line+7] == [ord(c) & 63 for c in state]
             m.key = contacts.get(key) if key != " " else None
         if cpu.pc == labels["timerKey"]:
             assert not manual
@@ -92,6 +93,10 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
                 polls += 1
                 if key == " " and polls == 4*fps*5:
                     m.key = contacts[key]  # interrupt halfway through
+        if key == "F" and cpu.pc == labels["bootKey"]:
+            m.key = None
+        if key == "T" and cpu.pc == labels["typeKey"]:
+            m.key = None
         if key == "I" and cpu.pc == labels["setupKey"]:
             raise AssertionError("I must wait for release")
         if cpu.pc == labels["setupKey"] and cpu.a != 255 and cpu.x == list(contacts).index(key):
@@ -106,31 +111,39 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
         assert manual
     assert m[labels["inputChoice"]] == (keys or "").count("I") % 5
     assert m[labels["ramChoice"]] == int(ram)
-    mode = 0
-    if (keys or "").count("S") % 2 and banks:
-        if any(v in (2,9,10) for v in profiles):
-            mode = (15,7,7,1)[ram] if banks == 15 else (3,1)[ram]
-        elif 1 in profiles:
-            mode = 1
+    assert m[labels["ramUnit"]] == unit_ram
+    banks_start = labels["cacheBanks"]
+    assert m[banks_start:banks_start+4] == list(cache), keys
+    mode = 15 if 0x8e in cache and banks == 15 else 3 if any(cache) else 0
     assert m[labels["cacheMode"]] == mode
+    for i, bank in enumerate(cache):
+        if bank:
+            line = 0x6400+40*10+1+10*i
+            assert bytes(m[line:line+8]).strip() == (b"3200" if mode == 15 else b"224")
     line = 0x6400+40*5+21
     size = {0:"NONE",3:"256 KB",15:"1024 KB"}[banks]
     assert m[line:line+8] == [ord(c) & 63 for c in size.ljust(8)]
-    assert m[base:base+4] == profiles
+    assert m[base:base+4] == (active or profiles)
 
 
-for choice in range(5):
-    exercise([1, 10, 0, 0], 15, 8, "S"+"R"*choice, 8, choice%4, 10)
-exercise([1, 0, 0, 1], 15, 8, "SR", 8, True, 9)
-exercise([1, 0, 0, 1], 3, 8, "SS", 8, False, 9)
-exercise([1, 0, 0, 1], 0, 8, "SR", 8, False, None)
-exercise([1, 0, 0, 1], 3, 8, "IDBR", 11, True, 10)
-exercise([3, 2, 1, 1], 3, 11, "IIBAR", 8, False, None)
-exercise([0, 0, 1, 0], 0, 10, "IIIABDR", 10, False, None)
-exercise([0, 2, 1, 0], 3, 9, "CRRB", 9, False, 11)
-exercise([1, 0, 0, 1], 0, 8, "IIII", 8, False, None)
-exercise([1, 0, 0, 1], 0, 8, " D", 11, False, None)
-exercise([1, 0, 0, 1], 0, 8, "", 8, False, None)
+for choice, bank in enumerate((0x80,0x80,0x86,0,0)):
+    exercise([1, 10, 0, 0], 15, 8, "SC"+"R"*choice, 8, choice%4,
+             10 if choice%4 else 0, (bank,0,0,0))
+exercise([1, 2, 0, 0], 15, 8, "SBS", 8, cache=(0x80,0x81,0,0))
+exercise([1, 2, 0, 0], 3, 8, "SBSAS", 8, cache=(0,0x8c,0,0))
+exercise([1, 2, 0, 0], 3, 8, "SBSDRS", 8, 1, 11)
+exercise([1, 2, 0, 0], 3, 8, "BST", 8, active=[1,0,0,0])
+exercise([1, 2, 0, 0], 3, 8, "BTTFT", 9)
+exercise([10, 1, 0, 0], 15, 8, "BSAS", 8, cache=(0x80,0x81,0,0))
+exercise([10, 1, 0, 0], 15, 8, "SBS", 8, cache=(0x8e,0,0,0))
+exercise([1, 0, 0, 1], 0, 8, "SBR", 8)
+exercise([1, 0, 0, 1], 3, 8, "IDFBR", 11, 1, 9)
+exercise([3, 2, 1, 1], 3, 11, "IIBAFRS", 8)
+exercise([0, 0, 1, 0], 0, 10, "IIIABDFR", 10)
+exercise([0, 2, 1, 0], 3, 9, "DRRB", 9)
+exercise([1, 0, 0, 1], 0, 8, "IIII", 8)
+exercise([1, 0, 0, 1], 0, 8, " DF", 11)
+exercise([1, 0, 0, 1], 0, 8, "", 8)
 for fps in (50, 60):
-    exercise([1, 0, 0, 1], 0, 11, None, 11, False, None, fps)
-print("Setup PAL/NTSC countdown, any-key cancellation, Return, A-D, input, RAM and TED restoration OK")
+    exercise([1, 0, 0, 1], 0, 11, None, 11, fps=fps)
+print("Setup PAL/NTSC countdown, key release, slot selection, boot, input, RAM and per-drive shadow OK")

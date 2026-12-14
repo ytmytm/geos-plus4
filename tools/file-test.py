@@ -42,7 +42,7 @@ for number, kind in enumerate((*kinds, "0", "0"), 8):
     disk.write_bytes(image)
     flags.extend([f"-drive{number}truedrive", f"-{number}", disk.resolve()])
 commands = ["break $d90a", "g", "delete", f"> $ae ${boot:02x}"]
-commands += ["> $055d $08 $12", setup_return("S"+"R"*ram if ram else "" if native else "R")]
+commands += ["> $055d $08 $12", setup_return("SC"+"R"*ram if ram else "" if native else "CR")]
 (work/"boot.bin").unlink(missing_ok=True)
 summary = work/"summary.bin"
 summary.unlink(missing_ok=True)
@@ -76,7 +76,7 @@ info = summary.read_bytes()
 assert b"Loading DESK TOP from "+bytes([65+boot-8])+b"\x1b" in info
 assert b"Input   Joystick" in info
 assert b"Hannes   "+(b"1024 KB" if ram else b"None" if native else b"256 KB") in info
-assert b"Shadow   "+(b"ON" if ram else b"OFF") in info
+assert b"Shadow   "+(b"ON" if ram in (1, 2) else b"OFF") in info
 if ram:
     assert state[5:9] == bytes([1, 1, 128+ram, 0]), state
 if native:
@@ -99,7 +99,7 @@ for unit in units:
         continue
     if ram and unit == 10:
         assert data[:256] == data[512:768]
-        print(f"RAM{(1541,1571,1581)[ram-1]} with 1551 shadow, SaveFile, ReadFile and DeleteFile OK")
+        print(f"RAM{(1541,1571,1581)[ram-1]} with 1551, SaveFile, ReadFile and DeleteFile OK")
         continue
     assert data[4:144] == data[516:656], unit
     assert sum(data[4:144:4])-sum(data[260:400:4]) == 4, unit
