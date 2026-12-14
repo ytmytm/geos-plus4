@@ -126,6 +126,13 @@ magic128: cart desktop-rebuild
 magiccart: magic64 magic128
 	sha256sum build/magic64.bin build/magic128.bin > build/magic.sha256
 
+.PHONY: release
+release: check pair magiccart
+	sha256sum -c build/pair.sha256
+	sha256sum -c build/magic.sha256
+	python3 tools/release.py
+	cd build/release/assets && sha256sum -c SHA256SUMS
+
 .PHONY: cart-test vlir desktop-test desktop-rebuild
 desktop-rebuild:
 	mkdir -p build
@@ -424,6 +431,7 @@ help:
 	@printf '%s\n' \
 		'GEOS Plus/4   make <target>' \
 		'  pair          Build the ROM and D64, D71 and D81 boot images' \
+		'  release       Package three ROMs and the boot disks in build/release/assets' \
 		'  cart          Build build/geos.bin only' \
 		'  fetch         Cache verified optional emulator downloads for offline use' \
 		'  xplus4        Build GTK3 VICE from pinned sources' \
