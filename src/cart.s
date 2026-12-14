@@ -81,8 +81,8 @@ printChar:
     pla
     tay
     rts
-greeting: .byte "GEOS 3.53 ON KEY F",0
-
+greeting: .byte " GEOS 3.53 ON KEY F"
+; The zero offset for C0 also terminates the greeting.
 sysOffset: .byte 0,1578-1525,1546-1525
 keyOffset: .byte 0,8,16
 keys: .byte "SYS1525",13,"SYS1578",13,"SYS1546",13

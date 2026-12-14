@@ -52,7 +52,7 @@ The reset change already frees a contiguous region without requiring a bank swit
 
 ### Finding GEOS at the BASIC prompt
 
-Earlier builds installed the SYS key silently. The installer now prints GEOS 3.53 ON KEY F1, F2 or F3 through system CHROUT ($FFD2 via $FCFA) while Phoenix still has IRQs masked. On C1 the built-in 3-PLUS-1 greeting follows on its own line. `make phoenix-test` reads screen codes and the BASIC function key table in xplus4 after startup and both monitor reset modes. This tests the system ROM path independently of GEOS warm recovery.
+Earlier builds installed the SYS key silently. The installer now prints a leading space followed by GEOS 3.53 ON KEY F1, F2 or F3 through system CHROUT ($FFD2 via $FCFA) while Phoenix still has IRQs masked. On C1 the built-in 3-PLUS-1 greeting follows on its own line. `make phoenix-test` reads screen codes and the BASIC function key table in xplus4 after startup and both monitor reset modes. This tests the system ROM path independently of GEOS warm recovery.
 
 For stock Windows GTK3VICE 3.10 use `-cart geos.bin` for the whole 32 KiB C1 image. The local development xplus4 accepts `-c1`, which was ambiguous on Windows. The separate `-c1lo` and `-c1hi` attachment commands left only the latter active in that build.
 

@@ -30,7 +30,11 @@ for slot, args in enumerate((["-functionlo", lo, "-functionhi", hi],
     for dump in dumps:
         data = dump.read_bytes()
         banner = bytes(ord(c) & 63 for c in f"GEOS 3.53 ON KEY F{slot+1}")
-        assert banner in data[0xc00-0x55f:], dump
+        screen = data[0xc00-0x55f:]
+        assert screen.index(banner) % 40 == 1, dump
+        if slot:
+            builtin = bytes(ord(c) & 63 for c in "3-PLUS-1 ON KEY F1")
+            assert screen.index(builtin) % 40 == 1, dump
         offset = 8+sum(data[:slot])
         assert data[offset:offset+8] == f"SYS{(1525,1578,1546)[slot]}\r".encode(), dump
     print(f"C{slot} GEOS greeting and F{slot+1} after cold boot and both resets OK")
