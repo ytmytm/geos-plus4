@@ -1,8 +1,15 @@
 # GEOS 3.53 for Plus/4 — draft release notes
 
-## What’s new
+## What’s new since the original Plus/4 release
 
-GEOS can now start on a **64 KiB Plus/4 with a single IEC drive**, even if that drive is #11. The original Plus/4 port expected a 1551. This build puts the kernel, startup menu, input drivers and disk drivers in a dedicated 32 KiB ROM. Keep the ROM installed. Once DeskTop opens you can exchange disks. To return to DeskTop, leave a copy of the matching `DESK TOP` on any active drive. GEOS searches RAM disks first.
+* **IEC drives.** Use a 1541, 1571 or 1581 with the Plus/4 turbo drivers. A 64 KiB machine can now run GEOS without a 1551.
+* **TCBM drives.** Keep the original 1551, use a Pi1551 in 1551 or compatible browser mode, or connect a TCBM2SD. Mix either protocol on the two parallel ports.
+* **Boot from A, B, C or D.** Choose any detected boot drive from #8 through #11, even with no drive at #8. DeskTop handles four drives with three icons.
+* **More input drivers.** Alongside the built-in joystick, choose a 1351 mouse, KoalaPad or analog PC joystick through a SID cartridge. A virtual light pen is available in the patched emulator.
+* **Hannes RAM expansion.** Use verified expansion memory for a RAM disk, a disk cache or both. Desk accessories can also use spare expansion memory for temporary storage.
+* **Shared LRU disk cache.** Even when a disk image is larger than the available RAM, GEOS caches the sectors you actually read. When the pool fills, it replaces the least recently used sector across eligible drives. For example, a 256 KiB Plus/4 can cache 684 of a D81’s 3200 sectors.
+
+The dedicated 32 KiB ROM contains the kernel, startup menu, input drivers and disk drivers. Keep the ROM installed. Once DeskTop opens you can exchange disks. To return to DeskTop, leave a copy of the matching `DESK TOP` on any active drive. GEOS searches RAM disks first.
 
 ### Starting GEOS
 
