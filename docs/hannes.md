@@ -36,3 +36,9 @@ GEOSCONF64 ShadowInit and ShadowCache clear two link bytes and OR them to detect
 * Switching slots alone does not imply a disk change. Image changes, device resets, uncertain state, formatting and communication failures invalidate the affected cache and directory context. On generation wrap clear all entries for that slot. Matching IDs and names do not establish image identity.
 * For each transport verify media continuity before serving hits. Otherwise limit validity to a controlled operation or disable shadow. Applications may omit OpenDisk.
 * Test two images with identical ID, name and directory but different data at the same track and sector. The first read after a swap must return the new contents. Repeat after a write failure, after visiting another slot and with a RAM disk in use.
+
+## RAM1541 sector transfer
+
+`make ram-driver` links [the D64 overlay](../src/ramdisk.s) at $9000–$96D1 (file offsets $0000–$06D1, build/ramdisk.map). The last 195 bytes at $960F–$96D1 are padding. Each 228-page extent uses $1000–$F3FF of a different bank. D64 indexes 0, 228 and 456 start banks $7C, $7D and $7E. The last sector is $7E:$F200. Reject invalid sectors before they can wrap into the next track.
+
+A 26-byte temporary loop at $0100–$0119 saves the previous stack-page contents inside the overlay. It switches banks twice per byte, so even an unaligned GEOS buffer above $1000 works. IRQs stay masked throughout the transfer. No GEOS code or buffer access occurs outside the home bank. The py65 test checks writes against every linear page and tests read and verification at both ends of each extent. It does not model TED fetches.

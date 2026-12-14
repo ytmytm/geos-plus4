@@ -159,5 +159,10 @@ slots-test: pair
 	python3 tools/slots-test.py "$(VICE_BUILD)/src/xplus4" 1551 1541 1541 1541
 
 .PHONY: hannes-test
-hannes-test: cart
+hannes-test: cart ram-driver
 	python3 tools/hannes-test.py
+
+.PHONY: ram-driver
+ram-driver: check
+	ca65 -g src/ramdisk.s -o build/ramdisk.o
+	ld65 -C src/iec1541.cfg build/ramdisk.o -o build/ramdisk.overlay -m build/ramdisk.map -Ln build/ramdisk.lbl

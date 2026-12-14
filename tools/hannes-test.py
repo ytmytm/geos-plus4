@@ -65,3 +65,39 @@ for mask, boundary, expected in [(0, 0x1000, 0), (1, 0x1000, 0), (2, 0x1000, 0),
         assert mem.visible and mem.home[labels["hannesBanks"]] == expected
         assert before == [page[0x1000:] for page in mem.pages]
 print("Hannes alias, boundary, bank restoration, ROM and IRQ checks OK")
+
+mem = Hannes()
+mem.visible = False
+m = mem.home
+m[0xbf40:0xfd00] = (out/"high.prg").read_bytes()[2:]
+m[0x9000:0x96d2] = (out/"ramdisk.overlay").read_bytes()
+m[0x96d2:0x9800] = (out/"common.bin").read_bytes()
+m[0x100:0x120] = bytes(range(32))
+buf = 0x80e7  # cross a page in the switched region
+m[10:12] = buf.to_bytes(2, "little")
+sector = 0
+for track, count in enumerate([21]*17+[19]*7+[18]*6+[17]*5, 1):
+    for index in range(count):
+        m[4:6] = bytes([track, index])
+        pattern = bytes([track, index]) * 128
+        m[buf:buf+256] = pattern
+        assert call(mem, 0xc220, MPU.INTERRUPT) == 0
+        bank, page = divmod(sector, 228)
+        addr = 0x1000+page*256
+        assert mem.pages[bank][addr:addr+256] == pattern
+        if sector in (0, 227, 228, 455, 456, 682):
+            assert call(mem, 0xc223, 0) == 0
+            m[buf+255] ^= 0xff
+            assert call(mem, 0xc223, 0) == 0x25
+            m[buf:buf+256] = bytes(256)
+            assert call(mem, 0xc21a, 0) == 0
+            assert m[buf:buf+256] == pattern
+        assert m[0x100:0x120] == bytes(range(32)) and not mem.visible
+        sector += 1
+    m[4:6] = bytes([track, count])
+    assert call(mem, 0xc220, 0) == 2
+for track in (0, 36, 255):
+    m[4:6] = bytes([track, 0])
+    assert call(mem, 0xc21a, 0) == 2
+assert sector == 683
+print("RAM1541 all 683 addresses, boundary readback, verify and invalid sectors OK")
