@@ -46,6 +46,23 @@ The name `inputVector` is easy to misread. At $F792 the event dispatcher checks 
 | Commodore 1351 in proportional mode | A card exposing SID POTX/POTY and button lines, such as NST Audio Extension. The release notes flag right-click uncertainty on other cards. | Start with one known card. Check both axes, wraparound and the actual button mapping. Test with both TCBM addresses active. |
 | Amiga mouse or compatible USB adapter | NST Audio Extension. The author tested a TIKUS adapter in Amiga mode. Atari mode is listed as tentative. | Verify card-specific counters and button reads separately from the 1351 path. |
 
+### Would two more drivers fit?
+
+I linked two independent ca65 size probes at $FB80 with a hard $017A limit. Each includes the three GEOS entries, writable state, left-button transitions and the 320 × 200 bounds logic from [input.s](../src/input/input.s). These are feasibility measurements for separately loaded drivers. Neither probe ships in the ROM or on the boot disk.
+
+| Probe | Last byte | Bytes | Free |
+|---|---|---:|---:|
+| Amiga mouse on a native NST card | $FC38 | 185 | 193 |
+| Microsoft serial mouse on the Plus/4 ACIA | $FCDF | 352 | 26 |
+
+**Amiga.** The [NAE/CAE register manual](https://bsz.amigaspirit.hu/nae/CAE_NAE_SIDcard-20210926-En.pdf#page=12) describes wrapping eight-bit counters at $FD82 and $FD83. The probe assumes Amiga mode, reads the left button at $FD81 bit 4 and subtracts successive samples with Y increasing downwards. In synthetic py65 tests both counters crossed zero and left-button transitions reached mouseData.
+
+There is a cheaper first hardware test. On a confirmed native card with firmware 1.2 or newer, digital Amiga mode ($A1 to $FD8D) maps the counters to POTX/POTY, inverts Y and maps the left button to $FD80 bit 4. Try the existing 1351 profile with the card already configured. Its counter mask and scaling differ from direct eight-bit sampling. Avoid blind configuration writes on unknown cards. The manual warns that other joystick interfaces can drive the port pins on writes.
+
+**Serial.** The probe uses $FD00–$FD03 with control $38 and command $01, as observed in the [Mouse Extension](https://plus4world.com/software/Mouse_Extension) 1.0p PRG at file offsets $0423–$0431. At 1200 baud with 7N1 a byte takes 7.5 ms. An IRQ handler accumulates signed deltas from three-byte Microsoft packets between GEOS samples. It chains other interrupts to $F7E2 and includes a stop routine. Synthetic py65 tests delivered individual bytes, injected an overrun and checked resynchronization, signed motion and button state.
+
+The 26-byte margin excludes integration outside the slot. DeskTop must disable ACIA interrupts and restore the IRQ vector before overwriting a live serial driver. Check ToBASIC, reset and failed loads too. Measure lost packets while disk routines mask interrupts and while system ROM hides the RAM vector. No hardware timing or end-to-end file loading was tested.
+
 ## Three uses of POTX and POTY
 
 The Commodore [KoalaPad manual](https://www.atarimania.com/documents/Koala_Pad_Touch_Tablet_Owners_Manual.pdf#page=7) describes reading coordinates through the two SID potentiometer registers. The [GEnie archive](https://cbmfiles.com/genie/GEOSDriversListing.php) lists several GEOS versions. Its [KOALA PAD 1](https://cbmfiles.com/genie/geniefiles/GEOSDrivers/KOALAPAD-1.CVT) is a useful compatibility test. This 896-byte CVT is type 10 but targets $FE80. Its initial jumps differ from the local source build. Reject it on Plus/4 even though DeskTop recognizes the file type.
