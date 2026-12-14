@@ -12,7 +12,7 @@
 
 After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two bits of $FB distinguish slots. The installer writes a short RAM entry at $05F5, $062A or $060A and calls BASIC KEY ($FF49) via $FCFA. The definition includes SYS and Return. Keep IRQs masked during ROM scanning. Enabling IRQs before Phoenix finished led to the BREAK monitor instead of BASIC. Addresses and keys follow Parobek conventions. Two simultaneous cartridges still need testing.
 
-SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the Exomizer SFX package to $1001. There is no planned return to the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. It sends CD:GEOS.D64 only for TCBM2SD on A and jumps to $100D (SYS4109). The prototype lacks missing-image and missing-device handling.
+SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the Exomizer SFX package to $1001. There is no planned return to the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. It sends CD:GEOS.D64 only for TCBM2SD on A. The 1551 and 1541 paths upload their respective drive code before the jump to $100D (SYS4109). The prototype lacks missing-image and missing-device handling.
 
 Exomizer unpacks the booter to $0900, low KERNAL to $8C00, common tail to $96D2 and high KERNAL to $BF40. Even common.prg needs a PRG header. The unpacker overwrites gaps between segments. Only after SFX returns to $0700 can the helper copy the selected overlay from ROM to $9000, restore KERNAL and jump to $0900. The linker limits startup code at $0700 to $0700–$07D8. The Plus/4 KERNAL copies 12 bytes from $CFB3 into $07D9–$07E4 at $F3AC. OPEN uses this code at $F030 to fetch filename bytes. Overwriting it hung the first two-port probe during command transmission in VICE. DeskTop clears $FB at $51B6. The bridge saves the selector to $CEDB under ROM. The runtime switch uses a temporary stack-page bridge.
 
@@ -56,18 +56,18 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 
 | CPU read address | Bytes | Contents |
 |---|---:|---|
-| $8000–$81E4 | 485 | Header, KEY, SYS, loader and runtime copy service at $800A |
-| $81E5–$82B2 | 206 | BRIDGE, runs at $0700–$07CD |
-| $82B3–$8483 | 465 | PROBE, runs at $0A00–$0BD0 |
-| $8484–$B7A5 | 13090 | SFX package excluding the two PRG address bytes |
-| $B7A6–$C73D | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $C73E–$CE46 | 1801 | IEC 1541 copy loop and 1746-byte read-only overlay |
-| $CE47–$DBC6 | 3456 | IEC 1571 reserve |
-| $DBC7–$E946 | 3456 | IEC 1581 reserve |
-| $E947–$F046 | 1792 | RAM disk reserve |
-| $F047–$F246 | 512 | Hannes bank access reserve |
-| $F247–$F646 | 1024 | Shadow reserve |
-| $F647–$FBFF | **1465** | Unallocated |
+| $8000–$81FB | 508 | Header, KEY, SYS, loader and runtime copy service at $800A |
+| $81FC–$82CE | 211 | BRIDGE, runs at $0700–$07D2 |
+| $82CF–$84AE | 480 | PROBE, runs at $0A00–$0BDF |
+| $84AF–$B7CE | 13088 | SFX package excluding the two PRG address bytes |
+| $B7CF–$C766 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $C767–$D1A8 | 2626 | IEC 1541 copy loop, 1746-byte host overlay and 825 bytes of drive code |
+| $D1A9–$DF28 | 3456 | IEC 1571 reserve |
+| $DF29–$ECA8 | 3456 | IEC 1581 reserve |
+| $ECA9–$F3A8 | 1792 | RAM disk reserve |
+| $F3A9–$F5A8 | 512 | Hannes bank access reserve |
+| $F5A9–$F9A8 | 1024 | Shadow reserve |
+| $F9A9–$FBFF | **599** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -78,8 +78,8 @@ Reservations protect space against loader growth. Replace padding with code as e
 
 ## If the code outgrows ROM
 
-1. The system package occupies 13090 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13090 bytes for **14555 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
+1. The system package occupies 13088 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13088 bytes for **13687 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
 3. After boot, switching drivers must work with the boot disk removed. EnterDeskTop searches any active drive for DESK TOP. Configure and its drivers may ship as a boot disk VLIR file. Every record needed later must already have a persistent copy in ROM or reserved RAM before handing over control. On 64 KiB the overlay catalog stays in ROM. IEC, RAM disk and shadow take priority over D80/D82 and CIAIDE-style BAM paging.
 
 ## Verification

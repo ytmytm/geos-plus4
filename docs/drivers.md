@@ -55,7 +55,7 @@ ca65/ld65 measurements from c128-geos-rom, bsw128rom variant. Host size sums all
 | 1571 | 3407 | 1019 | 2388 | 642 |
 | 1581 | 3169 | 491 | 2678 | 932 |
 
-Even 2048 bytes fall short. Start IEC with shared D64 handling and a small transport using serial routines and a DOS direct channel. Measure turbo later. Separate infrequent geometry and initialization work from time-critical transfers. Never replace code with a pending JSR return. Route entry and return through a resident bridge if a second overlay is necessary. Plan for extra BAM pages on 1581.
+Even 2048 bytes fall short. The [1541 port](#iec-1541-turbo) shares D64 code with the existing overlay and stages the drive payload separately. Separate infrequent geometry and initialization work from time-critical transfers. Never replace code with a pending JSR return. Route entry and return through a resident bridge if a second overlay is necessary. Plan for extra BAM pages on 1581.
 
 ## Selecting a transport after a swap
 
@@ -152,12 +152,32 @@ A separate NO_SYNC occurred after DeskTop had already loaded from A and opened B
 
 OpenDisk retries the NewDisk and GetDirHead sequence once on X=$21. It saves driveType on the stack and reuses the $8200 pointer set by GetDirHead. The replacement occupies exactly $93F3–$943A (72 bytes, no spare bytes) in build/1551-open.map. The reference build and its checksum are unchanged. The py65 smoke test injects success, persistent errors and an error change. The VICE test checks the actual partner open at $5A75, GEOS volume recognition and an active turbo session at MainLoop before reading A → B → A.
 
-## Read-only IEC 1541
+## IEC 1541 turbo
 
 With no recognized TCBM drives, the loader waits about 2.6 million CPU cycles for drive reset. In VICE, an immediate LISTEN after reset could stall before the first secondary address. The delay is empirical. Startup tries the saved BASIC unit ($AE) if valid and then scans #8–11. It skips parallel ports with register readback. The first matching channel 15 banner wins (`73,CBM DOS V2.6 1541,00,00`, with U9 attempted after 00). This selects a single drive by DOS identity. It does not search for a bootable volume across multiple drives. Unsupported DOS variants and bus timeouts need separate handling.
 
-The [driver](../src/iec1541.s) reuses the checked D64 code for the directory and BAM. The ROM range $C73E–$CE46 begins with a 55-byte copy loop. The overlay starts at ROM file offset $4775, maps at $C775 and executes at $9000–$96D1. build/iec1541.map fills the 1746-byte window including internal padding. The shared code and vectors above it stay in RAM.
+### Installation and transport
 
-The driver opens direct channel 2 with #, sends U1 on channel 15, requires status 00, reads 256 bytes and closes channel 2. The system ROM calls use the internal serial entries of Plus/4 KERNAL 318004-05. The bridge at $0100–$010A switches ROM visibility around each call. The transfer saves that stack area and $90–$AA, masks TED interrupt sources because the system routines can execute CLI, and restores the mask and CPU interrupt state. Timer 2 is used by the serial routines. Writes and drive renumbering return $26. A bad DOS reply or incomplete read returns $21. A drive that stops responding during an unbounded KERNAL handshake can still hang the machine.
+The [drive program](../src/drive1541.s) adapts the head positioning, speed zones, GCR read and write paths and DOS job handling from `c128-geos-rom/geos/drv/drv1541.s` at a64e2c5. The host and drive use a new handshake because the Plus/4 has no CIA 2. Keep the GEOS and disassembly credits when modifying it. The ROM build has no U1 path.
 
-`make iec-test` runs the [VICE test](../tools/iec-test.py) for D. Pass xplus4 and a unit from 8 to 11 to the script to repeat for another slot after `make pair`. Tested separately at all four addresses in VICE 3.10 xplus4, 64 KiB, C1, one true-drive 1541 with DOS 325302-01+901229-05, traps disabled and a disposable copy of build/GEOS.D64 mounted before reset. The test starts F2 from BASIC, compares sector 18/0 and all 18 name bytes after OpenDisk, verifies the active slot and $BF40–$C09C at MainLoop and enters $C22C to reload DeskTop. py65 checks the loaded icon routines. The disk stays byte-identical. Use the [patched DeskTop](desktop.md#how-a-fourth-icon-overwrote-enterdesktop) on D. No physical 1541, mouse operation or mixed IEC and TCBM setup was tested.
+The loader issues I, then uses the shared M-W loop to install 33 packets of 25 bytes. It checks channel 15 after each packet. The 1541 source pointer advances from $5300 with payload starting at +6. Masking the page with 7 maps it to $0300 in drive RAM. The 1551 path still starts at $0C00 and targets $0400. The boot hook marks the matching slot resident ($80). EnterTurbo sends M-E to $0300 via the serial routines of Plus/4 KERNAL 318004-05 and marks the slot active ($C0) after the reply. The gateway at $0100–$010A is temporary and the original stack bytes, $90–$AA and TED interrupt mask are restored.
+
+The [host](../src/iec1541.s) uses $01 and the drive uses VIA $1800. Bits travel least significant first. The sender pulls DATA low for one or CLK low for zero. The receiver acknowledges on the other line. The sender releases its line and waits for the receiver to release the acknowledgement. This tolerates variable delays from TED. Command 0 returns to DOS, 1 initializes a volume, 2 reads and 3 writes. Reads return a job status before the 256 bytes. Writes send the data first. Verify reads again and consumes the entire block even after a mismatch. A job status of 1 means success. Other DOS job codes map to GEOS errors by adding $1E.
+
+ExitTurbo preserves X on success and leaves the code resident. The current PurgeTurbo entry also stops the server. Re-entry assumes the payload remains intact. A host timeout after 65536 unsuccessful polls within a transaction releases the lines, clears the slot's turbo flags and returns NO_SYNC. Further attempts refuse M-E without a resident flag. This counter covers the custom link. The standard KERNAL handshake can still stall. Recovery after drive reset or a stalled drive-side handshake needs more work.
+
+### Memory and verification
+
+The [ROM map](rom.md#memory-map-and-reservations) puts the 55-byte copy loop at $C767. The host overlay at file offset $479E maps at $C79E and executes at $9000–$96D1. build/iec1541.map allocates all 1746 bytes including internal padding. The shared GEOS tail starts at $96D2. Drive code at file offset $4E70 maps at $CE70, stages at $5306–$563E and executes at $0300–$0638 on the 1541. build/drive1541.map leaves 199 bytes before the sector buffer at $0700. The startup bridge has six bytes free before $07D9 and the probe has 32 bytes free before $0C00.
+
+Run `make iec-test` for D or pass the xplus4 path and unit 8–11 to [iec-test.py](../tools/iec-test.py) after `make pair`. VICE 3.10 xplus4, 64 KiB, C1, one true-drive 1541 with DOS 325302-01+901229-05, traps off, passed separately for each unit. A disposable boot image was mounted before reset. The monitor compared all 825 drive bytes before decompression. It checked the BAM, name, slot, turbo flags and kernel integrity, then reloaded DeskTop. The [fixture](../src/iec-test.s) wrote track 1 sector 0, verified it, deliberately changed one byte in RAM and received WR_VER_ERR. After stopping and restarting turbo it read back the original pattern. ToBASIC stopped the server and an ordinary DOS I command returned 00. After emulator exit the D64 matched the expected pattern and every other byte was unchanged. The silent-peer test in `make device-test` uses py65 and synthetic port inputs.
+
+VICE stopwatch readings for unit 11 start at $D90A just before injecting F2. Both runs used the same paired D64. The old ROM was rebuilt from ec4abbe. Counts include the initial detection delay and drive upload where applicable.
+
+| Milestone | U1 cycles | Turbo cycles |
+|---|---:|---:|
+| First OpenDisk call $09A6 | 8,421,803 | 17,314,185 |
+| DeskTop entry $51A8 | 122,670,350 | 55,156,844 |
+| MainLoop $C2F6 | 190,738,612 | 84,105,444 |
+
+The measured 2.27× speedup covers the entire startup to MainLoop. Physical hardware, other DOS ROMs, file allocation, VLIR writes, media changes and mixed IEC/TCBM operation remain unverified. IEC renumbering is still disabled.
