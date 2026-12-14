@@ -62,7 +62,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
         if cpu.pc == labels["probe"]:
             cpu.stPopWord()
             assert not m[0xff06] & 16
-            line = 0x6400+40*13
+            line = 0x6400+40*11
             assert m[line:line+40] == [32]*40
             # Skip staging and probing. Exercise the real video handoff.
             cpu.pc = labels["setup"]
@@ -71,7 +71,19 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
             break
         if cpu.pc == labels["setupWait"]:
             assert m[0xff14] == 0x60 and m[0xff06] & 16
-            assert m[0x6400+40*3+10:0x6400+40*3+14] == [7,5,15,19]
+            assert m[0x6400+40*1+10:0x6400+40*1+14] == [7,5,15,19]
+            for row, col, width in ((5, 3, 1), (5, 13, 1), (5, 23, 1), (5, 33, 1),
+                                    (9, 3, 3), (11, 3, 1), (13, 3, 1), (15, 3, 1),
+                                    (17, 3, 1), (19, 13, 6)):
+                offset = 0x6000+40*row+col
+                assert m[offset:offset+width] == [0x77]*width
+            for row, col in ((3, 21), (11, 20), (13, 22), (15, 20)):
+                assert m[0x6000+40*row+col] == 0x75
+            for row in (16, 18):
+                assert m[0x6400+40*row:0x6400+40*(row+1)] == [32]*40
+            label = "K    CALIBRATE" if m[labels["inputChoice"]] == 3 else ""
+            offset = 0x6400+40*17
+            assert m[offset:offset+40] == [ord(c) & 63 for c in ("   "+label).ljust(40)]
             if manual:
                 assert m[timer:timer+40] == [32]*40
             else:
@@ -79,9 +91,9 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
             assert not m.bounce
             key = next(queue)
             if key == "RETURN":
-                assert m[0x6400+40*7+1+10*(expected-8)] == 62
+                assert m[0x6400+40*5+1+10*(expected-8)] == 62
                 if unit_ram:
-                    line = 0x6400+40*9+2+10*(unit_ram-8)
+                    line = 0x6400+40*7+2+10*(unit_ram-8)
                     state = ("", "RAM1541", "RAM1571", "RAM1581")[ram]
                     assert m[line:line+7] == [ord(c) & 63 for c in state]
             m.key = contacts.get(key) if key != " " else None
@@ -118,18 +130,18 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
     assert m[labels["ramUnit"]] == unit_ram
     assert m[labels["cacheMode"]] == int(str(cache).isdigit())
     if not banks:
-        for row in (13, 17):
+        for row in (11, 13):
             line = 0x6400+40*row
             assert m[line:line+40] == [32]*40
     else:
-        assert m[0x6400+40*13+8:0x6400+40*13+13] == [3, 1, 3, 8, 5]
-        line = 0x6400+40*13+20
+        assert m[0x6400+40*11+8:0x6400+40*11+13] == [3, 1, 3, 8, 5]
+        line = 0x6400+40*11+20
         assert bytes(m[line:line+4]).strip() == bytes(ord(c) & 63 for c in str(cache)), keys
-        line = 0x6400+40*17+20
+        line = 0x6400+40*13+20
         assert m[line] == (unit_ram-7 if ram else 32)
         name = ("OFF", "RAM1541", "RAM1571", "RAM1581")[ram]
         assert bytes(m[line+2:line+10]).strip() == bytes(ord(c) & 63 for c in name)
-    line = 0x6400+40*5+21
+    line = 0x6400+40*3+21
     size = {0:"NONE",3:"256 KB",15:"1024 KB"}[banks]
     assert m[line:line+8] == [ord(c) & 63 for c in size.ljust(8)]
     assert m[base:base+4] == profiles
@@ -242,6 +254,8 @@ def retry_calibration():
         cpu.step()
     assert cpu.pc == labels["setupWait"] and polls == 50 and cpu.sp == 255
     assert m[base:base+8] == previous
+    row = 0x6400+40*19
+    assert m[row:row+40] == [ord(c) & 63 for c in (" "*13+"RETURN  START").ljust(40)]
 
 
 retry_calibration()

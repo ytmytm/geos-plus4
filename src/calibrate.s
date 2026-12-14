@@ -11,6 +11,23 @@ calibrate:
     sta calHelp,x
     dex
     bpl :-
+    lda #$71                ; replace the RETURN highlight with POT values
+    ldx #5
+:   sta colors+40*19+13,x
+    dex
+    bpl :-
+    lda #valueColor
+    ldx #2
+:   sta colors+40*19+18,x
+    sta colors+40*19+29,x
+    dex
+    bpl :-
+    lda #keyColor
+    ldx #4
+:   sta colors+40*21+3,x
+    sta colors+40*21+23,x
+    dex
+    bpl :-
     ldx #0
     jsr askSample
     bcc :+
@@ -103,7 +120,8 @@ finishCalibration:
     jsr waitRelease
     ldx #39
     lda #$20
-:   sta calHelp,x
+:   sta calLine,x
+    sta calHelp,x
     dex
     bpl :-
     jmp show                 ; only Return in setup starts GEOS

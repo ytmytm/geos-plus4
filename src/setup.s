@@ -4,36 +4,87 @@
 screen = $6400
 colors = $6000
 timerLine = screen+40*22
-setup:
-    ldx #39
-:   lda timerText,x
-    sta timerLine,x
+keyColor = $77              ; yellow
+valueColor = $75            ; green
+titleColor = $63            ; cyan
+
+.repeat 26,i
+    .charmap $41+i,1+i
+.endrepeat
+timerText:    .byte "AUTO START IN 10 S   ANY KEY TO STOP"
+title:        .byte "GEOS PLUS/4  STARTUP"
+choices:      .byte "A  #8     B  #9     C  #10    D  #11"
+actions:      .byte "A-D  SELECT BOOT DRIVE"
+ramOption:    .byte "R    RAM DRIVE"
+returnText:   .byte "RETURN  START"
+memoryOption: .byte "HANNES"
+cacheOption:  .byte "S    CACHE"
+sectorsText:  .byte "SECTORS"
+inputOption:  .byte "I    INPUT"
+calLabel:     .byte "K    CALIBRATE"
+ramNames: .byte "OFF     ","RAM1541 ","RAM1571 ","RAM1581 "
+memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
+capacities: .byte "3420","2737","2054"," 220"," 684","OFF ","N/A "
+inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","LIGHTPEN"
+models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
+    .byte " RAM1541"," RAM1571"," RAM1581"
+.repeat 26,i
+    .charmap $41+i,$41+i
+.endrepeat
+
+; clearSetup already blanked every cell. Only dynamic fields need padding.
+.macro setupText dest, source
+    ldx #.sizeof(source)-1
+:   lda source,x
+    sta dest,x
     dex
     bpl :-
+.endmacro
+
+setup:
+    setupText timerLine+1, timerText
     LoadB bootSeconds, 10
 show:
-    ldx #39
-:   lda #$63
-    sta colors+40*3,x
-    sta colors+40*11,x
-    lda title,x
-    sta screen+40*3,x
-    lda choices,x
-    sta screen+40*7,x
-    lda inputOption,x
-    sta screen+40*15,x
-    lda memoryOption,x
-    sta screen+40*5,x
+    setupText screen+40*1+10, title
+    setupText screen+40*3+12, memoryOption
+    setupText screen+40*5+3, choices
+    setupText screen+40*9+3, actions
+    setupText screen+40*15+3, inputOption
+    setupText screen+40*19+13, returnText
     lda hannesBanks
-    beq :+
-    lda cacheOption,x
-    sta screen+40*13,x
-    lda ramOption,x
-    sta screen+40*17,x
-:   lda returnText,x
-    sta screen+40*19,x
+    beq noMemoryOptions
+    setupText screen+40*11+3, cacheOption
+    setupText screen+40*13+3, ramOption
+noMemoryOptions:
+    ldx #.sizeof(title)-1
+    lda #titleColor
+:   sta colors+40*1+10,x
     dex
-    bpl :--
+    bpl :-
+    lda #keyColor
+    sta colors+40*11+3
+    sta colors+40*13+3
+    sta colors+40*15+3
+    sta colors+40*17+3
+    ldx #2
+:   sta colors+40*9+3,x
+    sta colors+40*19+13,x
+    sta colors+40*19+16,x
+    dex
+    bpl :-
+    lda #valueColor
+    sta colors+40*22+15
+    sta colors+40*22+16
+    ldx #9
+:   sta colors+40*3+21,x
+    sta colors+40*13+20,x
+    sta colors+40*15+20,x
+    dex
+    bpl :-
+    ldx #3
+:   sta colors+40*11+20,x
+    dex
+    bpl :-
     ldy #0
     lda hannesBanks
     beq :+
@@ -44,7 +95,7 @@ show:
 :   sty summaryMemory
     ldx #0
 :   lda memoryNames,y
-    sta screen+40*5+21,x
+    sta screen+40*3+21,x
     iny
     inx
     cpx #8
@@ -75,7 +126,9 @@ model:
     lda column,x
     tax
 :   lda models,y
-    sta screen+40*9,x
+    sta screen+40*7,x
+    lda #valueColor
+    sta colors+40*7,x
     inx
     iny
     tya
@@ -85,29 +138,29 @@ model:
     tax
     ldy column,x
     lda #' '
-    sta screen+40*7,y
-    lda #$71
-    sta colors+40*7+2,y
+    sta screen+40*5,y
+    lda #keyColor
+    sta colors+40*5+2,y
     txa
     ora #8
     cmp bootUnit+1
     bne :+
     lda #$3e
-    sta screen+40*7,y
-    lda #$75
-    sta colors+40*7+2,y
+    sta screen+40*5,y
+    lda #valueColor
+    sta colors+40*5,y
 :   dex
     bpl slot
     lda hannesBanks
     beq commonOptions
     ldy #0
     lda #' '
-    sta screen+40*17+20
+    sta screen+40*13+20
     lda ramUnit
     beq :+
     sec
     sbc #7
-    sta screen+40*17+20
+    sta screen+40*13+20
     lda ramChoice
     asl
     asl
@@ -115,37 +168,32 @@ model:
     tay
 :   ldx #0
 :   lda ramNames,y
-    sta screen+40*17+22,x
+    sta screen+40*13+22,x
     iny
     inx
     cpx #8
     bne :-
     ldx #3
 :   lda cacheSize,x
-    sta screen+40*13+20,x
+    sta screen+40*11+20,x
     dex
     bpl :-
     ldx #6
 :   lda #' '
     ldy cacheMode
     beq :+
-    lda cacheOption+25,x
-:   sta screen+40*13+25,x
+    lda sectorsText,x
+:   sta screen+40*11+25,x
     dex
     bpl :--
 commonOptions:
-    ldx #39
-:   lda actions,x
-    sta screen+40*11,x
-    dex
-    bpl :-
-    ldx #11
+    ldx #.sizeof(calLabel)-1
 :   lda #' '
     ldy inputChoice
     cpy #3
     bne :+
     lda calLabel,x
-:   sta screen+40*16+3,x
+:   sta screen+40*17+3,x
     dex
     bpl :--
     lda inputChoice
@@ -397,27 +445,3 @@ column:
     .repeat 4,i
         .byte 1+10*i
     .endrepeat
-.repeat 26,i
-    .charmap $41+i,1+i
-.endrepeat
-timerText: .byte " AUTO START IN 10 S   ANY KEY TO STOP   "
-    .assert *-timerText = 40, error, "timer row width"
-title:     .byte "          GEOS PLUS/4  STARTUP          "
-choices:   .byte "   A  #8     B  #9     C  #10    D  #11 "
-actions: .byte "   A-D  SELECT BOOT DRIVE               "
-ramOption: .byte "   R    RAM DRIVE                       "
-    .assert *-title = 160, error, "setup row width"
-returnText: .byte "             RETURN  START              "
-memoryOption: .byte "            HANNES                      "
-cacheOption: .byte "   S    CACHE            SECTORS        "
-ramNames: .byte "OFF     ","RAM1541 ","RAM1571 ","RAM1581 "
-memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
-capacities: .byte "3420","2737","2054"," 220"," 684","OFF ","N/A "
-inputOption: .byte "   I    INPUT                           "
-inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","LIGHTPEN"
-calLabel: .byte "K  CALIBRATE"
-models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
-    .byte " RAM1541"," RAM1571"," RAM1581"
-.repeat 26,i
-    .charmap $41+i,$41+i
-.endrepeat
