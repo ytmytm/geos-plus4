@@ -1,4 +1,4 @@
-# One 32 KiB GEOS ROM for C0, C1 or C2
+# GEOS ROMs for C0, C1, C2 and Magic Cart
 
 ## Starting from BASIC
 
@@ -18,13 +18,51 @@ The first SFX unpacks the booter to $0900, startup payload to $0B00, low KERNAL 
 
 ## GEOS C1 with Parobek VIA C2
 
-The primary target remains a single 32 KiB ROM for one half of the TCBM2SD ROM or the internal 3-PLUS-1 sockets. A future Magic Cart port would require at least four 16 KiB banks and explicit bank switching. The current image expects both halves to be visible together.
+The primary target remains a single 32 KiB ROM for one half of the TCBM2SD ROM or the internal 3-PLUS-1 sockets. This image expects both halves to be visible together.
 
 Run `make parobek` or add `PAROBEK=1` to an input or drive profile, for example `make mouse1351-hannes-256k DRIVES=max PAROBEK=1`. Select **1. Normal reset** in Parobek, then press **F2** in BASIC for GEOS. F1 retains 3-PLUS-1 and F3 selects Parobek.
 
 The pinned xplus4 detaches the first cartridge when given separate `-c1` and `-c2` images. [The CRT builder](../tools/parobek-crt.py) packages the unchanged 32 KiB images as two banks with two CHIP records each. Use `-cartcrt build/parobek.crt -burstcart 1` to enable both ROMs and the VIA. The CRT includes headers and is for VICE only.
 
 `make parobek-test` checks the three BASIC banners and key definitions in PAL xplus4 3.10, launches F2 and checks DeskTop entry and MainLoop on a disposable 1541 D64. This exercises normal reset with the VIA present. Parobek fastload, parallel transfers and physical hardware remain untested.
+
+## Magic Cart
+
+The [C264 Magic Cart](https://github.com/msolajic/c264-magic-cart#hardware-description) exposes a single 16 KiB C1LO window at $8000–$BFFF. This build requires four consecutive banks starting at bank 0, reset to bank 0 and the default bank register at $FDFE. Other jumper settings require a different build. It uses the same boot disks and needs no Hannes memory.
+
+* Run `make magiccart pair` for the ROMs and disks. Verify with `sha256sum -c build/magic.sha256 build/pair.sha256`.
+* `build/magic64.bin` contains exactly four banks, in bank number order, with no load address. Use it for a compatible 64 KiB implementation.
+* `build/magic128.bin` adds 64 KiB of $FF for a 27C010 and the smallest raw image accepted by xplus4 3.10. Banks 4–7 are unused.
+* Run `make magic` for joystick and 1541 A. Add `MAGIC=1` to an interactive profile such as `make mouse1351-hannes-256k DRIVES=max MAGIC=1`. The launcher uses `-cartmagic build/magic128.bin`. The Parobek CRT also occupies C1, so select one image per run.
+* Press **F2** or enter `SYS1578` in BASIC. The cartridge must remain installed during GEOS operation.
+
+### Bank layout
+
+The [linker configuration](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the following layout. File offsets refer to the final BIN. CPU addresses refer to the selected C1LO bank. The intermediate `build/magic.raw` lacks the three repeated prefixes. See `build/magic.map` and `build/magic.lbl` for linked addresses.
+
+| Bank | BIN payload offsets | Window addresses | Contents | Free tail in bytes |
+|---|---|---|---|---:|
+| 0 | $0000–$2369 | $8000–$A369 | Phoenix entry, bridge, probes, menu, startup SFX and cache installer | 7318 |
+| 1 | $4500–$71E6 | $8500–$B1E6 | Resident kernel SFX | 3609 |
+| 2 | $8500–$A5A4 | $8500–$A5A4 | TCBM, IEC and RAM disk overlays and installers | 6747 |
+| 3 | $C500–$CEF5 | $8500–$8EF5 | Drive uploads for 1551, 1541, 1571 and 1581 | 12554 |
+
+The four tails provide 30228 bytes in separate banks. The [bank switching code](../src/boot/magic.inc) runs inside START at $8000–$8434. Each bank contains the same 1077 bytes there, so the instruction after a latch write is present at the same address. Banks 1–3 reserve space through $84FF for this prefix. Bank 0 uses $8435 onward for its own data. The linker rejects growth of START past $84FF.
+
+During startup, bank 3 supplies each drive upload in turn. The loader returns to bank 0 after every copy. The first SFX runs from $100D and enters RESUME at $1360. A cold boot stages bank 1 at $2001–$4CE7 after the 1571 upload buffer is disposable. A verified warm restart skips that copy. The build compares the unpacked startup payload with the standard ROM build to catch address drift.
+
+Both the boot bridge and the stack-page service call $800A. Bank 2 supplies the selected overlay at $9000–$96D1 in the RAM beneath the window. The common tail at $96D2 stays intact. The same service handles the missing DeskTop dialog and the IEC M-E command. It restores bank 0 and returns X=0 for stack restoration while preserving the IEC result in Y. The Hannes bank register at $FD16 is independent.
+
+### Magic Cart tests
+
+* `make magic-test` runs the 64 KiB image in a py65 memory model. It checks bank writes and returns, both SFX streams, all four upload buffers, driver bytes, IRQ state, stack restoration and failed selections. Reads of cartridge data above $BFFF fail the test.
+* The same target runs the padded image in xplus4 3.10 with disposable disks. Coverage includes F2 after cold and soft/hard reset, a lone 1541 on D, four IEC drives and DeskTop swaps, D71/D81 file I/O, RAM1571 and RAM1581, a 1581 media change with a 1551 partner, input changes, warm kernel and RAM1541 reuse, EnterDeskTop and return to BASIC.
+* `make magic-tcbm-test` combines the pinned Pi1551 browser backend and a VICE 1551 in both A/B orders. It checks the 500-byte TDISK upload and A/B/A reads after changing media.
+* `make sd2iec-test MAGIC=1` exercises the SD2IEC fastloader in simavr and xplus4 with mounted D64, D71 and D81 images, cache, simulated Next/Prev, writes and verification.
+
+A separate PAL run used the patched input xplus4 with the `mouse1351-hannes-256k DRIVES=max MAGIC=1` launch flags and disposable disks. The monitor selected input 1 and enabled the cache. DeskTop reached MainLoop with 1551 A, 1541 B, 1571 C and 1581 D, driver ID 1 at $FB89 and cache mode 1 at $FB55.
+
+These checks cover emulation. Physical latch timing, reset behavior and coexistence with other devices decoding $FDFE remain unverified.
 
 ## What must run before the first disk read?
 

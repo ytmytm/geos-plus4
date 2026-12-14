@@ -7,11 +7,12 @@
 * **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with stock GEOS fastloader support and optional Hannes caching.
 * **TCBM drives.** Keep the original 1551, use a Pi1551 in 1551 or compatible browser mode, or connect a TCBM2SD. Mix either protocol on the two parallel ports.
 * **Boot from A, B, C or D.** Choose any detected boot drive from #8 through #11, even with no drive at #8. DeskTop handles four drives with three icons.
+* **Magic Cart support.** An optional four-bank build runs through the 16 KiB C1LO window. It uses the same disks and works on a 64 KiB Plus/4.
 * **More input drivers.** Keep the built-in joystick or load a 1351, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse driver from the boot volume. A soft restart can reuse the selected driver in RAM.
 * **Hannes RAM expansion.** Use verified expansion memory for a RAM disk, a disk cache or both. Desk accessories can also use spare expansion memory for temporary storage.
 * **Shared LRU disk cache.** Even when a disk image is larger than the available RAM, GEOS caches the sectors you actually read. When the pool fills, it replaces the least recently used sector across eligible drives. For example, a 256 KiB Plus/4 can cache 684 of a D81’s 3200 sectors.
 
-The dedicated 32 KiB ROM contains the kernel, startup menu, joystick and disk drivers. Keep the ROM installed. Once DeskTop opens you can exchange disks. To return to DeskTop, leave a copy of the matching `DESK TOP` on any active drive. GEOS searches RAM disks first.
+The standard 32 KiB ROM and the optional Magic Cart build both contain the kernel, startup menu, joystick and disk drivers. Keep the ROM installed. Once DeskTop opens you can exchange disks. To return to DeskTop, leave a copy of the matching `DESK TOP` on any active drive. GEOS searches RAM disks first.
 
 ### Starting GEOS
 
@@ -20,7 +21,7 @@ Insert the matching disk and reset to BASIC. The startup message identifies the 
 | Slot | Key | BASIC command |
 |---|---|---|
 | C0 in place of 3-PLUS-1 | F1 | `SYS1525` |
-| C1 | F2 | `SYS1578` |
+| C1 or Magic Cart | F2 | `SYS1578` |
 | C2 | F3 | `SYS1546` |
 
 Starting GEOS overwrites the BASIC program. Setup detects drives and memory, then counts down for ten seconds. Press any key to stop the timer. **A–D** select the boot drive, **I** cycles input devices and **Return** starts GEOS. The summary shows which drive supplies DeskTop.
@@ -66,6 +67,7 @@ For [PC JOY](input.md#pc-joystick-adapter), press **K** and confirm center, left
 Build the ROM and disks together with `make pair` using the [local source files](sources.md). Verify with `sha256sum -c build/pair.sha256`. Keep working copies separate from the generated files.
 
 * `build/geos.bin` contains both 16 KiB halves. See the [linker map and space budget](rom.md#memory-map-and-reservations).
+* For [Magic Cart](rom.md#magic-cart), run `make magiccart`. Use `build/magic128.bin` for a 27C010 or xplus4 and `build/magic64.bin` for a compatible four-bank implementation. Select the default $FDFE register. Run `make magic` to launch xplus4.
 * `build/GEOS.D64` uses the clean Plus/4 disk with the patched application. The [D64 builder](../tools/bootdisk.py) checks the full extracted CVT.
 * `build/GEOS.D71` and `build/GEOS.D81` contain DeskTop and the six input files. The [native builder](../tools/native-disks.py) compares the CVT after normalizing relocated links at offsets 1–2 and 19–20.
 * `build/input/*.cvt` contains the six Plus/4 input files. The [builder](../tools/input-files.py) reads back all six on each format and checks the directory entry, info block and code.
@@ -80,6 +82,7 @@ This is a private test build. The following results describe emulator tests. Kee
 |---|---|
 | `make stage-check` | Reference byte checks, simulated driver I/O, BAM allocation, startup, switching, DeskTop and Hannes logic |
 | `make sd2iec-test` | SD2IEC loader recognition, timed AVR transfers, simulated Next/Previous, DeskTop boot and reload, verification and BASIC return |
+| [Magic Cart tests](rom.md#magic-cart-tests) | 64 KiB bank model, 128 KiB xplus4 image, drive switching, Hannes, reset, Pi1551 browser and SD2IEC. Physical cartridge testing is pending. |
 | `make stage-vice` | xplus4 3.10 with true drives, BASIC keys and resets, two 1551s, IEC boot on D, native file operations, swaps, cache, RAM disks and warm starts |
 | [Pi1551 backend tests](drivers.md#mixed-tcbm-pair) | Separate browser and emulated 1551 paths, including mixed ports and A → B → A reads |
 | [Input tests](input.md#plus4-calibration) and [DeskTop copy](desktop.md#why-an-empty-d81-was-full-on-the-second-batch) | Injected input and file operations on disposable images |

@@ -6,6 +6,8 @@ This private build runs on a **64 KiB Plus/4 with a 32 KiB GEOS ROM and a matchi
 
 [GEOS slots A–D](docs/devices.md#boot-from-basic) correspond to #8–11. The ROM supplies the kernel, disk drivers and default joystick. The [other input drivers](docs/input.md#keyboard-only-startup) load from the selected boot disk. Once DeskTop starts, you can remove the boot disk. Returning to DeskTop requires the paired `DESK TOP` on any active drive.
 
+The standard 32 KiB ROM fits one half of a TCBM2SD ROM or replaces 3-PLUS-1. The optional [Magic Cart build](docs/rom.md#magic-cart) uses four 16 KiB banks selected through $FDFE. Run `make magiccart pair` to build both variants and the shared boot disks, or `make magic` to start xplus4 and press F2.
+
 ## Digital archaeology
 
 [The disk inside DeskTop](docs/archaeology.md) follows the Plus/4 conversion through its credits, a hidden copy of TDISK 1551, three drive icons and a memory address shared by two incompatible uses. It includes a reproducible trace of the original formatter.
