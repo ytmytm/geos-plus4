@@ -219,11 +219,11 @@ In the Linux GTK3 build of xplus4 3.10 under Xvfb, simulated X11 mouse moves and
 
 ## Private xplus4 for SID input
 
-`make input-vice` builds `build/input-vice/xplus4` from the local VICE 3.10 Linux GTK build, compiling patched copies in build/. Each [patch](../vice/) applies independently. Use a disposable image, for example
+`make input-vice` builds `build/input-vice/xplus4` from the [pinned VICE 3.10 Linux GTK build](sources.md#optional-emulators), compiling patched copies in build/. Each [patch](../vice/) applies independently. Use a disposable image, for example
 
 ```sh
 cp build/GEOS.D64 build/input-demo.d64
-build/input-vice/xplus4 -default -directory /usr/local/share/vice -c1 build/geos.bin \
+build/input-vice/xplus4 -default -directory build/emulation/vice/data -c1 build/geos.bin \
   -drive8type 1541 -drive8truedrive +trapdevice8 -8 build/input-demo.d64 -sid1351
 ```
 

@@ -1,13 +1,34 @@
 # Sources and reproducibility
 
-Relative paths start at geos-plus4. Git revisions identify reference points. Local trees may contain changes. Inspect local branches with git show or git archive without switching other working trees.
+Run commands from the repository root. Paths to other projects below record provenance and research leads. The build and tests never read those working trees.
+
+## Offline build
+
+* `make check` needs GNU Make, Python 3 and the cc65 assemblers ca65 and ld65. It always checks the GEOS high fragment.
+* `make pair` adds Exomizer, c1541 with GEOS file support and standard Unix utilities including sha256sum. The [Plus/4 inputs](../reference/plus4/) and [icon rows](../reference/icons/) are part of Git.
+* `make stage-check` uses the 6502 core and utilities from [py65 1.2.0](../tools/py65/LICENSE.txt). Keep Python assertions enabled. [Test fixtures](../reference/tests/) cover the standalone TCBM2SD reset build, PC-Joy, Configure 2.0, 2.1.1 and 2.41, GeoRAM and the original DeskTop128 carousel. The carousel comparison also uses ACME.
+
+The private repository includes GEOS binaries, disk images and material from other authors. Review distribution rights before sharing it or its outputs.
+
+## Optional emulators
+
+[The fetch script](../tools/fetch.py) pins each archive URL and SHA-256. Make requests only the dependencies of the selected target. `make fetch` preloads all archives into `build/downloads/`. Preserve that directory to rebuild offline. Downloads use curl and a temporary file. Only a verified archive replaces the cache entry. Generated sources and objects stay in the ignored build tree.
+
+| Target | Download | Local use |
+|---|---|---|
+| `make xplus4` | [VICE 66d5128](https://github.com/VICE-Team/svn-mirror/tree/66d51280859db9ffe4b81047f3b332c0250b1250/vice) | [Plus/4 runtime patch](../vice/base/plus4.patch) from pico-1551, GTK3 objects in `build/emulation/gtk3`, system and drive ROMs in `build/emulation/vice/data` |
+| `make input-vice` | Same VICE snapshot | Relinks [input patches](../vice/) into `build/input-vice/xplus4` |
+| `make vice-build` | [Pi1551 23354f2](https://github.com/ytmytm/Pi1551/tree/23354f268b97bce59da3f6a1da71418ef029332e) and VICE | Browser source and relinked executables under `build/emulation/pi1551` |
+| `make sd2iec-test` | [SD2IEC e2dd332](https://www.sd2iec.de/nightlies/sd2iec-1.0.0atentdead0-57-ge2dd332.tar.gz) and VICE | Firmware sources in `build/emulation/sd2iec`, simulated device under `build/sd2iec` |
+
+The tested Linux/WSL2 build uses a C/C++ toolchain, GNU binutils, GNU tar, patch, Autoconf, Automake, flex, bison, pkg-config, GTK3 and libpng development headers. `VICE_JOBS` defaults to 6. The [autom4te wrapper](../tools/autom4te.sh) uses temporary files for locks on network mounts. TED screenshot tests also need Pillow. Pi1551 tests use ACME. For the AVR toolchain and local libsimavr packages see [SD2IEC prerequisites](drivers.md#reproducing-the-sd2iec-test).
 
 ## Plus/4
 
 * [plus4-tcbm2sd, geos](https://github.com/ytmytm/plus4-tcbm2sd/tree/eec8c666dac2575d2ccf0ea0d7c921c6647dd5c1/geos) — the [local extract](../reference/geos) from git archive contains assembly, ld65 configurations, includes and disassembler notes. Use make check to rebuild the local extract. Preserve author credits. See the [upstream license](https://github.com/ytmytm/plus4-tcbm2sd/blob/main/LICENSE_CC_BY_SA_4.0.txt). Separate rights to distribute GEOS remain unresolved.
-* `../kicad-tcbm2sd/Nowy folder/geos/bin/` — GEOS 3.53, geoskernal.8c00-8fff.prg, geoskernal.bf40-fcff.prg, drv1551-original.bin and geos_3_53-clean.d64. High PRG SHA-256 is `bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195`. For disassembly skip two load address bytes and set origin $BF40. Watch for inline data in linear da65 output.
+* The two GEOS 3.53 PRG fragments and geos_3_53-clean.d64 in `reference/plus4/` came from `../kicad-tcbm2sd/Nowy folder/geos/bin/`. High PRG SHA-256 is `bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195`. For disassembly skip two load address bytes and set origin $BF40. Watch for inline data in linear da65 output.
 * The existing local geos/drv1551.prg differs from a fresh ca65 V2.19 (dcdf7ade0) build at one byte, $931E. The BPL at $931D has displacement $EC in the old PRG and $FB in current source (back to $931A). Tests check current source output. The old D64 may differ from the local build.
-* `~/Maciejdev/git-repo/c64/c64-GEOS128/docs/GEOS128Boot-Am.d64` (Make variable `INPUT_ARCHIVE`) supplies the 128 JOYSTICK and 128 COMM 1351 icons. `~/Maciejdev/beamracer-geos/pcjoystick/PCjoy.d64` (`PCJOY_ARCHIVE`) supplies PC-Joy. [The CVT builder](../tools/input-files.py) takes only the icon dimensions and bitmap, never the C64/128 executable. Check redistribution rights before publishing images or CVTs.
+* The [CVT builder](../tools/input-files.py) reads three hexadecimal bytes per bitmap row. The 128 JOYSTICK and 128 COMM 1351 artwork came from GEOS128Boot-Am.d64. The mouse icon omits the P. PC-Joy artwork came from PCjoy.d64. Only the calibrator comparison needs the PC-Joy disk image.
 * `../kicad-tcbm2sd/geos/` — 3.53 images, disasm-efforts.txt, 4disks, tdisk 1551.usr. `python3 tools/tdisk.py ../kicad-tcbm2sd/geos/geos_3_53.d64` uses c1541 -geosread. Both 3.53 and 3.53 demo produced the same 500 bytes as the USR. ROM notes in `../Pi1551/1551-rom-disassembly.asm`, binary `../kicad-tcbm2sd/1551.318008-01.bin`. Verified bytes at $E979 are 18 65 80 69 00 85 80 60.
 * [Arduino](https://github.com/ytmytm/plus4-tcbm2sd/tree/main/tcbm2sd_arduino/tcbm2sd) — tcbm2sd.ino around lines 665 (O_RDWR), 819–865 (reset, U0), 1537–1607 (transfer). See diskimage.cpp, di_load_image, get_block_num, di_get_ts_image_offs and [hardware and protocol notes](https://github.com/ytmytm/plus4-tcbm2sd/blob/main/HardwareFirmware.md).
 * [Parobek](https://github.com/ytmytm/plus4-parobek) — `../burstcart/parobek/plus4-burstcart/src`, HEAD 46000b46 with local changes. See burstcart.asm, t2s-detect.asm, iec-memcmd.asm and kernal-bridges.asm. A temporary copy was built with `make -B via cpld bin/parobek-via-kernal.bin bin/parobek-cpld-kernal.bin`. KERNAL code ends at $AE60 for VIA and $ADEA for CPLD, data at $ECE5. In this variant $800A already provides kernal_abi_load, $800D handles the wedge and $8013 the ABI version. Avoid reusing C128 entry numbers directly.
@@ -47,10 +68,10 @@ For a separate ca65 port start with feature-configure64 (b4497261) in c128-geos-
 
 ## VICE and U0 transfer testing
 
-The working variant comes from [Pi1551](https://github.com/ytmytm/Pi1551), locally `../Pi1551/Pi1541`, HEAD 23354f26. See BUILD.md, tools/build_browser_vice_test.py, tests/vice/bridge.c, tests/vice/browser_backend.cpp, src/tcbm2sd_protocol.cpp, src/tcbm_commands.cpp and tools/vice_session.py. It relinks xplus4 with Pi1551 support and a filesystem adapter. A separate patch running the Arduino sketch directly remains unconfirmed. See games/dragon_wars_d82/tests/test_vice.py in TCBM2SD for usage examples.
+The Pi1551 backend relinks xplus4 with a filesystem adapter. A separate patch running the Arduino sketch directly remains unconfirmed.
 
-1. `make vice-build` uses existing Linux VICE objects from `../pico1551/pico-1551/.tools/vice/build-wsl-x86_64`. The script copy and Pi1551 source symlinks live in ignored build/pi. The tested executable is build/pi/build/vice-browser/xplus4. The script compares the original xplus4 SHA-256 before and after linking. The compiler warned of possible snprintf truncation in commands_base.cpp:275. Parobek's build-hackjunk also linked, but the monitor failed to respond to the session synchronization marker.
-2. `make vice` requires ACME, /usr/local/share/vice with PLUS4 ROMs and DRIVES/dos1551-318008-01.bin, and the local geos/bin directory. The [test](../tools/vice.py) creates a disposable D64 copy with a one-block chain in sector 1/0. The [Plus/4 code](../src/tests/read-test.asm) mounts TEST.D64 using KERNAL CD and calls ReadFile through $C1FF. The monitor loads high GEOS, the overlay and common tail. Checks cover X=0 and all 254 bytes at $5000. See build/vice/monitor.json for the monitor trace.
+1. `make vice-build` generates `build/emulation/pi1551/build/vice-browser/xplus4`. Its build script compares the original xplus4 SHA-256 before and after linking.
+2. `make vice` builds its prerequisites automatically. The [test](../tools/vice.py) creates a disposable D64 copy with a one-block chain in sector 1/0. The [Plus/4 code](../src/tests/read-test.asm) mounts TEST.D64 using KERNAL CD and calls ReadFile through $C1FF. The monitor loads high GEOS, the overlay and common tail. Checks cover X=0 and all 254 bytes at $5000. See build/vice/monitor.json for the monitor trace.
 3. This test confirms reading through 6502 code and emulated ports. It skips DeskTop, second drive selection and SD writes. Use separate image copies for subsequent #9 and A/B switching tests. Standard 1551 emulation and --emulation follow different paths from the TCBM2SD browser backend.
 
 `make mixed-build` also builds the Pi1551 native 1551 emulation backend. [dual-build.py](../tools/dual-build.py) keeps the browser on #8 and links an isolated copy of that second backend on #9 in build/mixed/xplus4. Both backends run in one xplus4 process. The second backend opens PI1551_TEST_DISK on startup. Only CPU execution is chained, so later monitor attach and drive-only reset events are outside the coverage of this executable.

@@ -12,11 +12,19 @@ This private build runs on a **64 KiB Plus/4 with a 32 KiB GEOS ROM and a matchi
 
 [The missing mouse driver](docs/input.md) traces the German input selector to the resident joystick and compares mouse interfaces. The [keyboard setup](docs/input.md#keyboard-only-startup) covers KoalaPad selection and saving analog PC joystick calibration on the boot disk. See the [PC joystick adapter pinout](docs/input.md#pc-joystick-adapter) for the SID cartridge connection.
 
+## Building from a fresh clone
+
+Run `make pair` from the repository root with GNU Make, Python 3, ca65, ld65, Exomizer, c1541 and sha256sum on PATH. The ROM and all three boot disks build offline. `make stage-check` runs the CPU tests with the included py65 subset. No other project checkout is required.
+
+Emulator targets download [pinned sources](docs/sources.md#optional-emulators) as needed. Run `make fetch` once to cache all optional downloads before going offline. The first launch compiles GTK3 xplus4. See the [tool requirements](docs/sources.md#optional-emulators) before starting.
+
+This private tree contains original GEOS files and test images. Check distribution rights before publishing the repository or a release.
+
 ## Running the prototype
 
 The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobek. Reset leaves BASIC active. Press **F1 for C0** (`SYS1525`), **F2 for C1** (`SYS1578`) or **F3 for C2** (`SYS1546`). Starting GEOS overwrites the BASIC program in RAM.
 
-`make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and creates `build/GEOS.D71` and `build/GEOS.D81` volumes with c1541. All three include six type-10 files exported as CVTs under build/input. The build reads [two local icon archives](docs/sources.md). Checksums cover all four files in `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on the selected TCBM2SD (#8 or #9). Tests use a copy of geos_3_53-clean.d64 with DeskTop. On a mount error the loader displays the channel 15 code. Press Return to retry or choose another detected drive with A–D.
+`make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and creates `build/GEOS.D71` and `build/GEOS.D81` volumes with c1541. All three include six type-10 files exported as CVTs under build/input. The [input icons](reference/icons/) are stored as 24×21 bitmaps. Checksums cover all four files in `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on the selected TCBM2SD (#8 or #9). Tests use a copy of geos_3_53-clean.d64 with DeskTop. On a mount error the loader displays the channel 15 code. Press Return to retry or choose another detected drive with A–D.
 
 **[Startup menu](docs/rom.md#keyboard-setup).** After detection the menu opens automatically. GEOS starts after ten seconds using the [last accepted setup in RAM](docs/reset.md#relaunch-from-basic), falling back to BASIC’s last recognized device or the lowest available unit. Any key cancels the countdown for this session. **A–D** select the boot drive directly, **I** cycles through the input drivers, **K** calibrates PC JOY, **R** cycles RAM disk types in the first free slot from B through D, **S** toggles the shared cache and **Return** starts immediately. The first key also performs its menu action. In [PC JOY calibration](docs/input.md#plus4-calibration), either FIRE confirms each position. The last measurement returns to setup. Start with PC JOY selected to save the measurements inside the driver on the selected writable boot disk. Recalibrate once if you used a separate profile.
 
@@ -69,7 +77,7 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 
 ## Building and testing
 
-Use focused tests while editing. At a milestone, `make stage-check stage-vice` builds one pair for the shared tests. The browser and mixed Pi1551 backends are separate and only need rebuilding when their sources change. Run the relevant backend tests after a transport or startup change.
+Use focused tests while editing. At a milestone, `make stage-check stage-vice` builds one pair for the shared tests. Make builds the browser and mixed Pi1551 backends for the tests that need them. Run the relevant backend tests after a transport or startup change.
 
 | Command from the repository root | Result |
 |---|---|
@@ -95,20 +103,20 @@ Use focused tests while editing. At a milestone, `make stage-check stage-vice` b
 | `make pc-input-test` | Check in-place calibration and reload on disposable 1541 and 1551 disks, plus recalibration, write protection and warm restart on 1541. |
 | `make swap-test` | Check three icons, keyboard and drop handlers, drive identities and 1541 addresses. |
 | `make slots-test` | Boot D with four true drives and check independent sector contents across both buses. |
-| `make boot-b-test` | Cold boot and reload with just TCBM B. Requires the Pi1551 browser build for U0. |
+| `make boot-b-test` | Cold boot and reload with just TCBM B. Uses the Pi1551 browser for U0. |
 | `make iec-test` | Cold boot with just one 1541 at #11, check the BAM, name and icon mapping, reload DeskTop and test turbo writes and readback on a disposable disk. |
 | `make probe-test` | Check both TCBM probes with scripted KERNAL status replies in py65. |
 | `make device-test` | Run the linked RAM and ROM SetDevice code in py65 with modeled bank switching. |
 | `make cart` | 32 KiB image and ld65 map. Requires original GEOS fragments and TDISK. |
-| `make vice-build` then `make cart-test` | Reset to BASIC, expand KEY and boot GEOS in C0, C1 and C2. Compare RAM after decompression and reach MainLoop. |
-| `make dual-build` then `make dual-test` | Build a private two-port VICE with GNU binutils and verify GEOS ReadFile on two disposable D64 images. |
-| `make vice-build` then `make upload-test` | Compare all 500 TDISK bytes in VICE 1551 RAM before M-E. |
-| `make vice-build` then `make native-test` | Read A → B → A with the standard VICE 1551 on B after DOS initialization. |
-| `make vice-build` then `make reverse-test` | Boot a VICE 1551 on A and use Pi1551 browser mode on B. |
+| `make cart-test` | Reset to BASIC, expand KEY and boot GEOS in C0, C1 and C2. Compare RAM after decompression and reach MainLoop. |
+| `make dual-test` | Build a private two-port VICE with GNU binutils and verify GEOS ReadFile on two disposable D64 images. |
+| `make upload-test` | Compare all 500 TDISK bytes in VICE 1551 RAM before M-E. |
+| `make native-test` | Read A → B → A with the standard VICE 1551 on B after DOS initialization. |
+| `make reverse-test` | Boot a VICE 1551 on A and use Pi1551 browser mode on B. |
 | `make both-test` | Boot two VICE 1551 drives and verify both TDISK copies and A → B → A reads. |
-| `make mixed-build` then `make mixed-test` | [Read A → B → A](docs/drivers.md#mixed-tcbm-pair) with Pi1551 browser on A and Pi1551 emulating 1551 on B. |
+| `make mixed-test` | [Read A → B → A](docs/drivers.md#mixed-tcbm-pair) with Pi1551 browser on A and Pi1551 emulating 1551 on B. |
 | `make pcjoy-test` | [PCJ Calibrator](docs/input.md#the-original-pcj-calibrator). Run the C64 and C128 binaries from PCjoy.d64 with synthetic POT readings in py65. |
-| `make boot-unit-test` | Check BASIC LOAD → SYS for devices 8–11 in stock xplus4 with virtual disks. |
+| `make boot-unit-test` | Check BASIC LOAD → SYS for devices 8–11 in the pinned xplus4 with virtual disks. |
 | `make route-test` | [Resolve GEOS numbers after swaps](docs/devices.md#mapping-geos-numbers-to-hardware). TCBM keeps its port, IEC follows the GEOS number and RAM keeps its base page. Includes carousel-test. |
 | `make renumber-test` | Trace [1551 device number limits](docs/devices.md#physical-renumbering) in py65 using TDISK and DOS ROM 318008-01. |
 | `make archaeology` | Check DeskTop metadata and embedded TDISK, then trace the formatter and joystick in py65 with simulated I/O. |
@@ -116,9 +124,9 @@ Use focused tests while editing. At a milestone, `make stage-check stage-vice` b
 | `make carousel-test` | [Three icons and four drives](docs/desktop.md#three-icons-and-four-drives). Compare the Plus/4 prototype with the 1997 DeskTop128 patch in py65. Requires local ACME sources and a C128 CVT. |
 | `make desktop-test` | py65 and c1541. [DeskTop search on A–D and swap conditions for C](docs/devices.md#desktop-plus4), [BAM conflict with color memory](docs/bam.md). |
 | `make vlir` and `make geo-test` | Inspect local MagicDesk CVTs, measure Exomizer output and run GeoRAM routines in py65. |
-| `make check` | Python 3, ca65 and ld65. Rebuild both drivers and boot code, verify SHA-256 and generate `build/*.overlay` and `build/common.bin`. Check KERNAL JMP instructions when the neighboring GEOS files are available. |
-| `make smoke` | Also requires py65 1.2.0 and the original high GEOS fragment. Tests one block, a read error, writing and the verify call. |
-| `make vice-build` then `make vice` | Local VICE, Pi1551 and ACME. Confirmed 254-byte read through ReadFile → U0 in xplus4. |
+| `make check` | Python 3, ca65 and ld65. Rebuild both drivers and boot code, verify SHA-256 and generate `build/*.overlay` and `build/common.bin`. Verify KERNAL JMP instructions against the tracked high fragment. |
+| `make smoke` | Uses the included py65 1.2.0 core and high GEOS fragment. Tests one block, a read error, writing and the verify call. |
+| `make vice` | ACME and the automatically built Pi1551 browser. Confirmed 254-byte read through ReadFile → U0 in xplus4. |
 | `make tdisk` | Validate local USR records and extract 500 bytes of drive code to `build/tdisk-0400.bin`. |
 | `make configure` | c1541 and local Area6510 D81. Extract the directory and nine CVTs into `build/configure/`. |
 

@@ -34,7 +34,7 @@ Build the standalone project with `make` in that directory. From this repository
 * After CD:TEST.D64 and LOAD the test compares the PRG payload and checks the decompressed high fragment at $0900 entry. DeskTop must launch and reach MainLoop. The test clears the DeskTop header at $8140–$815C so a stale header cannot pass.
 * A temporary JMP ($FFFC) at $0903 follows the live RAM vector through $CEC1 and $C22C. DeskTop must restore the header at $51A8 entry and reach $C2F6 again. This tests recovery with a working mounted disk. The CPU reset and hardware limits below still apply.
 
-The run passed with the local browser build identified by `build/pi/build/vice-browser/build.json`. Both visits to MainLoop succeeded. A separate xplus4 3.8 comparison at $0900 found no differences outside $CED8–$CF79 in $0900–$FCFF between fresh builds before and after the patch. The previously distributed D64 also differs at $931E ($EC in the image, $FB in both fresh builds). This changes the BPL destination from $930B to $931A and predates the reset change.
+The run passed with the local browser build identified by `build/emulation/pi1551/build/vice-browser/build.json`. Both visits to MainLoop succeeded. A separate xplus4 3.8 comparison at $0900 found no differences outside $CED8–$CF79 in $0900–$FCFF between fresh builds before and after the patch. The previously distributed D64 also differs at $931E ($EC in the image, $FB in both fresh builds). This changes the BPL destination from $930B to $931A and predates the reset change.
 
 ## Moving infrequent code to ROM
 

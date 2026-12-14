@@ -388,7 +388,7 @@ help:
 		'  pair          Build the ROM and D64, D71 and D81 boot images' \
 		'  cart          Build build/geos.bin only' \
 		'  fetch         Cache verified optional emulator downloads for offline use' \
-		'  xplus4        Build GTK3 VICE from the tracked source archive' \
+		'  xplus4        Build GTK3 VICE from pinned sources' \
 		'  input-vice    Rebuild patched GTK3 xplus4' \
 		'  check         Check the reference build (default)' \
 		'  stage-check   Run host and CPU tests' \

@@ -244,9 +244,9 @@ Switch only between images of the same geometry while idle and reopen the disk b
 
 ### Reproducing the SD2IEC test
 
-The [official source archive](https://www.sd2iec.de/sd2iec-current-sources.tar.gz) used here is `1.0.0atentdead0-57-ge2dd332`, SHA-256 `3ed91d11a7d157dab08a2634f7fb0beb878993c38a9a1e00d6652a6f567d8263`. The archive URL tracks the current release. Extract it under `build/sd2iec-review` with the top-level directory stripped, or set `SD2IEC_SRC` to an unpacked source tree.
+The [official source archive](https://www.sd2iec.de/nightlies/sd2iec-1.0.0atentdead0-57-ge2dd332.tar.gz) used here is `1.0.0atentdead0-57-ge2dd332`, SHA-256 `3ed91d11a7d157dab08a2634f7fb0beb878993c38a9a1e00d6652a6f567d8263`. Make verifies and extracts this snapshot under `build/emulation/sd2iec`.
 
-Run `make sd2iec-test` with the normal pair prerequisites, avr-gcc, avr-libc, avr-objcopy, a host C compiler, libsimavr development files and the local VICE 3.10 build. No firmware image is flashed. All generated files and the private xplus4 stay in `build/sd2iec/`.
+Run `make sd2iec-test` with the [VICE prerequisites](sources.md#optional-emulators), avr-gcc, avr-libc and avr-objcopy. On x86-64 Linux, dpkg-deb extracts the pinned Ubuntu libsimavr 1.6 runtime and development packages into `build/avr` without installing them. Other hosts need their own libsimavr development package. No firmware image is flashed. All generated files and the private xplus4 stay in `build/sd2iec/`.
 
 * [Build](../tools/sd2iec/build.py) compiles the original G-P handler, loader tables, M-W and M-E handlers, GEOS block routines and AVR fastloader assembly for an ATmega1284P at 8 MHz. The fixture replaces SD storage, peripherals and DOS command delivery. The host and simulated AVR share wired-AND CLK and DATA.
 * [py65](../tools/sd2iec/test.py) checks error 98 for a wrong CRC, correct recognition, all 256 byte values with cassette input low and high, write protection, mismatches, readback and address changes through #16.
