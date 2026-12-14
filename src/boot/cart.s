@@ -12,7 +12,12 @@
     jmp start
     .byte 9, "CBM"
     .assert * = ROM_SWITCH, lderror, "ROM driver entry"
+.ifdef MAGIC
+    jmp magicSwitch
+.else
     jmp switchDriver
+magicUpload = transfer
+.endif
 
 ; Phoenix sets $FB. Use the same SYS locations as Parobek.
 install:
@@ -140,7 +145,7 @@ clearSetup:
     sta $ff15
     rts
 ; Copy whole pages and the remaining bytes from ROM to RAM underneath it.
-.macro copy source, dest, length
+.macro copy source, dest, length, routine
     lda #<source
     sta $02
     lda #>source
@@ -151,7 +156,11 @@ clearSetup:
     sta $05
     ldx #>length
     lda #<length
-    jsr transfer
+    .ifnblank routine
+        jsr routine
+    .else
+        jsr transfer
+    .endif
 .endmacro
 
 transfer:
@@ -180,16 +189,27 @@ copySystem:
     copy __MENU_LOAD__, __MENU_RUN__, __MENU_SIZE__
     copy __PROBE_LOAD__, probe, __PROBE_SIZE__
     .assert systemEnd-system <= $4b06-$1001, error, "startup SFX overlaps staged 1571 code"
-    copy drive1571, $4b06, (end1571-drive1571)
-    copy drive1581, $7b06, (end1581-drive1581)
-    copy drive1541, $5306, (driveEnd-drive1541)
-    copy tdisk, $5c06, 500
+    copy drive1571, $4b06, (end1571-drive1571), magicUpload
+    copy drive1581, $7b06, (end1581-drive1581), magicUpload
+    copy drive1541, $5306, (driveEnd-drive1541), magicUpload
+    copy tdisk, $5c06, 500, magicUpload
     copy system, $1001, (systemEnd-system)
     rts
 
+; RESUME calls this address from the same packed startup in both builds.
 stageKernel:
+.ifdef MAGIC
+    ldx #1
+    stx magicReg
+.endif
     copy kernelSFX, $2001, (kernelEnd-kernelSFX)
+.ifdef MAGIC
+    jmp magicHome
+
+    .include "magic.inc"
+.else
     rts
+.endif
     .include "warm.s"
 .segment "START"
 
@@ -391,7 +411,11 @@ bootUnit:
     ldy #8
     lda profiles-8,y
     sta BANK_SAVE+5         ; activeKind
-    jsr switchDriver
+    .ifdef MAGIC
+        jsr ROM_SWITCH
+    .else
+        jsr switchDriver
+    .endif
     ldx #<initDrives
     stx $0995               ; redirect the booter's JSR SetDevice
     ldx #>initDrives
@@ -792,6 +816,9 @@ system:
     .incbin "build/system.prg", 2
 .endif
 systemEnd:
+.ifdef MAGIC
+    .segment "KERNEL"
+.endif
 kernelSFX: .incbin "build/resident-sfx.prg", 2
 kernelEnd:
 .assert kernelEnd-kernelSFX <= $8000-$2001, error, "resident SFX exceeds low RAM"
@@ -799,9 +826,13 @@ kernelEnd:
 .segment "DRIVERS"
 tcbm:   .incbin "build/tcbm2sd.overlay"
 real:   .incbin "build/1551.overlay"
+realEnd:
+.ifdef MAGIC
+    .segment "UPLOAD"
+.endif
 tdisk:  .incbin "build/tdisk-0400.bin"
 tdiskEnd:
-.assert real-tcbm = $6d2 .and tdisk-real = $6d2 .and *-tdisk = 500, error, "driver size"
+.assert real-tcbm = $6d2 .and realEnd-real = $6d2 .and *-tdisk = 500, error, "driver size"
 ; These two drivers share D64 code with the unmodified TCBM2SD image.
 ; Cover the vectors and all three transport-specific ranges. Copy under
 ; ROM from the A template even on B, without the TCBM port fixups.
@@ -832,6 +863,9 @@ parts:
 .segment "IEC1541"
 installIEC:
     d64Overlay "build/iec1541.overlay"
+.ifdef MAGIC
+    .segment "UPLOAD"
+.endif
 drive1541: .incbin "build/drive1541.bin"
 driveEnd:
 .assert (driveEnd-drive1541) .mod 25 = 0, error, "partial M-W chunk"
@@ -839,6 +873,9 @@ driveEnd:
 install1571:
     overlay native71
 native71: .incbin "build/iec1571.overlay"
+.ifdef MAGIC
+    .segment "UPLOAD"
+.endif
 drive1571: .incbin "build/drive1571.bin"
 end1571:
 .assert (end1571-drive1571) .mod 25 = 0, error, "partial 1571 M-W chunk"
@@ -876,6 +913,9 @@ install1581:
     rts
 vectors81: .incbin "build/iec1581.overlay", 0, $4c
 fs81: .incbin "build/iec1581.overlay", $2bd
+.ifdef MAGIC
+    .segment "UPLOAD"
+.endif
 drive1581: .incbin "build/drive1581.bin"
 end1581:
 .assert (end1581-drive1581) .mod 25 = 0, error, "partial 1581 M-W chunk"
@@ -1080,5 +1120,7 @@ restoreEnd:
     .assert restoreEnd-restorePart <= $d622-restoreEntry, error, "RstrAppl size"
 bankStart: .byte $70,$70,$75,$7e,$7c
 startPage: .byte $10,$10,$f2,$18,$10
+.ifndef MAGIC
 .segment "PAD"
     .byte $ff
+.endif

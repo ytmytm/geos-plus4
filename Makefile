@@ -92,6 +92,14 @@ cart: iec-driver native-drivers ram-driver tdisk
 	ld65 -C src/boot/cart.cfg build/cart.o -o build/geos.bin -m build/cart.map -Ln build/cart.lbl
 	cmp build/prelink.bin.boot.prg build/geos.bin.boot.prg
 
+.PHONY: magiccart
+magiccart: cart
+	ca65 --bin-include-dir "$(GEOS_BIN)" -D MAGIC src/boot/cart.s -o build/magic.o
+	ld65 -C src/boot/magic.cfg build/magic.o -o build/magic.raw -m build/magic.map -Ln build/magic.lbl
+	cmp build/geos.bin.boot.prg build/magic.raw.boot.prg
+	python3 tools/magic.py
+	sha256sum build/magic64.bin build/magic128.bin > build/magic.sha256
+
 .PHONY: cart-test vlir desktop-test desktop-rebuild
 desktop-rebuild:
 	mkdir -p build
@@ -400,6 +408,9 @@ help:
 		'  pc-input-test Test SID input and PC JOY calibration on disk' \
 		'' \
 		'Launch xplus4 with C1. The default drive is a 1541 in A.' \
+		'  magiccart     Build 64 KiB and 128 KiB Magic Cart ROMs' \
+		'  magic         Start Magic Cart in C1. Press F2.' \
+		'  make mouse1351-hannes-256k DRIVES=max MAGIC=1' \
 		'  parobek       GEOS C1 + Parobek VIA C2. Press 1, then F2.' \
 		'  parobek-test  Check BASIC keys and boot GEOS with both ROMs' \
 		'  make mouse1351-hannes-256k DRIVES=max PAROBEK=1' \
@@ -473,6 +484,10 @@ profile-images:
 	@test -f build/GEOS.D64 && test -f build/GEOS.D71 && test -f build/GEOS.D81 || $(MAKE) pair
 endif
 
+.PHONY: magic
+magic:
+	$(MAKE) joystick MAGIC=1
+
 parobek_flags = -cartcrt build/parobek.crt -burstcart 1
 .PHONY: parobek parobek-test
 parobek:
@@ -482,7 +497,13 @@ parobek-test: pair $(XPLUS4)
 	python3 tools/parobek-crt.py
 	python3 tools/parobek-test.py "$(XPLUS4)" $(parobek_flags)
 
+ifeq ($(MAGIC),1)
 ifeq ($(PAROBEK),1)
+$(error Magic Cart and the dual-ROM Parobek CRT both occupy C1)
+endif
+prepare_cart = $(MAKE) magiccart
+cart_flags = -cartmagic build/magic128.bin
+else ifeq ($(PAROBEK),1)
 prepare_cart = python3 tools/parobek-crt.py
 cart_flags = $(parobek_flags)
 else
