@@ -18,7 +18,9 @@ I captured both screens in PAL xplus4 3.10 with 1 MiB Hannes and a 1351 mouse. *
 
 ## Get the files
 
-On GitHub, use **Code → Download ZIP** and extract the archive, or clone the repository. The [build instructions](#build-from-source) produce the ROM and disk images locally. If you already have matching images, skip to [first boot](#first-boot).
+For a packaged release, download `geos-plus4-bootdisks.zip` and one ROM archive from the same release. Choose `geos-plus4-rom32.zip` for C0, C1 or C2, or `geos-plus4-magic64.zip` or `geos-plus4-magic128.zip` for Magic Cart. Extract both archives into one folder.
+
+For the source, use **Code → Download ZIP** on GitHub or clone the repository. The [build instructions](#build-from-source) produce the ROM and disk images locally. If you already have matching images, skip to [first boot](#first-boot).
 
 For a first run, choose **`geos.bin` and `GEOS.D64`**. The D64 includes DeskTop, geoWrite and geoPaint. The D71 and D81 boot images contain DeskTop and the six input drivers.
 
@@ -101,6 +103,8 @@ sha256sum -c build/pair.sha256
 ```
 
 This builds `build/geos.bin` and `build/GEOS.D64`, `build/GEOS.D71` and `build/GEOS.D81` offline. Run `make magiccart` for both Magic Cart ROMs and verify with `sha256sum -c build/magic.sha256`. For Magic64 in xplus4 use the padded `build/magic64-vice.bin`.
+
+Run `make release` to [package all six images locally](docs/publishing.md) with ZIP checksums.
 
 Keep working disks separate. Rebuilding replaces the generated boot images. The [source inventory](docs/sources.md) lists the included GEOS files and third-party material. Distribution rights for the original GEOS files remain unresolved.
 

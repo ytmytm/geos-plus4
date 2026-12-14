@@ -64,6 +64,8 @@ For [PC JOY](input.md#pc-joystick-adapter), press **K** and confirm center, left
 
 ## DeskTop on release disks
 
+See the [release checklist](publishing.md) for all four ZIPs and their checksums.
+
 Build the ROM and disks together with `make pair` using the [local source files](sources.md). Verify with `sha256sum -c build/pair.sha256`. Keep working copies separate from the generated files.
 
 * `build/geos.bin` contains both 16 KiB halves. See the [linker map and space budget](rom.md#memory-map-and-reservations).
