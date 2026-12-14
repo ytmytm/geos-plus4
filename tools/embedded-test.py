@@ -39,6 +39,8 @@ def boot(size, disk, choice):
         commands.extend(["bank ram", f'bsave "{path}" 0 ${addr:04x} ${addr+len(data)-1:04x}', "bank default"])
 
     stop(0x09e8)
+    if size == 128:
+        compare(0x6000, bytes([0xaa, 0x55])*4000)
     if choice:
         driver = Path(f"build/input/{choice}.bin").read_bytes()
         compare(0xfb80, driver[:10])

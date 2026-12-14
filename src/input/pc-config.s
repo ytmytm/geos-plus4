@@ -1,4 +1,4 @@
-; Run from the disposable summary code, after TED has been enabled.
+; Run from the disposable startup code, after TED has been enabled.
 .segment "CONFIG"
 .export pcBoot, pcError
 data = diskBlkBuf+2

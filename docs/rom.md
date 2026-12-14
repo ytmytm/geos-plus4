@@ -42,7 +42,7 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 | Bank and size | BIN payload offsets | Window addresses | Contents | Free tail in bytes |
 |---|---|---|---|---:|
 | 0, 64 | $0000–$2367 | $8000–$A367 | Phoenix entry, bridge, probes, menu, startup SFX and services | 7320 |
-| 0, 128 | $0000–$23F8 | $8000–$A3F8 | Includes DeskTop service | 7175 |
+| 0, 128 | $0000–$2284 | $8000–$A284 | Includes DeskTop service | 7547 |
 | 1, 64 | $4500–$71E6 | $8500–$B1E6 | Resident kernel SFX | 3609 |
 | 1, 128 | $4500–$71CB | $8500–$B1CB | Kernel with ROM EnterDeskTop | 3636 |
 | 2, both | $8500–$A5A4 | $8500–$A5A4 | TCBM, IEC and RAM disk overlays and installers | 6747 |
@@ -51,7 +51,7 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 | 5, 128 | $14500–$17E06 | $8500–$BE06 | Remaining 1742 bytes, file header and records 1–5 | 505 |
 | 6–7, 128 | $18000–$1FFFF | Two full banks | Unused, filled with $FF | 32768 |
 
-Free tails total 28390 bytes on Magic64 and 61545 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1084 or 1099 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
+Free tails total 28390 bytes on Magic64 and 61917 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1084 or 1099 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
 
 The first SFX runs from $100D and enters RESUME at $1360. Cold startup stages the bank 1 SFX at $2001. A verified warm restart skips that copy. The boot bridge and stack-page service call $800A. Bank 2 supplies the selected disk overlay at $9000–$96D1 in RAM beneath the window. The common tail at $96D2 stays intact. The service restores bank 0 and returns X=0 for stack restoration. The Hannes bank register at $FD16 is independent.
 
@@ -63,7 +63,7 @@ Magic128 calls $C071 at boot and on EnterDeskTop. Service $50 restores the file 
 
 * `make magic-test` checks the four-bank model in py65, including both SFX streams, upload buffers, bank returns, IRQ and stack restoration. PAL xplus4 3.10 runs both images with disposable disks. Tests include boot on D, four IEC drives and swaps, input selection and warm reset. Magic64 also exercises RAM disks, cache and media changes.
 * The [embedded test](../tools/embedded-test.py) starts each extra driver on a DeskTop-only D64 with Magic64 and an empty formatted D64 with Magic128. With only GeoWrite on disk it verifies the six ROM records byte for byte, enters Help, starts GeoWrite and invokes EnterDeskTop at $C22C.
-* On a 64 KiB PAL Plus/4 with a true-drive 1541 at #8, the same read-only DeskTop-only D64 and 1351 selected, $09E8 to $51A8 took about 34060800 cycles on Magic64 and 508986 on Magic128. This measures only DeskTop loading and excludes drive detection, setup and kernel decompression.
+* On a 64 KiB PAL Plus/4 with a true-drive 1541 at #8, the same read-only DeskTop-only D64 and 1351 selected, $09E8 to $51A8 took about 34060800 cycles on Magic64 and 533464 on Magic128. This measures only DeskTop loading and excludes drive detection, setup and kernel decompression.
 * `make magic-pc-test` checks both sizes with the patched input emulator, writable and read-only media, missing profiles and soft restart.
 * `make magic-tcbm-test` checks Magic128 with the pinned Pi1551 browser backend and a VICE 1551 in both A/B orders. `make sd2iec-test MAGIC=128` checks the AVR fastloader with mounted D64, D71 and D81 images, simulated Next/Prev, writes and verification.
 
@@ -93,9 +93,9 @@ The loader blanks TED during staging and detection. Setup uses attributes at $60
 
 ### Boot handoff and input selection
 
-The [bridge](../src/boot/cart.s) installs the disk overlay after decompression. The [booter](../reference/geos/geosboot.s) clears $8000–$8BFF, initializes the built-in joystick and sets one default drive. The bridge redirects JSR SetDevice at $0994 to initDrives, which publishes all configured slots and selects the boot unit before OpenDisk at $09A6. The [input loader](input.md#keyboard-only-startup) runs at $0E00 after OpenDisk and before the summary. It uses $1800–$196F for a retained candidate, a ROM copy or a bounded file read. DeskTop can overwrite this buffer once installation finishes.
+The [bridge](../src/boot/cart.s) installs the disk overlay after decompression. The [booter](../reference/geos/geosboot.s) clears $8000–$8BFF, initializes the built-in joystick and sets one default drive. The bridge redirects JSR SetDevice at $0994 to initDrives, which publishes all configured slots and selects the boot unit before OpenDisk at $09A6. The [input loader](input.md#keyboard-only-startup) runs at $0E00 after OpenDisk and before TED is enabled. It uses $1800–$196F for a retained candidate, a ROM copy or a bounded file read. DeskTop can overwrite this buffer once installation finishes.
 
-The [cartridge boot build](../src/boot/cart-boot.s) uses the obsolete disk reload entry at $0900–$0907 to set $C323 to $2B before jumping to $0924. Both screen initializations at $C332 now leave TED blank during the pattern fill and OpenDisk. The input and summary calls replace the credit call and string at $09B8–$09E7. The byte-checked reference build stays unchanged. After OpenDisk succeeds the loader installs the selected driver. The [summary](../src/boot/summary.s) reads curDrive, displays the selected input and memory settings and lists A–D. The Cache field shows the shared capacity in sectors, OFF or N/A. Below the loading message, “Enhanced by YTM/Elysium in 2026” spans 243 pixels in the GEOS system font with BOLDON and OUTLINEON. PLAINTEXT restores the normal style. After drawing the summary at $1000, the booter restores $3B at $C323, enables TED at $09C3, calls $0E03 to save any pending PC JOY calibration and reaches $09E8 for GetFile or the Magic128 ROM loader. The screen fill at $C332 overwrites $6000, so that range cannot hold code needed during GetFile. The summary is disposable once loading starts.
+The [cartridge boot build](../src/boot/cart-boot.s) uses the obsolete disk reload entry at $0900–$0907 to set $C323 to $2B before jumping to $0924. Both screen initializations at $C332 now leave TED blank during the pattern fill and OpenDisk. The input and summary calls replace the credit call and string at $09B8–$09E7. The byte-checked reference build stays unchanged. After OpenDisk succeeds the loader installs the selected driver. On the standard ROM and Magic64 the [summary](../src/boot/summary.s) reads curDrive, displays the selected input and memory settings and lists A–D. The Cache field shows the shared capacity in sectors, OFF or N/A. Below the loading message, “Enhanced by YTM/Elysium in 2026” spans 243 pixels in the GEOS system font with BOLDON and OUTLINEON. PLAINTEXT restores the normal style. Magic128 skips the summary and calls $C3B6 directly to initialize the TED attributes while preserving the full 8000-byte $AA/$55 background. Its CONFIG segment at $1000–$106B holds only calibration code. On all builds the booter restores $3B at $C323, enables TED at $09C3, calls $0E03 to save any pending PC JOY calibration and reaches $09E8 for GetFile or the Magic128 ROM loader. The screen fill at $C332 overwrites $6000, so that range cannot hold code needed during GetFile. The summary is disposable once loading starts.
 
 ### Alternative with the system on disk
 

@@ -12,7 +12,11 @@ tedControl = $c31d+6        ; register table used by $C332
     .incbin "build/boot.bin", 2+8, $b8-8
     .assert * = $09b8, lderror, "reference i_PutString"
     jsr $0e00              ; validate and install the selected input driver
+.ifdef EMBEDDED
+    jsr $c3b6              ; initialize TED attributes, keep the pattern from $C332
+.else
     jsr $1000              ; Summary::draw, checked by the cartridge linker
+.endif
     lda #$3b
     sta tedControl
     sta $ff06

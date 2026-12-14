@@ -377,7 +377,9 @@ installReal:
 installSD:
     overlay tcbm
 
+.ifndef EMBEDDED
     .include "summary.s"
+.endif
 .segment "START"
 ; Only EnterDeskTop requests the dialog, after the application has exited.
 ; Relocate the text pointer inside the original dialog to the application area.
