@@ -143,3 +143,36 @@ exercise([1, 0, 0, 1], 0, 8, "", 8, cache="N/A")
 for fps in (50, 60):
     exercise([1, 0, 0, 1], 0, 11, None, 11, cache="N/A", fps=fps)
 print("Setup PAL/NTSC countdown, key release, direct boot, input, automatic RAM and shared shadow OK")
+
+
+def restored(prefs, profiles, banks):
+    cpu = MPU()
+    m = cpu.memory
+    for part in ("BRIDGE", "PROBE", "MENU"):
+        src, dest, length = (labels[f"__{part}_{k}__"] for k in ("LOAD", "RUN", "SIZE"))
+        m[dest:dest+length] = rom[src-0x8000:src-0x8000+length]
+    base = labels["profiles"]
+    m[base:base+4] = profiles
+    m[labels["hannesBanks"]] = banks
+    m[0xffb0:0xffc0] = prefs
+    cpu.pc = labels["readPreferences"]
+    cpu.stPushWord(0x3fff)
+    for _ in range(300):
+        if cpu.pc == 0x4000:
+            break
+        cpu.step()
+    assert cpu.pc == 0x4000 and cpu.sp == 255
+    return [m[labels["bootUnit"]+1]] + [m[labels[k]] for k in
+            ("inputChoice", "cacheRequest", "ramChoice", "ramUnit")]
+
+
+saved = list(b"P4\x01\x09\x04\x01\x0f\x03")
+saved += [x ^ 255 for x in saved]
+assert restored(saved, [1, 2, 0, 0], 15) == [9, 4, 1, 3, 10]
+assert restored(saved, [1, 2, 1, 1], 15) == [9, 4, 1, 0, 0]
+assert restored(saved, [1, 0, 0, 0], 3) == [8, 4, 1, 0, 0]
+for i in range(len(saved)):
+    corrupt = saved.copy()
+    corrupt[i] ^= 1
+    assert restored(corrupt, [1, 2, 0, 0], 15) == [8, 0, 0, 0, 0]
+print("RAM preferences, corruption, missing drive, full slots and smaller Hannes OK")

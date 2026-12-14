@@ -197,6 +197,10 @@ ram-driver: check
 	ca65 -g src/ramdisk.s -o build/ramdisk.o
 	ld65 -C src/iec1541.cfg build/ramdisk.o -o build/ramdisk.overlay -m build/ramdisk.map -Ln build/ramdisk.lbl
 
+.PHONY: warm-test
+warm-test: pair
+	python3 tools/warm-test.py "$(VICE_BUILD)/src/xplus4"
+
 .PHONY: ramdisk-test
 ramdisk-test: pair
 	python3 tools/ramdisk-test.py "$(VICE_BUILD)/src/xplus4" 1
@@ -223,7 +227,7 @@ boot-b-test: pair
 # One build of the shared prerequisites per invocation.
 .PHONY: stage-check stage-vice
 stage-check: bam-test smoke desktop-test probe-test setup-test device-test hannes-test
-stage-vice: native-sector-test native-file-test phoenix-test both-test iec-test slots-test swap-test shadow-test ramdisk-test file-test
+stage-vice: native-sector-test native-file-test phoenix-test both-test iec-test slots-test swap-test shadow-test ramdisk-test file-test warm-test
 
 .PHONY: phoenix-test
 phoenix-test: cart

@@ -461,6 +461,7 @@ first:
     jmp $fff6
 select:
     sty bootUnit+1
+    jsr readPreferences
     jsr setup
 .export mountSelected, mountError, launch
 mountSelected:
@@ -507,6 +508,7 @@ launch:
     jmp mountSelected
 uploadOK:
     jsr initRAM
+    jsr savePreferences
 restoreVideo:
     pla
     sta $ff19
@@ -568,6 +570,7 @@ doubleSide: .byte "U0>M1"
     .include "ram-init.s"
     .segment "MENU"
     .include "setup.s"
+    .include "preferences.s"
     .include "calibrate.s"
     .include "upload.s"
     .include "tdisk-shadow.inc"
@@ -787,6 +790,7 @@ swapRestore = $c0
 .export installCache
 installCache:
     ; The SFX stages the manager below the Hannes window in common RAM.
+    .assert Cache::route+__CACHECODE_SIZE__ <= ramMarker, lderror, "RAM disk marker"
     .assert __CACHECODE_LOAD__+__CACHECODE_SIZE__ <= $1000, lderror, "banked cache source"
     ; The same code executes across bank switches. Each RAM disk uses
     ; only $1000..$F3FF, leaving code and index pages above the data.

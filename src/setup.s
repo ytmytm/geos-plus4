@@ -230,17 +230,9 @@ toggle:
     jsr waitRelease
     lda hannesBanks
     beq noAction
-    ldx #1
-:   lda profiles,x
-    beq assign
-    inx
-    cpx #4
-    bne :-
-    beq noAction
-assign:
-    txa
-    ora #8
-    sta ramUnit
+    jsr freeSlot
+    bcs noAction
+    stx ramUnit
     inc ramChoice
     lda hannesBanks
     cmp #15
@@ -329,6 +321,17 @@ cancelTimer:
     dex
     bpl :-
     clc                     ; scan the same key normally
+    rts
+freeSlot:
+    ldx #9
+:   lda profiles-8,x
+    beq foundSlot
+    inx
+    cpx #12
+    bne :-
+    rts                     ; carry set
+foundSlot:
+    clc
     rts
 cacheRequest: .byte 0
 ; Layout 0..3 follows the RAM disk selection on 1 MiB. Layout 4

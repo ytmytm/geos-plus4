@@ -1,4 +1,4 @@
-; The menu requests a fresh Hannes disk.
+; Preserve a matching RAM disk on a warm launch.
 ; Do not consume a bank until we have both a verified pool and a slot.
 .export ramChoice
 ramChoice: .byte 0
@@ -6,6 +6,8 @@ RAM_BAM = $1000 + (17*21-PAGES_PER_BANK)*256
 .export initRAM
 .export ramUnit
 ramUnit: .byte 0
+retainedRAM: .byte 0
+ramMarker = $f6aa           ; bank $7E, between the manager and track counts
 initRAM:
     ldx ramUnit
     bne allocate
@@ -17,6 +19,17 @@ allocate:
     php
     sei
     sta $ff3f
+    LoadB HANNES_REG, SHADOW_CONTROL
+    cpy retainedRAM
+    bne fresh
+    cpy ramMarker
+    bne fresh
+    lda ramMarker+1
+    cmp #$a5
+    bne fresh
+    jmp returnHome
+fresh:
+    LoadB ramMarker+1, 0
     lda #HANNES_FIRST+1
     cpy #1
     beq :+
@@ -75,7 +88,7 @@ trackMap:
     bpl :-
     lda ramChoice
     cmp #2
-    bne returnHome
+    bne formatted
     ; D71 side two stores counts on 18/0 and bitmaps on 53/0.
     LoadB RAM_BAM+3, $80
     LoadB RAM_BAM+$95, '7'
@@ -118,6 +131,11 @@ skip71:
     inx
     cpx #35
     bne map71
+    ; Publish the marker only after all filesystem metadata is ready.
+formatted:
+    LoadB HANNES_REG, SHADOW_CONTROL
+    MoveB ramChoice, ramMarker
+    LoadB ramMarker+1, $a5
 returnHome:
     lda #HANNES_HOME
     sta HANNES_REG
@@ -196,7 +214,7 @@ format81:
     bcc :-
     LoadB $d1fa, 35
     LoadB $d1fb, $e0
-    jmp returnHome
+    jmp formatted
 header81: .byte 40,3,'D',0,"RAM1581"
     .res 11,$a0
     .byte "RM",$a0,"3D",$a0,$a0
