@@ -17,6 +17,7 @@ def section(text, first, end):
 
 
 (work/"handlers.inc").write_text("\n".join([
+    section(dos, "static void parse_getpartition(", "\n}") + "\n}",
     section(dos, "/* ---- Fastloader tables", "/* ---- Minimal drive"),
     section(dos, "static void run_loader(", "\n}") + "\n}",
     section(dos, "static void handle_memexec(", "/* --- M-R"),

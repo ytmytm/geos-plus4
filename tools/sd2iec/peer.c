@@ -37,7 +37,7 @@ typedef struct iec_bus iec_bus_t;
 #define set_error_ts(e,t,s) (current_error = (e))
 #define BUFFER_SYS_CAPTURE1 1
 
-typedef struct { uint8_t data[256], secondary; } buffer_t;
+typedef struct { uint8_t data[256], secondary, position, lastused; } buffer_t;
 static buffer_t buffers[2], *capture_buffer;
 static uint8_t allocated, capture_offset, current_error;
 static uint16_t capture_address, capture_remain, datacrc = 0xffff;
@@ -68,6 +68,23 @@ static void transfer_sector(uint8_t t, uint8_t s, uint8_t request) {
 #define write_sector(buf,part,t,s) do { memcpy((void *)box.sector, (buf)->data, 256); \
     transfer_sector(t,s,2); } while (0)
 
+// Single mounted image. Pass the current image type through the mailbox.
+// The DOS parser also asks for FAT metadata and a volume label.
+#define ERRORBUFFER_IDX 0
+#define error_buffer buffers[0].data
+#define set_error(e) __builtin_trap()
+#define D64_TYPE_MASK 0x7f
+static const uint8_t system_partition_info[31] PROGMEM = {0};
+static const uint8_t max_part = 1, current_part = 0, d64ops = 0;
+static uint8_t ops_scratch[17];
+static uint8_t disk_label(uint8_t part, uint8_t *label) { return 0; }
+static struct {
+    const uint8_t *fop;
+    uint8_t imagetype;
+    struct { uint32_t fatbase, max_clust, csize; } fatfs;
+    struct { uint32_t fsize; } imagehandle;
+} partition[1];
+
 #include "handlers.inc"
 
 int main(void) {
@@ -78,7 +95,14 @@ int main(void) {
         while (!command_length) {}
         allocated = 0;
         current_error = 0;
-        if (command_buffer[2] == 'W') handle_memwrite();
+        if (command_buffer[0] == 'G') {
+            partition[0].fop = &d64ops;
+            partition[0].imagetype = box.track;
+            partition[0].imagehandle.fsize = (box.track == 4 ? 3200UL :
+                                             box.track == 3 ? 1366UL : 683UL) * 256;
+            parse_getpartition();
+            memcpy((void *)box.sector, error_buffer, 31);
+        } else if (command_buffer[2] == 'W') handle_memwrite();
         else handle_memexec();
         box.error = current_error;
         command_length = 0;

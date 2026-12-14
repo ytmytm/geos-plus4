@@ -5,13 +5,22 @@
 #include <stdio.h>
 #include <string.h>
 
-static unsigned char disk[683*256];
+static unsigned char disk[3200*256];
+static unsigned geometry = 2;
+static const unsigned blocks[] = {0, 0, 683, 1366, 3200};
+
+static unsigned sectors(unsigned track) {
+    if (geometry == 4) return 40;
+    track = (track-1)%35+1;
+    return track <= 17 ? 21 : track <= 24 ? 19 : track <= 30 ? 18 : 17;
+}
+
 static void sector(unsigned char *box) {
     const unsigned track = box[267], sector = box[268];
     unsigned block = sector;
     for (unsigned t = 1; t < track; ++t)
-        block += t <= 17 ? 21 : t <= 24 ? 19 : t <= 30 ? 18 : 17;
-    assert(track && track <= 35 && block < 683);
+        block += sectors(t);
+    assert(track && sector < sectors(track) && block < blocks[geometry]);
     if (box[269] == 1) {
         memcpy(box+11, disk+256*block, 256);
         box[10] = 0;
