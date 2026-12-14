@@ -30,7 +30,7 @@ Both sources reference private labels directly. Keeping the old tail after repla
 | $9767 | JMP $C223 VerWriteBlock | JMP ($9012) |
 | $976A | JMP $C220 WriteBlock | JMP ($9010) |
 
-Each transition costs one indirect JMP and zero extra bytes. The 302-byte tails then match. Eventually use jumptab.inc symbols directly. [smoke.py](../tools/smoke.py) runs ReadFile via $C1FF and WriteFile via $C1F9. TCBM2SD aliases WriteBlock and VerWriteBlock. The test distinguishes vector paths but cannot establish physical verification.
+Each transition costs one indirect JMP and zero extra bytes. The 302-byte reference tails then match. In the cartridge build, the obsolete 11-byte filename at $97E4–$97EE (common.prg offsets $0114–$011E including the load address) holds the [lower-border wait](hannes.md#lower-border-start-for-rom-access). The 1551 empty command still uses the $FF marker at $97EF. The shared tail stays at $96D2–$97FF. [smoke.py](../tools/smoke.py) runs ReadFile via $C1FF and WriteFile via $C1F9. TCBM2SD aliases WriteBlock and VerWriteBlock. The test distinguishes vector paths but cannot establish physical verification.
 
 ## Storage options
 

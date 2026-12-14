@@ -1130,8 +1130,16 @@ DosCMDExe:
 		.word 	$0400
 		.byte $ff	; end of command marker
 
-DrvCodeBoot:
-        .byte   "&0:TDISK*,U"                   ; 97E4
+; The cartridge supplies TDISK. Reuse its filename for both ROM gates.
+; A holds the profile or IEC unit. X selects the ROM and is scratch.
+; Line $CC starts the lower border in 25-row mode on PAL and NTSC.
+.assert * = SELECT_ROM_AT_BORDER, lderror, "shared raster gate"
+        sta     $fdd0,x
+        ldx     #$cc
+:       cpx     $ff1d
+        bne     :-
+        rts
+.assert * = $97ef, lderror, "1551 empty command marker"
 		.byte $ff	; end of command marker
 DrvCodeBootEnd:
 ; ----------------------------------------------------------------------------

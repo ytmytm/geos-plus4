@@ -71,14 +71,18 @@ assert runtime[0xf9:0xfc] == bytes.fromhex("4c dc 90")
 assert runtime[0xfc:0x27c] == original[0xfc:0x27c]
 assert runtime[0x2b0:0x2fc] == original[0x2b0:0x2fc]
 assert runtime[0x327:0x3f3] == original[0x327:0x3f3]
-assert runtime[0x43b:] == original[0x43b:]
+assert runtime[0x43b:0x7e4] == original[0x43b:0x7e4]
+assert original[0x7e4:0x7ef] == b"&0:TDISK*,U"
+assert runtime[0x7e4:0x7ef] == bytes.fromhex("9d d0 fd a2 cc ec 1d ff d0 fb 60")
+assert runtime[0x7ef:] == original[0x7ef:]
 tail = split("1551", runtime[:-1])
 assert patched[:2] == b"\x00\x90"
 other = split("tcbm2sd", patched[2:])
-assert tail == other
+# Only the cartridge uses the shared border wait in the old filename field.
+assert other == tail[:0x112] + b"&0:TDISK*,U" + tail[0x11d:]
 (out / "common.bin").write_bytes(tail)
 (out / "common.prg").write_bytes((0x96d2).to_bytes(2, "little") + tail)
-print("Two 1746-byte overlays, identical 302-byte tail OK")
+print("Two 1746-byte overlays, shared 302-byte tail with raster gate OK")
 
 # Assemble the second port independently. Only the changed operands need ROM
 # space. Absolute addressing keeps the U0 loops cycle-identical on both ports.
@@ -89,7 +93,7 @@ second = assemble("tcbm2sd-9", port9,
     "ad86fcdd3781f9478fe1bdc479da1ccb4a8720e4900b0405d5dea719671b6ca3",
     ref/"drv1551.cfg")
 second_tail = split("tcbm2sd-9", second[2:])
-assert second[:2] == patched[:2] and second_tail == tail
+assert second[:2] == patched[:2] and second_tail == other
 
 
 def bounded(name, data):
@@ -102,7 +106,7 @@ def bounded(name, data):
     run(["ld65", "-C", ref/"drv1551.cfg", obj, "-o", target, "-m", obj.with_suffix(".map")], check=True)
     image = target.read_bytes()
     common = split(name, image[2:])
-    assert common == tail
+    assert common == other
     return image
 
 

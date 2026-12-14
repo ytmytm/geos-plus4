@@ -124,7 +124,7 @@ openSelected:
 .segment "SERVICES"
 trampoline:
     bmi cacheGate
-    sta $fdd0,x
+    jsr SELECT_ROM_AT_BORDER
     sta $ff3e
     jsr ROM_SWITCH
     sta $fdd0

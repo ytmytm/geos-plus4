@@ -17,8 +17,12 @@ class Banks:
         self.visible = False
         self.ram = bytearray(65536)
         self.writes = []
+        self.raster = 0
 
     def __getitem__(self, addr):
+        if addr == 0xff1d:
+            self.raster = (self.raster+1) & 255
+            return self.raster
         if self.visible and 0x8000 <= addr < 0xfc00:
             assert self.bank == self.selector
             return rom[addr-0x8000]
@@ -29,6 +33,8 @@ class Banks:
             self.bank = addr & 15
         elif addr in (0xff3e, 0xff3f):
             self.visible = addr == 0xff3e
+            if self.visible:
+                assert self.raster == 0xcc
         else:
             if self.visible and addr >= 0x8000:
                 assert 0x9000 <= addr < 0x96d2
@@ -51,6 +57,7 @@ def test(selector, masked):
 
     def select(unit, error=0, entry=0xc2b0, ret=0x4000, sp=0xff):
         mem.writes.clear()
+        mem.raster = 0xca
         before = bytes(m)
         cpu.sp = sp
         cpu.stPushWord(ret-1)

@@ -47,7 +47,7 @@ borderFlag: .byte 0
 .endif
 ; The $0100 gateway runs with IRQ masked and uses the Plus/4 318004-05 serial routines for M-E.
 gateway:
-    sta $fdd0
+    jsr SELECT_ROM_AT_BORDER
     sta $ff3e
     jsr $e156
     lda #$6f
@@ -71,21 +71,22 @@ runGate:
     ldy #0
 :   lda $0100,y
     pha
-    lda gateway,x
+    lda gateway,y
     sta $0100,y
-    inx
     iny
     cpy #gateSize
     bne :-
     lda listenUnit
-    jsr $0100
+    jsr $0100                ; X=0 selects system ROM
     ldx #gateSize-1
 :   pla
     sta $0100,x
     dex
     bpl :-
     rts
-.ifndef NATIVE
+.ifdef NATIVE
+    .res $97-(*-base), $ea  ; preserve the RAM driver entry points
+.else
     pad $90d2
     jmp newDisk
     keep $90d5, $923e

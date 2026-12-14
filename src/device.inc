@@ -1,6 +1,7 @@
 ; Private interface between the compressed high kernel and the GEOS cartridge.
 ROM_SWITCH = $800a
 BANK_SAVE  = $cedb
+SELECT_ROM_AT_BORDER = $97e4
 
 ; Overlay identifiers are independent of GEOS driveType values.
 PROFILE_1541 = 1

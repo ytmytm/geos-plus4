@@ -102,7 +102,13 @@ Run `make ted-vice` to build `build/ted-vice/xplus4` with the usual input patche
 
 On Windows YAPE 1.3.0 the Hannes capture matched home byte for byte. Selecting the cartridge through $FF3E changed **62190 pixels**. Every changed coordinate matched the ordinary VICE 3.10 result after aligning the active areas. Both emulators agree for the sustained mappings tested. The result leaves physical TED timing during short ROM calls open.
 
-#### Raster timing experiment (not shipped)
+#### Lower-border start for ROM access
+
+The runtime SetDevice bridge and IEC M-E gateway call the same [RAM routine](../src/1551.s) at $97E4 before enabling ROM. It selects the bank, polls $FF1D for $CC (204) and returns to the stack page for STA $FF3E. The low byte alone identifies line 204 on both PAL and NTSC. A call may wait up to one frame. Each copy or KERNAL transaction then runs uninterrupted and can still cover active display lines. The Hannes gate bypasses the wait.
+
+With the four drives below, the production ROM reached MainLoop and completed SetDevice and OpenDisk for B, C, D and A. In VICE 3.10, tracing stores to $FF3E showed all four cartridge entries ($0105) and three IEC restarts ($0103) on line 204 in each standard. This checks the start phase only.
+
+#### Earlier raster timing experiment
 
 A temporary C1 build based on adfc671 used xplus4 3.10, 64 KiB, true-drive 1551/1541/1571/1581 at #8–11 and disposable D64/D64/D71/D81 copies. After MainLoop ($C2F6), a RAM fixture with IRQs masked called SetDevice and OpenDisk for B, C, D and A in order. All four opens returned X=0 in PAL and NTSC.
 
@@ -115,7 +121,7 @@ IEC startup still calls the system KERNAL. The monitor intercepted the STA $FF3E
 | PAL | 111 | 274 | 254 | 250 |
 | NTSC | 61 | 295 | 280 | 279 |
 
-Even the shortest call crosses active fetches. A separate RAM-only IEC sender passed standalone 1571 and 1581 tests but failed to open drives reliably on the four-drive bus. Neither change was adopted. The measurements cover ROM visibility in VICE, not physical TED output.
+Even the shortest call crosses active fetches. A separate RAM-only IEC sender passed standalone 1571 and 1581 tests but failed to open drives reliably on the four-drive bus. The split copy and RAM-only sender were discarded. The measurements cover ROM visibility in VICE, not physical TED output.
 
 ### DeskTop page changes
 

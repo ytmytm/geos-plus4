@@ -38,6 +38,7 @@ bank ram
 bload "{drive}" 0 $5306
 bload "{fixture}" 0 $2000
 bload "build/iec{model}.overlay" 0 $9000
+bload "build/common.bin" 0 $96d2
 bank default
 break ${labels["exchangeMedia"]}
 g $2000
