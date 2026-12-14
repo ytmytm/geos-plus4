@@ -1,10 +1,10 @@
 # GEOS 3.53 on the Commodore Plus/4
 
-**The target system needs a 64 KiB Plus/4, a custom 32 KiB ROM and a boot disk with DeskTop.** Hannes support is required, but the hardware is optional. Once GEOS starts, users should be able to remove the boot disk. Only EnterDeskTop needs DESK TOP on any active drive.
+[Draft release notes](docs/release.md) · [Local build requirements](docs/sources.md) · [Source layout](#source-layout)
 
-[Boot from the BASIC device](docs/devices.md#boot-from-basic) and configure the system automatically. GEOS A, B, C and D mean #8, #9, #10 and #11 respectively. Zero, one or two TCBM drives may be present. IEC-only systems must work, including a single drive at #11 with #8–10 absent. A Hannes RAM disk uses a GEOS number and defaults to a free slot other than A.
+This private build runs on a **64 KiB Plus/4 with a 32 KiB GEOS ROM and a matching DeskTop disk**. A single IEC drive at #11 is enough. The [startup menu](docs/rom.md#keyboard-setup) detects IEC 1541/1571/1581 and both TCBM positions independently. Each parallel port can use the 1551 or TCBM2SD protocol. Optional Hannes memory adds a RAM disk, shared cache and desk accessory storage.
 
-Support 1551 (real or Pi1551 emulation) and TCBM2SD in either physical TCBM position (#8 and #9), IEC 1541/1571/1581, and an optional shared sector cache when memory permits. D64, D71 and D81 are required. D80/D82 are future image targets for Pi1551 and TCBM2SD.
+[GEOS slots A–D](docs/devices.md#boot-from-basic) correspond to #8–11. The ROM supplies the kernel and drivers. Once DeskTop starts, you can remove the boot disk. Returning to DeskTop requires the paired `DESK TOP` on any active drive.
 
 ## Digital archaeology
 
@@ -46,7 +46,7 @@ In patched GTK3 xplus4 3.10 (PAL), all three profiles booted from #8 and reached
 
 **[Boot summary](docs/rom.md#boot-handoff-and-input-selection).** While loading DESK TOP, GEOS displays the source letter, all four drive slots, Hannes capacity, cache state and input device.
 
-**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. On 64 KiB, [native IEC](docs/drivers.md#native-iec-sector-tests) boot and file tests also pass with 1571/D71 on A and 1581/D81 on B. Avoid whole-disk copy, erase and format on these experimental volumes. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The [ROM map](docs/rom.md#memory-map-and-reservations) lists the remaining space. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. On 64 KiB, [native IEC](docs/drivers.md#native-iec-sector-tests) boot and file tests also pass with 1571/D71 on A and 1581/D81 on B. Avoid whole-disk copy, erase and format on these experimental volumes. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The [ROM map](docs/rom.md#memory-map-and-reservations) lists the remaining space.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 
@@ -120,7 +120,3 @@ Use focused tests while editing. At a milestone, `make stage-check stage-vice` b
 | `make configure` | c1541 and local Area6510 D81. Extract the directory and nine CVTs into `build/configure/`. |
 
 Keep Python assertions enabled. See the [source inventory](docs/sources.md) for paths, provenance and versions.
-
-## Roadmap
-
-The [ROM and boot disk integration plan](docs/release.md) starts with a reproducible pair, a resident A → B → A driver switch and a 64 KiB IEC-only boot from D. It defines separate tests for the kernel, DeskTop, startup and input, disk drivers and Hannes. See [sources and reproducibility](docs/sources.md) for local prerequisites.

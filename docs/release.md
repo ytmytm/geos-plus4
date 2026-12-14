@@ -1,37 +1,75 @@
-# GEOS ROM and boot disk integration plan
+# GEOS 3.53 for Plus/4 — draft release notes
 
-The first milestone is a private, reproducible ROM and boot disk pair. The release target includes IEC, both TCBM protocols, Hannes RAM disk and shadow, startup configuration, DeskTop and input. D80/D82 can follow later. Each milestone below is a proposed test of the integrated system. Passing an isolated prototype test does not imply the corresponding milestone has passed.
+## What’s new
+
+GEOS can now start on a **64 KiB Plus/4 with a single IEC drive**, even if that drive is #11. The original Plus/4 port expected a 1551. This build puts the kernel, startup menu, input drivers and disk drivers in a dedicated 32 KiB ROM. Keep the ROM installed. Once DeskTop opens you can exchange disks. To return to DeskTop, leave a copy of the matching `DESK TOP` on any active drive. GEOS searches RAM disks first.
+
+### Starting GEOS
+
+Insert the matching disk and reset to BASIC. The startup message identifies the key for your ROM slot.
+
+| Slot | Key | BASIC command |
+|---|---|---|
+| C0 in place of 3-PLUS-1 | F1 | `SYS1525` |
+| C1 | F2 | `SYS1578` |
+| C2 | F3 | `SYS1546` |
+
+Starting GEOS overwrites the BASIC program. Setup detects drives and memory, then counts down for ten seconds. Press any key to stop the timer. **A–D** select the boot drive, **I** cycles input devices and **Return** starts GEOS. The summary shows which drive supplies DeskTop.
+
+Setup remembers the last accepted choices in RAM. Without a usable saved selection it prefers BASIC’s last recognized device, then the lowest detected unit. After a soft reset, starting again from BASIC can reuse the verified kernel in RAM. Options → BASIC exits GEOS and clears that copy. See [reset and recovery](reset.md).
+
+### Drives and DeskTop
+
+| Drive | Medium in this build | Physical address |
+|---|---|---|
+| IEC 1541 | D64 | #8–11 |
+| IEC 1571 in double-sided mode | D71 | #8–11 |
+| IEC 1581 | D81 | #8–11 |
+| 1551 or Pi1551 in 1551 mode | 35-track disk or D64 | TCBM #8 or #9 |
+| TCBM2SD protocol | `GEOS.D64` in the startup directory | TCBM #8 or #9 |
+
+The ROM supplies the turbo code, including TDISK for the 1551. Both parallel ports are detected independently. Two drives may use the same protocol or different ones. On a TCBM2SD mount error, check the DOS status, then press **Return** to retry or choose another drive.
+
+GEOS has four slots, A–D (#8–11). DeskTop has three icons. With A, B and C present, drag C onto A or B, or press **Shift + Commodore + A** or **B**. With three drives this exchanges the two. With four, the fourth drive moves into C and the displaced drive goes to D. For example, dragging C onto A changes ABCD to CBDA. Keep IEC #16 free for the temporary address. TCBM devices keep their physical ports. If A, B or C is missing, **Shift + Commodore + A–D** selects a populated slot directly. See [DeskTop drive selection](desktop.md#restoring-the-lower-c-icon).
+
+### Optional Hannes memory
+
+**R** cycles through the RAM disk types that fit in memory and assigns the first free slot from B through D. **S** toggles a shared LRU sector cache. Both controls disappear without suitable expansion memory.
+
+* With 256 KiB, choose RAM1541 or up to 684 cache sectors.
+* With 1 MiB, choose RAM1541, RAM1571 or RAM1581. Even RAM1581 leaves 220 cache sectors. With no RAM disk, 3420 sectors are available.
+* A soft reset can retain a matching RAM disk. Changing its type or starting with it disabled can destroy its contents. Save important files elsewhere.
+* Desk accessories can save application memory in the expansion even with caching off. Without a usable pool GEOS uses its disk swap file.
+
+The cache serves the 1541, 1551, 1571 and 1581. Switching drives or returning from an application can reuse cached data. A physical header check may still cause disk activity. A mismatch, a detected disk change or a write invalidates that drive’s entries. TCBM2SD and RAM disks bypass the cache. **Disable caching if images can change silently with identical headers.** See [cache behavior and measurements](hannes.md#shared-shadow).
+
+### Input
+
+The built-in joystick is the default. The SID cartridge profile adds a 1351 mouse, KoalaPad and analog PC joystick. A virtual light pen is available in the patched emulator. See [input hardware and emulator options](input.md#sid-cartridge-prototype).
+
+For [PC JOY](input.md#pc-joystick-adapter), press **K** and confirm center, left, right, up and down with either fire button. Calibration returns to setup. Start with PC JOY selected to save `PC-JOY CALIB` as a standard PRG on the selected writable boot disk. Recalibrate if you used the old GEOS profile.
 
 ## DeskTop on release disks
 
-Include the same patched DESK TOP on every disk in a release. Extract the complete CVT from each finished image and compare it byte for byte with the DeskTop built for that ROM. The [D64 builder](../tools/bootdisk.py) compares the full CVT. The [D71 and D81 builder](../tools/native-disks.py) normalizes only the relocated sector links at CVT offsets 1–2 and 19–20 before comparison. The native images contain DeskTop and an empty border at 18/18 or 40/39. When testing media replacement, return through EnterDeskTop with the boot disk removed and another release disk mounted. User data disks may omit DESK TOP.
+Build the ROM and disks together with `make pair` using the [local source files](sources.md). Verify with `sha256sum -c build/pair.sha256`. Keep working copies separate from the generated files.
 
-## First working pair
+* `build/geos.bin` contains both 16 KiB halves. See the [linker map and space budget](rom.md#memory-map-and-reservations).
+* `build/GEOS.D64` uses the clean Plus/4 disk with the patched application. The [D64 builder](../tools/bootdisk.py) checks the full extracted CVT.
+* `build/GEOS.D71` and `build/GEOS.D81` contain DeskTop alone. The [native builder](../tools/native-disks.py) compares the CVT after normalizing relocated links at offsets 1–2 and 19–20.
 
-1. Build a 32 KiB ROM and a disposable D64 from the same source revision. Record checksums, linker maps, free bytes and required local inputs. Boot the generated pair in C0, C1 and C2 using the existing TCBM2SD #8 path as a control. Preserve the byte-identical reference builds.
-2. Connect the [device map](devices.md#mapping-geos-numbers-to-hardware) to startup and SetDevice. Exercise it with two TCBM2SD D64 images on A and B. Move the overlay in 6502 code with no pending return into the replaced region. Remove the boot image and read A → B → A with different contents at the same track and sector. Check application RAM, IRQ state and the active mapping after success and failure.
-3. Prove an independent boot on a 64 KiB machine with just one IEC 1541 at #11. No TCBM, no Hannes, no Configure profile. Start with D64 and the built-in joystick. Exercise real IEC sector reads, then GEOS OpenDisk and GetFile. D must be current and usable in DeskTop even though A–C are absent. Launch an application, replace the boot disk with a disk containing DESK TOP and return through EnterDeskTop. Repeat with a missing disk and retry. A BASIC unit-number test alone does not count.
+Use this DeskTop on every return volume. The original can overwrite kernel code when displaying D and hang when leaving for BASIC with an IEC partner. Data disks need no system files.
 
-The [two-port test](drivers.md#tcbm2sd-on-both-ports) passes the media replacement and read portion of step 2. The loader recognizes the second Pi1551 browser or [preloads TDISK into an emulated 1551](drivers.md#mixed-tcbm-pair) before decompression. General discovery, the A–D map and recovery from bus failures still need integration.
+## Verification and release limits
 
-Step 3 now reaches MainLoop and reloads the [paired DeskTop](desktop.md#how-a-fourth-icon-overwrote-enterdesktop) through $C22C on each solitary 1541. The test enters $C22C from the monitor on the same disk. After reloading, the [turbo test](drivers.md#iec-1541-turbo) verifies a single sector write and an independent readback on a disposable D64. Separate tests cover file creation and deletion and same-ID media replacement under turbo. Application launch, interactive operation and EnterDeskTop recovery on missing media remain open.
+This is a private test build. The following results describe emulator tests. Keep generated binaries private pending the [source and distribution review](sources.md).
 
-Keep the compressed kernel in ROM for these tests. The current [map](rom.md) has 705 unassigned bytes with shadow and calibration linked. Before moving the kernel to disk, prove that the system PRG can be loaded from the boot volume on each transport. A second file outside the mounted D64 would change the deployment requirements.
-
-## Decisions shared by the components
-
-| Boundary | Contract to verify early |
+| Evidence | Coverage |
 |---|---|
-| Boot → kernel | Preserve the boot number and known transport across decompression, RAM clearing and probing. Keep keyboard recovery available before any pointer is installed. |
-| Kernel → drivers | Own the committed A–D map in resident RAM. Resolve the device identity on every selection. Separate geometry, transport, medium generation and shadow state. Preserve Add2 and the common file vectors. |
-| DeskTop → kernel | Prepare a proposed permutation. Verify IEC moves and update GEOS state before redraw. Keep TCBM ports and RAM allocations fixed. Never dispatch an IEC request through automatic TCBM selection. |
-| ROM and Hannes → RAM | Locate code, stack and transfer storage visible during each mapping change. Test return to the home bank with TED and IRQ active. The current resident switch uses the same high RAM as the separate resolver experiment. Combine them only after measuring the new layout. |
-| Configure → running system | Read configuration after the first successful volume open. Save input calibration to the original boot volume. Install the selected driver before normal pointer interrupts. The system must work after boot disk removal. |
+| `make stage-check` | Reference byte checks, simulated driver I/O, BAM allocation, startup, switching, DeskTop and Hannes logic |
+| `make stage-vice` | xplus4 3.10 with true drives, BASIC keys and resets, two 1551s, IEC boot on D, native file operations, swaps, cache, RAM disks and warm starts |
+| [Pi1551 backend tests](drivers.md#mixed-tcbm-pair) | Separate browser and emulated 1551 paths, including mixed ports and A → B → A reads |
+| [Input tests](input.md#plus4-calibration) and [DeskTop copy](desktop.md#why-an-empty-d81-was-full-on-the-second-batch) | Injected input and file operations on disposable images |
 
-## Completing the release
+Before publication, verify physical 1551, Pi1551 and Arduino firmware separately. Record the firmware, media, mounting method and drive configuration. Test drive-only resets, bus errors and interrupted swaps. Check SID input and Hannes bank aliases on real hardware. The current probe recognizes 256 KiB and 1 MiB layouts. No 128 or 512 KiB support is claimed.
 
-* **Disk drivers and media.** Exercise physical 1551 and Pi1551 emulation, TCBM2SD and IEC 1541/1571/1581. Include all TCBM pairings and IEC-only configurations. Restore drive code from ROM after a drive reset. Verify [D64/D71/D81 allocation](bam.md), directory updates, VLIR, writes and independent readback on disposable copies. Audit DeskTop format and copy paths for private 1551 calls before enabling them.
-* **DeskTop.** Test sparse slots, three icons and four devices, mixed swaps and failed moves. After a swap check which data an application actually reads. Test warm RESET and return with DESK TOP on each slot.
-* **Hannes.** Start the [bank and TED probe](hannes.md) alongside the first ROM bridge work. Establish a safe transfer of one page before building the RAM disk. Add shadow after physical I/O and media-change detection work. Verify changed media with identical names and IDs, failed writes and uncached verification. Record each expansion size separately. Require real 6502plus4 alias and TED results for 512 KiB. Repeat cold boot without expansion.
-* **Startup and input.** Test [keyboard-only selection](input.md), joystick recovery, 1351, KoalaPad and analog PC joystick on identified interfaces. Confirm calibration survives a cold boot. Exercise movement during disk transfers and bank switches.
-* **Distribution.** Record firmware, emulator, mounting procedure and hardware results separately. Check [redistribution rights](sources.md) for all components before publishing the pair. Keep private binaries in build/.
+Use disposable disks for testing. Avoid whole-disk copy, erase and format on native volumes. D80/D82 and 1571 single-sided media are outside the tested formats. Brief TED color flashes can still occur during ROM access despite [lower-border synchronization](hannes.md#lower-border-start-for-rom-access).
