@@ -24,7 +24,9 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 **Optional [Hannes RAM1541](docs/hannes.md#requesting-a-ram-disk).** To initialize a new empty RAM disk, enter `POKE 1536,82` in BASIC before pressing the GEOS function key. This replaces any previous RAM disk. Tested with VICE Hannes 256 KiB.
 
-**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. The 1541 turbo driver reads, writes and verifies sectors. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 7936 bytes for the pending 1571, 1581 and shadow ports, leaving 1714 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+**Experimental [1541 shadow](docs/hannes.md#experimental-1541-shadow).** Use `POKE 1536,72` before the function key in xplus4 with Hannes 256 KiB. Leave it disabled when media changes may be invisible to the write-protect sensor.
+
+**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. The 1541 turbo driver reads, writes and verifies sectors. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 7936 bytes for the pending 1571, 1581 and shadow ports, leaving 1510 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 
@@ -44,6 +46,7 @@ Use focused tests while editing. At a milestone, `make stage-check stage-vice` b
 | `make ramdisk-test` | Boot a 1541 with VICE Hannes 256 KiB, write and verify on B, switch to A and back, then reload DeskTop. |
 | `make file-test` | Create, reopen, read and delete a 509-byte GEOS file on RAM1541, IEC 1541 and 1551 in one session. |
 | `make phoenix-test` | Check the GEOS function key announcement after startup and both VICE resets in C0/C1/C2. |
+| `make shadow-test` | Check a cache hit, same-ID disk replacement and physical write/verify in VICE. |
 | `make swap-test` | Check three icons, keyboard and drop handlers, drive identities and 1541 addresses. |
 | `make slots-test` | Boot D with four true drives and check independent sector contents across both buses. |
 | `make boot-b-test` | Cold boot and reload with just TCBM B. Requires the Pi1551 browser build for U0. |

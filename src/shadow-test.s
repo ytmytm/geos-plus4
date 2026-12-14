@@ -1,0 +1,39 @@
+; Replace DeskTop after boot. All operations use T1 S0 on disposable images.
+.setcpu "6502"
+.include "geos.inc"
+.code
+.export first, second, done
+    sei
+    jsr readTwice
+first:
+    ; Let the emulated write-protect sensor settle after monitor attachment.
+    ldy #6
+:   ldx #0
+:   dex
+    bne :-
+    dec counter
+    bne :--
+    dey
+    bne :--
+    jsr readTwice
+second:
+    inc $5102
+    jsr WriteBlock
+    stx $5202
+    jsr VerWriteBlock
+    stx $5203
+    jsr readTwice
+done:
+    jmp done
+counter: .byte 0
+readTwice:
+    LoadW r1, $0001
+    LoadW r4, $5000
+    jsr ReadBlock
+    stx $5200
+    MoveB PAGE, $5204
+    LoadW r4, $5100
+    jsr ReadBlock
+    stx $5201
+    MoveB PAGE, $5205
+    rts

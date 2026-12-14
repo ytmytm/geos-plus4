@@ -8,7 +8,7 @@ GeoRAM exposes a small window. Hannes switches a region containing the driver it
 
 ### Startup probe
 
-[The ROM probe](../src/hannes-probe.s) runs below $1000 with IRQs masked before unpacking GEOS. It requires the reset value $FF at $FD16, saves all twelve sample bytes before changing any, writes two complementary sets of bank markers, then restores the bytes, bank, ROM and interrupt state. Selectors $7C–$7F must give independent storage at $1000, $4000 and $F3FF. A failed check disables allocation. Temporary drive code now starts at $5C06, leaving $0A00–$0FFF for startup.
+[The ROM probe](../src/hannes-probe.s) runs below $1000 with IRQs masked before unpacking GEOS. It requires the reset value $FF at $FD16, saves all sixteen sample bytes before changing any, writes two complementary sets of bank markers, then restores the bytes, bank, ROM and interrupt state. Selectors $7C–$7F must give independent storage at $1000, $4000, $F3FF and $FBFF. A failed check disables allocation. Temporary drive code now starts at $5C06, leaving $0A00–$0FFF for startup.
 
 `make hannes-test` checks aliases, a $4000-only window and byte restoration with py65. In xplus4 with a true 1541 on A and the paired D64, the count at $100D was zero with 64 KiB and three with both `-ramsize 256 -memoryexphack 2` and `-ramsize 1024 -memoryexphack 3`. All three reached $09A9. This measures a usable subset, not total installed capacity. Physical TED behavior and 512 KiB aliases remain unverified.
 
@@ -26,6 +26,16 @@ Assume total capacity includes the base 64 KiB and all extra pages through $FCFF
 * 256 KiB at $1000 fits D64 (683 pages) with 28 pages left. Storing two seven-page overlays and two pages of 1551 code would leave 12. A full D64 exceeds capacity at $4000.
 * 512 KiB at $1000 could fit D71 or two D64 images (1366 pages), leaving 293 if the banks check out. At $4000 the shortfall is 43 pages. D81 needs 3200 pages, so plan for partial caching.
 * Reserve code, buffers and indexes first, then the RAM disk and finally shadow space. Reject overcommit. Never shrink a live RAM disk on image change or evict its pages as cache entries. The MagicDesk RAM1581 dump has a different header and BAM from D81.
+
+## Experimental 1541 shadow
+
+Enter `POKE 1536,72` before the function key to enable a shared eight-sector cache on verified Hannes banks. The loader sets the staged 1541 flag at $5309 (drive $0303). This applies to every detected IEC 1541 for the session. With Space held, R can still request a RAM disk. The cache uses bank $7C pages $F4–$FB above the RAM1541 extent. Only one turbo server owns them at a time. M-E, initialization, writes and failed reads discard tags. The write command always reaches the medium. Command 4 verifies from disk.
+
+The drive indexes track and sector tags by sector modulo eight. On a miss it returns $74–$7B and the physical sector. On a hit it returns $F4–$FB alone. Both encode the Hannes page in the low seven bits. The host temporarily installs a transfer loop in the stack page and restores the home bank for every access to the caller's buffer. Drive-side tags fit inside the IEC1541 segment. Keep the separate ROM shadow reservation for other transports.
+
+The server samples the write-protect sensor in its idle loop and before lookup. A blocked sensor clears all tags and bypasses the cache. This is a conservative optimization for VICE 3.10 true-drive 1541 emulation. A device that swaps images without a detectable sensor transition can return stale data. Physical drives, other firmware and swaps during an active transfer are unverified. Leave this option off on those systems.
+
+`make shadow-test` uses C1 and Hannes 256 KiB. It attaches a second disposable D64 during turbo with identical directory, ID and name but a different T1 S0. Without OpenDisk the first read must return the new bytes. The first seek after insertion can report NO SYNC, so the server retries that read once. The test checks a hit, replacement, write-through, physical verify and refill. It also compares the entire second image after exit.
 
 ## Shadow for each physical drive
 

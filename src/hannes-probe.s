@@ -21,6 +21,8 @@ detectHannes:
     pha
     lda $f3ff
     pha
+    lda $fbff
+    pha
     dey
     bpl :-
     lda #3
@@ -31,6 +33,8 @@ detectHannes:
     jsr testBanks
     ldy #0
 :   jsr bank
+    pla
+    sta $fbff
     pla
     sta $f3ff
     pla
@@ -58,6 +62,7 @@ testBanks:
     sta $1000
     sta $4000
     sta $f3ff
+    sta $fbff
     iny
     cpy #4
     bne :-
@@ -68,6 +73,8 @@ testBanks:
     cmp $4000
     bne alias
     cmp $f3ff
+    bne alias
+    cmp $fbff
     bne alias
     dey
     bpl :-

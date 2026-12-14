@@ -2,7 +2,8 @@
 .setcpu "6502"
 .include "geos.inc"
 .include "iec1541.inc"
-; Only host-side operations. Verify uses TURBO_READ on the wire.
+.include "hannes.inc"
+; Verify bypasses the drive-side shadow tags.
 checkParams = $956c         ; shared D64 track check
 VERIFY_BLOCK = 4
 ENTER_ONLY = $ff
@@ -21,44 +22,73 @@ base:
     .word verify
     keep $9014, $904d
 
-; The Plus/4 318004-05 serial routines run only during M-E.
+; These two routines execute in common RAM at $0100 with IRQ masked.
+; The first uses the Plus/4 318004-05 serial routines for M-E.
 gateway:
+    sta $fdd0
     sta $ff3e
-    jsr $ffff
-    sei
-    sta $ff3f
-    rts
-gateSize = *-gateway
-savedGate: .res gateSize
-savedZp: .res $1b
-.macro serial target
-    ldx #<target
-    stx $0104
-    ldx #>target
-    stx $0105
-    jsr $0100
-.endmacro
-execute:
-    ; A parked drive still belongs to a valid GEOS slot.
-    ldy curDrive
-    lda _turboFlags,y
-    and #$10
-    bne :+
-    tya
-:
-    serial $e156
+    jsr $e156
     lda #$6f
-    serial $e1f7
+    jsr $e1f7
     ldy #0
-:   lda command,y
-    serial $e21d
+:   lda $0100+command-gateway,y
+    jsr $e21d
     iny
     cpy #5
     bne :-
-    serial $e23d
+    jsr $e23d
+    sei
+    sta $ff3f
     rts
 command: .byte "M-E"
     .word TURBO_ENTRY
+gateSize = *-gateway
+shadowGate:
+    ldy #0
+:   lda (r4),y
+    ldx #HANNES_FIRST
+    stx HANNES_REG
+shadowOp:
+    sta $f400,y
+    ldx #HANNES_HOME
+    stx HANNES_REG
+    sta (r4),y
+    iny
+    bne :-
+    rts
+    .assert *-shadowGate <= gateSize, error, "shadow bridge size"
+page: .byte 0
+; Save the original stack-page contents before either bridge is installed.
+runGate:
+    ldy #0
+:   lda $0100,y
+    pha
+    lda gateway,x
+    sta $0100,y
+    inx
+    iny
+    cpy #gateSize
+    bne :-
+    lda page
+    jsr $0100
+    ldx #gateSize-1
+:   pla
+    sta $0100,x
+    dex
+    bpl :-
+    rts
+copyShadow:
+    ora #$80
+    sta shadowOp+2
+    lda page
+    asl
+    lda #$99                ; STA abs,Y fills a missed page
+    bcc :+
+    lda #$b9                ; LDA abs,Y reads a hit
+:   sta shadowOp
+    ldx #shadowGate-gateway
+    jsr runGate
+    jmp success
     pad $90d2
     jmp newDisk
     keep $90d5, $923e
@@ -192,10 +222,17 @@ transaction:
     sei
     cld
     tsx
+    cpx #$80
+    bcs :+
+unavailable:
+    plp
+    jmp reject
+:
     stx savedSP
     lda #0
     sta ticks
     sta ticks+1
+    sta page
     ldy curDrive
     lda _turboFlags,y
     and #$40
@@ -204,8 +241,6 @@ transaction:
     beq success
     lda _turboFlags,y
     bpl unavailable
-    cpx #$30
-    bcc unavailable
     jsr start
     cmp #1
     beq :+
@@ -216,10 +251,7 @@ transaction:
 active:
     lda op
     bmi success
-    cmp #VERIFY_BLOCK
-    bne :+
-    lda #TURBO_READ
-:   jsr send
+    jsr send
     lda op
     beq stop
     cmp #TURBO_LISTEN
@@ -253,15 +285,12 @@ stop:
     ora #$10
 :   sta _turboFlags,y
     bne success
-unavailable:
-    lda #DEV_NOT_FOUND
-    bne finish
 result:
     cmp #1
     beq success
     clc
     adc #$1e
-    jmp finish
+    bne finish
 success:
     lda #0
 finish:
@@ -274,8 +303,19 @@ failed:
     bne finish
 read:
     jsr receive
+    and #$7f
+    cmp #$74
+    bcc normal
+    cmp #$7c
+    bcs failed
+    lda bits
+    sta page
+    bmi shadow
+    bpl fill
+normal:
     cmp #1
     bne result
+fill:
     ldy #0
     lda op
     cmp #VERIFY_BLOCK
@@ -284,7 +324,10 @@ read:
     sta (r4),y
     iny
     bne :-
+    lda page
     beq success
+shadow:
+    jmp copyShadow
 compare:
     lda #0
     sta mismatch
@@ -305,33 +348,30 @@ start:
     pha
     and #1
     sta $ff0a
-    ldx #gateSize-1
-:   lda $0100,x
-    sta savedGate,x
-    lda gateway,x
-    sta $0100,x
-    dex
-    bpl :-
     ldx #$1a
 :   lda STATUS,x
-    sta savedZp,x
+    pha
     dex
     bpl :-
     lda #0
     sta STATUS
     sta $94
     sta $a6
-    jsr execute
-    ldx #$1a
-:   lda savedZp,x
+    ldy curDrive
+    lda _turboFlags,y
+    and #$10
+    bne :+
+    tya
+:   sta page
+    ldx #0
+    jsr runGate
+    ldx #0
+    stx page
+:   pla
     sta STATUS,x
-    dex
-    bpl :-
-    ldx #gateSize-1
-:   lda savedGate,x
-    sta $0100,x
-    dex
-    bpl :-
+    inx
+    cpx #$1b
+    bne :-
     pla
     sta $ff0a
     lda #8

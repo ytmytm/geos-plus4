@@ -343,7 +343,13 @@ mount:
     sec
     sbc #1
     bne :-
-    LoadB uploadPage+1, $53
+    jsr detectHannes
+    lda RAM_REQUEST
+    cmp #'H'
+    bne :+
+    lda hannesBanks
+    sta $5306+3              ; 1541 server flag, zero on a stock machine
+:   LoadB uploadPage+1, $53
     LoadB uploadEnd+1, <(driveEnd-drive1541)
     ldy #8
 scanIEC:
@@ -382,7 +388,6 @@ first:
     jmp $fff6
 select:
     sty bootUnit+1
-    jsr detectHannes
     jsr setup
     ldy bootUnit+1
     lda profiles-8,y

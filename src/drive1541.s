@@ -10,8 +10,12 @@ buffer = $0700
 .code
 DriveStart:
     .assert * = TURBO_ENTRY, lderror, "M-E target"
+    jmp start
+enableShadow: .byte 0       ; set by the loader after the Hannes probe
+start:
     php
     sei
+    jsr invalidate
     PushB $49
     lda $180f
     and #$df
@@ -28,6 +32,7 @@ DriveLoop:
     ; Let the motor coast down on a long idle, as in GEOS 64.
     LoadB $1805, $c0
 idle:
+    jsr sense
     lda via
     and #5
     bne command
@@ -51,6 +56,7 @@ command:
     jmp exitTurbo
 :   cmp #TURBO_INIT
     bne block
+    jsr invalidate
     jsr Drv_NewDisk
     jmp status
 block:
@@ -62,8 +68,8 @@ block:
     pla
     cmp #TURBO_WRITE
     beq write
-    jsr Drv_ReadSec
-    jsr report
+    jsr cachedRead
+    bcs DriveLoop
     lda $00
     cmp #1
     bne DriveLoop
@@ -74,6 +80,7 @@ block:
     bne :-
     jmp DriveLoop
 write:
+    jsr invalidate
     jsr Drv_WriteSec
 status:
     jsr report
@@ -461,6 +468,90 @@ D_DUNK12_3:
 	LoadB $48, $ff
 	rts
 
+; Only the currently running server owns the eight Hannes pages.
+; A blocked write-protect sensor during removal cancels all tags.
+sense:
+    lda $1c00
+    and #$10
+    bne sensed
+invalidate:
+    ldx #7
+    lda #0
+:   sta tracks,x
+    dex
+    bpl :-
+    lda #0
+sensed:
+    rts
+cachedRead:
+    cmp #TURBO_READ          ; verify always reaches the medium
+    bne uncached
+    lda enableShadow
+    beq uncached
+    jsr sense
+    beq uncached
+    lda DDatas+1
+    and #7
+    tax
+    lda DDatas
+    cmp tracks,x
+    bne miss
+    lda DDatas+1
+    cmp sectors,x
+    bne miss
+    clc
+    txa
+    adc #$f4
+    pha
+    jsr turnaround
+    pla
+    jsr sendByte
+    sec
+    rts
+miss:
+    txa
+    pha
+    jsr readRetry
+    pla
+    tax
+    lda $00
+    cmp #1
+    bne error
+    lda DDatas
+    sta tracks,x
+    lda DDatas+1
+    sta sectors,x
+    txa
+    clc
+    adc #$74
+    pha
+    jsr turnaround
+    pla
+    jsr sendByte
+    clc
+    rts
+uncached:
+    jsr readRetry
+    lda $00
+    cmp #1
+    beq sendResult
+error:
+    jsr invalidate
+sendResult:
+    jsr report
+    clc
+    rts
+; After insertion the first seek can report NO SYNC. Retry once with
+; the same ID check as the normal recovery path. Never retry a write.
+readRetry:
+    jsr Drv_ReadSec
+    lda $00
+    cmp #3
+    bne :+
+    jmp Drv_ReadSec
+:   rts
+tracks: .res 8,0
+sectors: .res 8,0
 DDatas: .word 0
     ; Round up to a whole number of the loader's M-W packets.
     .res (25-((*-DriveStart) .mod 25)) .mod 25, 0
