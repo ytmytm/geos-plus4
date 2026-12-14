@@ -3,12 +3,8 @@
 RAM_REQUEST = $0600
 RAM_BAM = $1000 + (17*21-PAGES_PER_BANK)*256
 .export initRAM
-initRAM:
-    lda RAM_REQUEST
-    cmp #'R'
-    bne noRAM
-    lda #0
-    sta RAM_REQUEST
+; Return a GEOS unit number in X or zero when no RAM disk fits.
+ramSlot:
     lda hannesBanks
     cmp #3
     bne noRAM
@@ -18,16 +14,27 @@ initRAM:
     cpx #8
     beq scanRAM
     lda profiles-8,x
-    beq allocate
+    beq foundSlot
 scanRAM:
     ldx #9
 :   lda profiles-8,x
-    beq allocate
+    beq foundSlot
     inx
     cpx #12
     bne :-
 noRAM:
+    ldx #0
+foundSlot:
     rts
+initRAM:
+    lda RAM_REQUEST
+    cmp #'R'
+    bne noRAM
+    lda #0
+    sta RAM_REQUEST
+    jsr ramSlot
+    cpx #0
+    beq noRAM
 allocate:
     lda #PROFILE_RAM
     sta profiles-8,x

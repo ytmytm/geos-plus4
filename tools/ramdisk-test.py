@@ -17,11 +17,28 @@ done = (work/"transfer.lbl").read_text().split()[1]
 monitor = work/"boot.mon"
 for name in ("boot", "result", "loop", "reload", "return"):
     (work/f"{name}.bin").unlink(missing_ok=True)
+labels = {name.lstrip("."): int(value, 16) for _, value, name in
+          (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
+# Wait for TED to display setup. Inject R and RETURN at the keyboard sample.
 monitor.write_text(f"""break $d90a
 g
 delete
-> $0600 $52
+> $0600 $53
 > $055d $08 $12
+break ${labels["setupWait"]:04x}
+ignore 1 500
+g
+delete
+screenshot "{work}/setup.png" 2
+break ${labels["setupKey"]:04x}
+ignore 1 1
+g
+delete
+r a=$fd
+break ${labels["setupKey"]:04x}
+g
+delete
+r a=$fd
 break $09a9
 g
 delete

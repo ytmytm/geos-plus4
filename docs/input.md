@@ -79,7 +79,7 @@ All three need a verified card mapping for the axes and buttons. Shared register
 
 ## Proposed keyboard-only startup
 
-Keep the built-in port 2 joystick as recovery. Ship the other Plus/4 drivers and the calibrator on the boot disk. The three C64 payloads alone total 1043 bytes, exceeding the current [ROM margin](rom.md) by 246 bytes. Only one selected driver and its active parameters need to survive startup.
+Keep the built-in port 2 joystick as recovery. Ship the other Plus/4 drivers and the calibrator on the boot disk. The three C64 payloads alone total 1043 bytes. Loading them from disk leaves [ROM space](rom.md) for disk protocols and startup. Only one selected driver and its active parameters need to survive startup.
 
 1. After disk initialization, offer **I** for input setup before activating the saved driver. Read the keyboard directly through the startup keyboard routine, independently of pointer events. Enter setup automatically if the saved selection cannot load. A missing settings file defaults to the built-in joystick.
 2. Use **Up/Down** to select a device, **C** to calibrate the PC stick, **Return** to accept and **Run/Stop** to return to the joystick. Keep these keys available through errors and calibration. The pointer may supplement the keyboard.

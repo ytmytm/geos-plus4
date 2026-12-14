@@ -179,6 +179,7 @@ selectBank:
     sta BANK_SAVE+1,x
     dex
     bpl :-
+.export bootUnit
 bootUnit:
     ldy #8
     lda profiles-8,y
@@ -286,6 +287,10 @@ first:
     jmp $fff6
 select:
     sty bootUnit+1
+    jsr detectHannes
+    jsr setup
+    ldy bootUnit+1
+    lda profiles-8,y
     cmp #PROFILE_SD
     bne launch
     lda #endName-name
@@ -300,7 +305,6 @@ select:
     lda #15
     jsr $ffc3
 launch:
-    jsr detectHannes
     jsr initRAM
     jmp $100d               ; SYS4109 from the SFX header
 name: .byte "CD:GEOS.D64"
@@ -344,6 +348,7 @@ banner: .byte "73,CBM DOS V2.6 1541,00,00",0
 bannerEnd:
     .include "hannes-probe.s"
     .include "ram-init.s"
+    .include "setup.s"
 .assert __PROBE_SIZE__ >= 256, lderror, "probe size"
 .assert __BRIDGE_SIZE__ < 256, lderror, "bridge size"
 

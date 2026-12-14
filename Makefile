@@ -170,3 +170,7 @@ ram-driver: check
 .PHONY: ramdisk-test
 ramdisk-test: pair
 	python3 tools/ramdisk-test.py "$(VICE_BUILD)/src/xplus4"
+
+.PHONY: setup-test
+setup-test: cart
+	python3 tools/setup-test.py
