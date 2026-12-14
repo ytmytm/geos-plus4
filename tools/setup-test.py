@@ -18,7 +18,7 @@ class Matrix(list):
                 return 253 if self.bounce in (600, 500, 300) else 255
             if self.key and self[0xfd30] in (0, self.key[0]):
                 mask = self.key[1]
-                if self[0xfd30] == 239 or self[0xfd30] == 253 and mask == 32:
+                if self[0xfd30] in (127, 239) or self[0xfd30] == 253 and mask == 32:
                     self.key = None
                     self.bounce = 601
                 return 255 ^ mask
@@ -26,11 +26,16 @@ class Matrix(list):
         return super().__getitem__(addr)
 
 
-def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="OFF", fps=50):
+def menu_memory():
     m = Matrix([0]*65536)
     for part in ("BRIDGE", "PROBE", "MENU"):
         src, dest, length = (labels[f"__{part}_{k}__"] for k in ("LOAD", "RUN", "SIZE"))
         m[dest:dest+length] = rom[src-0x8000:src-0x8000+length]
+    return m
+
+
+def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="OFF", fps=50):
+    m = menu_memory()
     base = labels["profiles"]
     unit = labels["bootUnit"]+1
     m[base:base+4] = profiles
@@ -146,11 +151,8 @@ print("Setup PAL/NTSC countdown, key release, direct boot, input, automatic RAM 
 
 
 def restored(prefs, profiles, banks):
-    cpu = MPU()
-    m = cpu.memory
-    for part in ("BRIDGE", "PROBE", "MENU"):
-        src, dest, length = (labels[f"__{part}_{k}__"] for k in ("LOAD", "RUN", "SIZE"))
-        m[dest:dest+length] = rom[src-0x8000:src-0x8000+length]
+    m = menu_memory()
+    cpu = MPU(memory=m)
     base = labels["profiles"]
     m[base:base+4] = profiles
     m[labels["hannesBanks"]] = banks
@@ -200,3 +202,40 @@ resume([0xc3cf, 0xcedb, 0xd617, 0xfb80, 0xfcff], "reuseKernel")
 for address in (0xbf40, 0xc241, 0xfb3f):
     resume([address], "unpackKernel")
 print("Repaired kernel, input tail and fallback on unexpected RAM changes OK")
+
+
+# Cancel a second calibration after resampling center. Return must be
+# ignored during sampling, and a held FIRE must not advance twice.
+def retry_calibration():
+    m = menu_memory()
+    cpu = MPU(memory=m, pc=labels["calibrateKey"])
+    cpu.a = 0xdf
+    m[labels["inputChoice"]] = 3
+    base = labels["calibration"]
+    m[base:base+8] = previous = list(range(90, 98))
+    m[0xfd59:0xfd5b] = [125, 135]
+    m[0xfd80] = 255
+    polls = accepted = 0
+    for _ in range(400000):
+        if cpu.pc == labels["calPrompt"]:
+            polls += 1
+            if polls == 1:
+                m.key = (254, 2)  # Return
+            if polls == 20:
+                assert not accepted
+                m.key = None
+                m[0xfd80] = 247  # FIRE 2
+            if polls == 50:
+                assert accepted == 1
+                m.key = (127, 16)  # Space with FIRE still down
+        if cpu.pc == labels["calAccepted"]:
+            accepted += 1
+        if cpu.pc == labels["setupWait"]:
+            break
+        cpu.step()
+    assert cpu.pc == labels["setupWait"] and polls == 50 and cpu.sp == 255
+    assert m[base:base+8] == previous
+
+
+retry_calibration()
+print("Calibration ignores Return, waits for FIRE release and preserves values on Space OK")

@@ -39,7 +39,7 @@ uint8_t __wrap_read_joyport_potx(void)
             joy_set_axis_value(&stick, &axis, input[1]);
             axis.mapping.pot = 2;
             joy_set_axis_value(&stick, &axis, input[2]);
-            joystick_set_value_absolute(stick.joyport, input[3] ? 16 : 0);
+            joystick_set_value_absolute(stick.joyport, (input[3] & 3) << 4);
             break;
         case 4:
             lightpen_update(0, input[1], input[2], input[3]);

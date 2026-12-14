@@ -1,47 +1,59 @@
-; Run from the temporary keyboard menu. Keep the eight measured bytes
-; below the SFX workspace until the GEOS boot volume is open.
-.export calKey, calPrompt, calSample, calConfirm, calibration
+; Run from the temporary menu. Commit only a complete calibration to
+; the bridge so cancelling another attempt preserves the pending values.
+.export calPrompt, calSample, calAccepted, calibration
+calLine = screen+40*19
+calHelp = screen+40*21
 calibrate:
+    ldx #39
+:   lda sampleLine,x
+    sta calLine,x
+    lda instructions,x
+    sta calHelp,x
+    dex
+    bpl :-
     ldx #0
     jsr askSample
     bcc :+
-    jmp cancel
+    jmp finishCalibration
 :
     ldx #1
 :   lda #255
-    sta calibration,x
+    sta measured,x
     lda #0
-    sta calibration+2,x
+    sta measured+2,x
     dex
     bpl :-
+    ; Include the displayed center pair and 255 more SID conversions.
     ldy #0
 sampleIdle:
     ldx #1
-:   lda Pointer::potX,x
-    cmp calibration,x
+:   lda readings,x
+    cmp measured,x
     bcs :+
-    sta calibration,x
-:   cmp calibration+2,x
+    sta measured,x
+:   cmp measured+2,x
     bcc :+
-    sta calibration+2,x
+    sta measured+2,x
 :   dex
     bpl :---
-    ; Wait longer than one SID conversion.
+    dey
+    beq idleDone
     ldx #0
 :   dex
     bne :-
-    dey
-    bne sampleIdle
+    jsr readPots
+    jmp sampleIdle
+idleDone:
     ldx #1
-:   lda calibration,x
+:   lda measured,x
     sec
     sbc #2
     bcc invalidStick
-    sta calibration,x
-    lda calibration+2,x
+    sta measured,x
+    lda measured+2,x
     adc #1                  ; carry set, two counts of margin
     bcs invalidStick
-    sta calibration+2,x
+    sta measured+2,x
     dex
     bpl :-
     ldx #0
@@ -49,98 +61,139 @@ direction:
     stx directionIndex
     inx
     jsr askSample
-    bcs cancel
-    ldx directionIndex
+    bcs finishCalibration
+    ldy directionIndex
+    ldx axisOrder,y
     txa
     and #1
     tay
-calSample:
-    lda Pointer::potX,y
+    lda readings,y
     cpx #2
     bcs higher
     eor #$ff
     sec
-    adc calibration,x
+    adc measured,x
     bcc invalidStick
     bcs span
 higher:
-    sbc calibration,x
+    sbc measured,x
     bcc invalidStick
 span:
     cmp #8
     bcc invalidStick
-    ; One speed step per eighth of this direction's measured travel.
     lsr
     lsr
     lsr
-    sta calibration+4,x
+    sta measured+4,x
+    ldx directionIndex
     inx
     cpx #4
     bne direction
-    ldx #5
-calConfirm:
-    jsr askSample
-    bcs cancel
-    LoadB saveCalibration, 1
-    rts
-invalidStick:
-    ldx #6
-    jsr askSample
-cancel:
-    ldx #31
-    lda #$20
-:   sta screen+40*20,x
+    ldx #7
+:   lda measured,x
+    sta calibration,x
     dex
     bpl :-
-    LoadB inputChoice, 3
-    jmp show
+    LoadB saveCalibration, 1
+    bne finishCalibration
+invalidStick:
+    ldx #5
+    jsr askSample
+finishCalibration:
+    jsr waitRelease
+    ldx #39
+    lda #$20
+:   sta calHelp,x
+    dex
+    bpl :-
+    jmp show                 ; only Return in setup starts GEOS
+
 directionIndex: .byte 0
+axisOrder: .byte 0,2,1,3    ; file order is left, up, right, down
+readings: .res 2
+measured: .res 8
 
 askSample:
-    lda #$fe
-    jsr contacts
-    and #2
-    beq askSample
     lda offsets,x
     tax
     ldy #0
 :   lda messages,x
-    sta screen+40*20,y
+    sta calLine+2,y
     inx
     iny
-    cpy #32
+    cpy #10
     bne :-
+    ; Require both buttons released before arming each new prompt.
+    ldy #8
 calPrompt:
+    jsr readPots
     lda #$7f
     jsr contacts
     and #$10
     beq escape
-    lda #$fe
-    jsr contacts
-    and #2
-calKey:
+calSample:
+    lda Pointer::buttons
+    and #$0c                ; PC adapter FIRE 1/2 on LEFT/RIGHT, active low
+    cmp #$0c
+    beq releasedFire
+    cpy #0
+    beq calAccepted
+    ldy #8
     bne calPrompt
+releasedFire:
+    cpy #0
+    beq calPrompt
+    dey
+    jmp calPrompt
+calAccepted:
     clc
     rts
 escape:
     sec
     rts
-offsets:
-    .repeat 7,i
-        .byte i*32
-    .endrepeat
+
+; Use the same pair for the decimal display and the accepted sample.
+readPots:
+    MoveB Pointer::potX, readings
+    MoveB Pointer::potY, readings+1
+    ldx #0
+    lda readings
+    jsr decimalPot
+    ldx #11
+    lda readings+1
+decimalPot:
+    ; Keep intermediate digits off the live TED screen. Preserve Y
+    ; (release debounce or idle sample counter) across both divisions.
+    sty $06
+    .macro digit divisor, column
+        ldy #'0'
+:       cmp #divisor
+        bcc :+
+        sbc #divisor
+        iny
+        bne :-
+:       pha
+        tya
+        sta calLine+column,x
+        pla
+    .endmacro
+    digit 100, 18
+    digit 10, 19
+    ora #'0'
+    sta calLine+20,x
+    ldy $06
+    rts
 .repeat 26,i
     .charmap $41+i,1+i
 .endrepeat
+offsets: .byte 0,10,20,30,40,50
 messages:
-    .byte " CENTER STICK   RETURN TO SAMPLE"
-    .byte " HOLD LEFT      RETURN OR SPACE "
-    .byte " HOLD UP        RETURN OR SPACE "
-    .byte " HOLD RIGHT     RETURN OR SPACE "
-    .byte " HOLD DOWN      RETURN OR SPACE "
-    .byte " RETURN TO SAVE ON BOOT DISK    "
-    .byte " INVALID RANGE  RETURN TO MENU  "
-.assert *-messages = 7*32, error, "calibration rows"
+    .byte "CENTER    ","MAX LEFT  ","MAX RIGHT ","MAX UP    ","MAX DOWN  ","BAD RANGE "
+sampleLine:
+    .byte "             POTX 000   POTY 000        "
+instructions:
+    .byte "   FIRE  CONFIRM       SPACE  CANCEL    "
+.assert *-messages = 6*10+80, error, "calibration rows"
 .repeat 26,i
     .charmap $41+i,$41+i
 .endrepeat
