@@ -52,6 +52,7 @@ driveName: .res 8,0
     bpl drive
     lda inputChoice
     asl
+    adc inputChoice         ; 12 bytes per name, carry clear after ASL
     asl
     asl
     tax
@@ -60,7 +61,7 @@ driveName: .res 8,0
     sta inputName,y
     inx
     iny
-    cpy #8
+    cpy #12
     bne :-
     ldx summaryMemory
     ldy #0
@@ -93,7 +94,7 @@ cache: .byte "OFF ",0
     jsr i_PutString
     .word 40
     .byte 116,"Input   "
-inputName: .res 8,0
+inputName: .res 12,0
     .byte 0
     jsr i_PutString
     .word 40
@@ -109,6 +110,7 @@ driveY: .byte 58,58,76,76
 models: .byte "-       ","1541    ","1551    ","TCBM2SD ","RAM1541 "
     .res 4*8,' '           ; pinned TCBM profiles only exist after swaps
     .byte "1571    ","1581    ","RAM1571 ","RAM1581 ","SD2/D64 ","SD2/D71 ","SD2/D81 "
-inputs: .byte "Joystick","1351    ","KoalaPad","PC Joy  ","Amiga   ","Serial  "
+inputs: .byte "Joystick    ","1351 Mouse  ","KoalaPad    "
+        .byte "PC Joy      ","Amiga Mouse ","Serial Mouse"
 sizes: .byte "None    ","256 KB  ","1024 KB "
 .endscope

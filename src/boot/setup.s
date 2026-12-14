@@ -27,7 +27,8 @@ calLabel:     .byte "K    CALIBRATE"
 ramNames: .byte "OFF       ","RAM1541 ","RAM1571 ","RAM1581 "
 memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
 capacities: .byte "3420","2737","2054","220 ","684 ","OFF ","N/A "
-inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","AMIGA   ","SERIAL  "
+inputNames:  .byte "JOYSTICK    ","1351 MOUSE  ","KOALAPAD    "
+             .byte "PC JOY      ","AMIGA MOUSE ","SERIAL MOUSE"
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
     .byte " RAM1541"," RAM1571"," RAM1581"," SD2/D64"," SD2/D71"," SD2/D81"
 .repeat 26,i
@@ -86,7 +87,6 @@ noMemoryOptions:
     ldx #9
 :   sta colors+40*3+21,x
     sta colors+40*13+20,x
-    sta colors+40*15+20,x
     dex
     bpl :-
     ldx #3
@@ -223,6 +223,7 @@ commonOptions:
     bpl :--
     lda inputChoice
     asl
+    adc inputChoice         ; carry clear for choices 0–5
     asl
     asl
     tax
@@ -231,7 +232,14 @@ commonOptions:
     sta screen+40*15+20,y
     inx
     iny
-    cpy #8
+    cpy #12
+    bne :-
+    lda #titleColor         ; built-in joystick
+    ldx inputChoice
+    beq :+
+    lda #valueColor         ; disk drivers
+:   dey
+    sta colors+40*15+20,y
     bne :-
     lda $ff06
     ora #$10

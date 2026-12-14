@@ -81,8 +81,13 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
                                     (17, 3, 1), (19, 13, 6)):
                 offset = 0x6000+40*row+col
                 assert m[offset:offset+width] == [0x77]*width
-            for row, col in ((3, 21), (11, 20), (13, 22), (15, 20)):
+            for row, col in ((3, 21), (11, 20), (13, 22)):
                 assert m[0x6000+40*row+col] == 0x75
+            choice = m[labels["inputChoice"]]
+            names = ("JOYSTICK", "1351 MOUSE", "KOALAPAD", "PC JOY", "AMIGA MOUSE", "SERIAL MOUSE")
+            offset = 40*15+20
+            assert m[0x6400+offset:0x6400+offset+12] == [ord(c) & 63 for c in names[choice].ljust(12)]
+            assert m[0x6000+offset:0x6000+offset+12] == [0x75 if choice else 0x63]*12
             for row in (16, 18):
                 assert m[0x6400+40*row:0x6400+40*(row+1)] == [32]*40
             label = "K    CALIBRATE" if m[labels["inputChoice"]] == 3 else ""
@@ -185,7 +190,7 @@ exercise([3, 2, 1, 1], 3, 11, "IIBARS", 8, cache=684)
 exercise([3, 0, 0, 0], 3, 8, "S", 8, cache="N/A")
 exercise([0, 0, 1, 0], 0, 10, "IIIABDR", 10, cache="N/A")
 exercise([0, 2, 1, 0], 3, 9, "SRRB", 9, cache=684)
-exercise([1, 0, 0, 1], 0, 8, "IIII", 8, cache="N/A")
+exercise([1, 0, 0, 1], 0, 8, "IIIIII", 8, cache="N/A")
 exercise([1, 0, 0, 1], 0, 8, " D", 11, cache="N/A")
 exercise([1, 0, 0, 1], 0, 8, "", 8, cache="N/A")
 for fps in (50, 60):
