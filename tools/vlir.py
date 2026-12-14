@@ -87,7 +87,7 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
 payload = Path("build/geos.bin.boot.prg").read_bytes()
 assert payload[:2] == b"\0\x0b"
 payload = payload[2:]
-for name in ("CACHECODE", "INPUT", "CONFIG", "RESUME"):
+for name in ("CACHECODE", "INPUTLOAD", "CONFIG", "RESUME"):
     # The segment list reports run addresses for relocated code.
     offset = labels[f"__{name}_LOAD__"] - 0xb00
     size = segment(name)[1]

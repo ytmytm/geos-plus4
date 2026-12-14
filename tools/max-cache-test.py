@@ -58,7 +58,7 @@ click(50, 98)   # pick up
 click(291, 70)  # drop onto B
 for _ in range(3):
     click(291, 70)
-    launch(108, 58, 0x2b31)  # GeoWrite
+    launch(220, 98, 0x2b31)  # GeoWrite after DeskTop and six input files
     launch(170, 111, 0x51a8)  # Nach Desktop
 
 monitor = work/"reload.mon"

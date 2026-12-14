@@ -109,6 +109,6 @@ driveY: .byte 58,58,76,76
 models: .byte "-       ","1541    ","1551    ","TCBM2SD ","RAM1541 "
     .res 4*8,' '           ; pinned TCBM profiles only exist after swaps
     .byte "1571    ","1581    ","RAM1571 ","RAM1581 ","SD2/D64 ","SD2/D71 ","SD2/D81 "
-inputs: .byte "Joystick","1351    ","KoalaPad","PC Joy  "
+inputs: .byte "Joystick","1351    ","KoalaPad","PC Joy  ","Amiga   ","Serial  "
 sizes: .byte "None    ","256 KB  ","1024 KB "
 .endscope

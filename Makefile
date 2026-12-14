@@ -29,6 +29,8 @@ vice: check
 	python3 -B tools/vice.py build/pi/build/vice-browser/xplus4
 
 .PHONY: cart
+PCJOY_ARCHIVE ?= $(HOME)/Maciejdev/beamracer-geos/pcjoystick/PCjoy.d64
+INPUT_ARCHIVE ?= $(HOME)/Maciejdev/git-repo/c64/c64-GEOS128/docs/GEOS128Boot-Am.d64
 GEOS_BIN = ../kicad-tcbm2sd/Nowy folder/geos/bin
 cart: iec-driver native-drivers ram-driver tdisk
 	printf "%s  %s\n" bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195 "$(GEOS_BIN)/geoskernal.bf40-fcff.prg" | sha256sum -c -
@@ -38,7 +40,8 @@ cart: iec-driver native-drivers ram-driver tdisk
 	ld65 -C reference/geos/geosboot.cfg build/cart-boot.o -o build/cart-boot.bin -m build/cart-boot.map
 	python3 tools/kernel-image.py
 	exomizer sfx 0x0700 -t4 -Di_load_addr=8193 -n -q -o build/resident-sfx.prg build/resident.prg
-	# Resolve CACHECODE, INPUT and CONFIG at their RAM addresses before packing the SFX.
+	python3 tools/input-files.py compile
+	# Resolve CACHECODE, INPUTLOAD and CONFIG at their RAM addresses before packing the SFX.
 	ca65 --bin-include-dir "$(GEOS_BIN)" -D PRELINK src/boot/cart.s -o build/prelink.o
 	ld65 -C src/boot/cart.cfg build/prelink.o -o build/prelink.bin
 	exomizer sfx 0x1360 -t4 -n -q -s "lda #0 sta 65286" -o build/system.prg \
@@ -66,6 +69,7 @@ pair: cart desktop-rebuild
 	ld65 -C src/desktop/desktop-record0.cfg build/desktop-sparse.o -o build/desktop-sparse.cvt -m build/desktop-sparse.map
 	python3 tools/bootdisk.py "$(GEOS_BIN)/geos_3_53-clean.d64"
 	python3 tools/native-disks.py
+	python3 tools/input-files.py "$(INPUT_ARCHIVE)" "$(PCJOY_ARCHIVE)" build/GEOS.D64 build/GEOS.D71 build/GEOS.D81
 	sha256sum build/geos.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
 
 cart-test: pair
@@ -221,6 +225,10 @@ ram-driver: check
 	ca65 -g src/hannes/ramdisk.s -o build/ramdisk.o
 	ld65 -C src/drivers/iec1541.cfg build/ramdisk.o -o build/ramdisk.overlay -m build/ramdisk.map -Ln build/ramdisk.lbl
 
+.PHONY: input-disk-test
+input-disk-test: pair
+	python3 tools/input-disk-test.py "$(VICE_BUILD)/src/xplus4"
+
 .PHONY: warm-test
 warm-test: pair
 	python3 tools/warm-test.py "$(VICE_BUILD)/src/xplus4"
@@ -251,7 +259,7 @@ boot-b-test: pair
 # One build of the shared prerequisites per invocation.
 .PHONY: stage-check stage-vice
 stage-check: bam-test smoke desktop-test probe-test setup-test device-test hannes-test
-stage-vice: native-sector-test native-file-test phoenix-test both-test iec-test slots-test swap-test shadow-test ramdisk-test file-test warm-test
+stage-vice: native-sector-test native-file-test phoenix-test both-test iec-test slots-test swap-test shadow-test ramdisk-test file-test warm-test input-disk-test
 
 .PHONY: phoenix-test
 phoenix-test: cart
@@ -326,6 +334,7 @@ help:
 		'  stage-vice    Run the VICE integration suite' \
 		'  sd2iec-test   Run GEOS against SD2IEC firmware in simavr and xplus4' \
 		'  max-cache-test Trace GeoWrite and DeskTop after two B/C swaps' \
+		'  input-disk-test  Boot D71/D81 and switch input files in DeskTop' \
 		'  pc-input-test Test SID input and PC JOY calibration on disk' \
 		'' \
 		'Launch xplus4 with C1. The default drive is a 1541 in A.' \

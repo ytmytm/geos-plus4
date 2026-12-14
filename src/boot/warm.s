@@ -1,12 +1,20 @@
-; Run from the first SFX with the system ROM selected. The input driver,
-; volatile state and the end of page $FC always need a fresh copy.
+; Save the possible resident driver before restoring the joystick and tail.
+; The loader validates it after OpenDisk with system ROM hidden.
 .segment "RESUME"
 .export resume, unpackKernel, reuseKernel
 resume:
     sei
     cld
     sta $ff3f
+    ; Save a candidate before restoring the built-in joystick. Only a
+    ; matching preference and driver fingerprint may reuse these bytes.
     ldx #0
+:   lda inputBase,x
+    sta $1800,x
+    lda inputBase+inputLength-256,x
+    sta $1800+inputLength-256,x
+    inx
+    bne :-
 :   lda pointerImage,x
     sta $fb40,x
     lda pointerImage+$c0,x

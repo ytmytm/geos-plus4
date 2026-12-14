@@ -71,7 +71,7 @@ for name, flags in zip(("select", "drag", "drop"), (0x80, 0xc0, 0)):
     assert state[1] == flags, (name, state)
 assert state[0] == (8 if reverse else 9)
 prefs = (work/"prefs.bin").read_bytes()
-assert prefs[:8] == b"P4\x01\x08"+bytes([2 if reverse else 0, 1, 3, 0]), prefs
+assert prefs[:8] == b"P4\x02\x08"+bytes([2 if reverse else 0, 1, 3, 0]), prefs
 filename = "GeoWrite" if reverse else "DESK TOP"
 
 

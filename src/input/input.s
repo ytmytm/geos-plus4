@@ -1,43 +1,58 @@
 ; GEOS Plus/4 input ABI. SID cartridge at $FD40 with joystick at $FD80.
 ; Relative and absolute axes follow the GEOS 1351 and KoalaPad drivers
 ; disassembled by Maciej Witkowiak and Michael Steil.
+.include "../include/geos.inc"
+.include "layout.inc"
 .segment "INPUT"
-.scope Pointer
-potX = $fd59
-potY = $fd5a
-buttons = $fd80
     jmp init
     jmp slow
     jmp sample
-mode: .byte 0
+mode: .byte DEVICE
 lastX: .byte 0
 lastY: .byte 0
 dx: .byte 0
 dy: .byte 0
+    .assert * = limits, lderror, "PC calibration address"
+    .byte 122,122,134,134
+divisors: .byte 16,16,16,16
+    .res 2,0
+    .assert * = inputCode, lderror, "input checksum range"
 init:
     LoadW mouseXPos, 8
     LoadB mouseYPos, 8
     LoadB mouseData, $80
     LoadB inputData, $ff
-    MoveB potX, lastX
-    MoveB potY, lastY
+.if DEVICE = serialMode
+    jmp serialInit
+.elseif DEVICE = 4
+    ; Native NST counters work in the default analog Amiga mode.
+    MoveB $fd82, lastX
+    MoveB $fd83, lastY
+.else
+    MoveB Pointer::potX, lastX
+    MoveB Pointer::potY, lastY
+.endif
 slow:
     rts
 sample:
-    lda buttons
-    ldx mode
-    cpx #2
-    bcs padButton
-    and #$10
-    asl
-    asl
-    bpl button
-padButton:
+.if DEVICE = serialMode
+    jmp serialSample
+.else
+.if DEVICE = 4
+    lda $fd81
+.else
+    lda Pointer::buttons
+.endif
+.if DEVICE = 2 .or DEVICE = 3
     and #4
     asl
     asl
+.else
+    and #$10
+.endif
     asl
     asl
+.endif
 button:
     asl
     cmp mouseData
@@ -45,14 +60,26 @@ button:
     sta mouseData
     smbf MOUSE_BIT, pressFlag
 axes:
-    lda mode
-    cmp #2
-    beq tablet
-    bcc relative
-    jmp analog
+.if DEVICE = 4
+    lda $fd82
+    tax
+    sec
+    sbc lastX
+    stx lastX
+    sta dx
+    lda $fd83
+    tax
+    sec
+    sbc lastY
+    stx lastY
+    eor #$ff
+    clc
+    adc #1
+    sta dy
+.elseif DEVICE = 1
 relative:
     ldx #1
-:   lda potX,x
+:   lda Pointer::potX,x
     and #$7e
     tay
     sec
@@ -71,6 +98,12 @@ positive:
     sta dx,x
     dex
     bpl :-
+.elseif DEVICE = 3
+    jmp analog
+.elseif DEVICE = 2
+    jmp tablet
+.endif
+.if DEVICE <> 2
 move:
     bit mouseOn
     bpl slow
@@ -119,18 +152,19 @@ saveY:
     sta mouseYPos
     rts
 
+.else
 ; Map the reference active area to 320 by 200. Ignore pen lift.
 tablet:
     bit mouseOn
     bpl lifted
-    lda potY
+    lda Pointer::potY
     sec
     sbc #50
     bcc lifted
     cmp #200
     bcs lifted
     tay
-    lda potX
+    lda Pointer::potX
     sec
     sbc #45
     bcc lifted
@@ -159,12 +193,14 @@ tablet:
 lifted:
     rts
 
+.endif
+.if DEVICE = 3
 ; For each axis subtract its own idle boundary and round the speed up.
 ; On a PC stick higher Y means down. GEOS relative Y is positive up.
 analog:
     ldx #1
 axis:
-    lda potX,x
+    lda Pointer::potX,x
     cmp limits,x
     bcc lower
     sbc limits+2,x
@@ -211,7 +247,6 @@ store:
     sbc dy
     sta dy
     jmp move
-    .export limits
-limits: .byte 122,122,134,134
-divisors: .byte 16,16,16,16
-.endscope
+.elseif DEVICE = serialMode
+    .include "serial.inc"
+.endif

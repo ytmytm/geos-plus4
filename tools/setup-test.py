@@ -129,7 +129,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
         assert polls == 4*fps*10-1
     else:
         assert manual
-    assert m[labels["inputChoice"]] == (keys or "").count("I") % 4
+    assert m[labels["inputChoice"]] == (keys or "").count("I") % 6
     assert m[labels["ramChoice"]] == int(ram)
     assert m[labels["ramUnit"]] == unit_ram
     assert m[labels["cacheMode"]] == int(str(cache).isdigit())

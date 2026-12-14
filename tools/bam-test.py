@@ -69,12 +69,13 @@ def exercise(model):
         assert call("__FreeBlock") == 6
         m[4:6] = ts
         assert call("readSector") == 2
+    # Track 41 starts with the six three-block input files on D81.
     allocated = []
     for track in ([41, 1, 80] if d81 else [36, 1, 70]):
         m[8:10] = [track, 0]
         assert call("__SetNextFree") == 0
         allocated.append(m[8:10])
-        assert allocated[-1] == [track, 0]
+        assert allocated[-1] == [track, 18 if d81 and track == 41 else 0], allocated
     assert call("__PutDirHead") == 0
     assert call("__GetDirHead") == 0
     assert call("__CalcBlksFree") == 0 and cpu.WordAt(10) == free-3

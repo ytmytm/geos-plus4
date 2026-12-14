@@ -11,12 +11,13 @@ tedControl = $c31d+6        ; register table used by $C332
     jmp $0924
     .incbin "build/boot.bin", 2+8, $b8-8
     .assert * = $09b8, lderror, "reference i_PutString"
+    jsr $0e00              ; validate and install the selected input driver
     jsr $1000              ; Summary::draw, checked by the cartridge linker
     lda #$3b
     sta tedControl
     sta $ff06
     jmp loadDesktop
-    .res $e8-$b8-14, 0
+    .res $e8-$b8-17, 0
 loadDesktop:
     .incbin "build/boot.bin", $ea
     .assert * <= $0b00, lderror, "booter overlaps SFX payload"

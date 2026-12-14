@@ -59,7 +59,7 @@ def boot(name, motions, unit=8):
     result.unlink(missing_ok=True)
     cmds += [*stop("pcBoot"), "trace store $ff06", 'trace exec $ffd5', 'trace exec $ffd8',
              f'trace exec ${labels["pcSuccess"]:04x}', f'break ${labels["pcError"]:04x}',
-             'break $0900', 'g', 'delete', 'bank ram',
+             'break $0900', 'g', 'delete', 'break $09e8', 'g', 'delete', 'bank ram',
              f'bsave "{result}" 0 ${lo:04x} ${lo+7:04x}', 'bank default',
              'break $c2f6', 'g', 'delete', 'quit']
     monitor = work/f"{name}.mon"

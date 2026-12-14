@@ -1,7 +1,7 @@
 ; Startup preferences in home RAM under the system ROM. An XOR checksum covers all eight bytes.
 .export readPreferences, savePreferences, cacheRequest
 prefs = BOOT_PREFS
-saved: .byte "P4",1
+saved: .byte "P4",2
 savedUnit: .byte 0
 savedInput: .byte 0
 savedShadow: .byte 0
@@ -31,19 +31,24 @@ readPreferences:
     cmp #'4'
     bne prefsDone
     lda saved+2
+    cmp #2
+    beq current
     cmp #1
     bne prefsDone
     lda savedInput
     cmp #4
-    bcc :+
-    bne prefsDone
-    LoadB savedInput, 0      ; keep disk settings from a retired input profile
-:
+    bcc current
+    LoadB savedInput, 0      ; the old profile 4 was retired
+current:
+    lda savedInput
+    cmp #inputCount
+    bcs prefsDone
     lda savedShadow
     cmp #2
     bcs prefsDone
     sta cacheRequest
     MoveB savedInput, inputChoice
+    sta rememberedInput
     ldx savedUnit
     cpx #8
     bcc memory
@@ -79,7 +84,7 @@ prefsDone:
 savePreferences:
     LoadB saved, 'P'
     LoadB saved+1, '4'
-    LoadB saved+2, 1
+    LoadB saved+2, 2
     MoveB bootUnit+1, savedUnit
     MoveB inputChoice, savedInput
     MoveB cacheRequest, savedShadow

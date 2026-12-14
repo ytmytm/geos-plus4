@@ -5,8 +5,8 @@
 .import __BRIDGE_LOAD__, __BRIDGE_SIZE__
 .import __PROBE_LOAD__, __PROBE_SIZE__
 
-.import __MENU_LOAD__, __MENU_RUN__, __MENU_SIZE__, __INPUT_LOAD__, __INPUT_SIZE__
-    .include "../input/input.s"
+.import __MENU_LOAD__, __MENU_RUN__, __MENU_SIZE__
+    .include "../input/layout.inc"
 .segment "START"
     jmp install
     jmp start
@@ -366,28 +366,7 @@ desktopDialog:
     .incbin "geoskernal.bf40-fcff.prg", 2+$c010-$bf40, 4
     .word APP_RAM+10
     .incbin "geoskernal.bf40-fcff.prg", 2+$c016-$bf40, $c05d-$c016
-installPointer:
-    ; SFX has already placed CONFIG and the input image in low RAM.
-    lda inputChoice
-    beq pointerReady
-    copy __INPUT_LOAD__, $fb80, __INPUT_SIZE__
-    lda inputChoice
-    sta Pointer::mode
-    cmp #3
-    bne pointerReady
-    lda saveCalibration
-    ora haveCalibration
-    beq pointerReady
-    ldx #7
-copyLimits:
-    lda calibration,x
-    sta Pointer::limits,x
-    dex
-    bpl copyLimits
-pointerReady:
-    rts
-.assert __INPUT_SIZE__ >= 256, lderror, "pointer copy size"
-
+    .include "../input/load.s"
 .segment "BRIDGE"
 ; Both launch paths return to $0700. Copy the overlay after decompression
 ; because the SFX also overwrites gaps between segments.
@@ -402,7 +381,7 @@ selectBank:
     nop                     ; preserve the published bridge offsets
     nop
     jsr installCache
-    jsr installPointer
+    .res 3,$ea              ; keep the published bridge offsets
     ldx #3
 :   lda profiles,x
     sta BANK_SAVE+1,x
@@ -484,6 +463,7 @@ summaryMemory: .byte 0
 saveCalibration: .byte 0
 calibration: .res 8,0
 haveCalibration: .byte 0
+rememberedInput: .byte 0
 
 .segment "PROBE"
     .include "probe.s"
