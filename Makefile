@@ -303,7 +303,7 @@ help:
 		'  stage-vice    Run the VICE integration suite' \
 		'  pc-input-test Test SID input and PC JOY calibration on disk' \
 		'' \
-		'Launch xplus4 with C1 and a writable 1541 disk in A.' \
+		'Launch xplus4 with C1. The default drive is a 1541 in A.' \
 		'Press F2, then I to select the matching driver and Return to boot.' \
 		'  joystick      Joystick on port 2 (numpad, 0 fires)' \
 		'  mouse1351     1351 with mouse capture' \
@@ -314,7 +314,13 @@ help:
 		'' \
 		'Default: 64 KiB. Append -hannes-256k (or -hannes) for 256 KiB. Use HANNES=1024 for 1 MiB.' \
 		'  make mouse1351-hannes-256k' \
-		'  make pcjoy-mouse HANNES=1024'
+		'  make pcjoy-mouse HANNES=1024' \
+		'' \
+		'Drive profiles (boot A). Run make <profile> for joystick or add DRIVES=<profile>.' \
+		'  1571-1551     A 1571/D71   B 1551/D64' \
+		'  1571-1541     A 1571/D71   B 1541/D64' \
+		'  max           A 1551/D64   B 1541/D64   C 1571/D71   D 1581/D81' \
+		'  make mouse1351-hannes-256k DRIVES=max'
 
 PC_TARGETS := pcjoy-mouse pcjoy
 OTHER_TARGETS := joystick mouse1351 koalapad lightpen
@@ -337,12 +343,39 @@ input_lightpen = $(sid_port) lightpenup
 input_pcjoy-mouse = $(sid_port) pcjoy
 input_pcjoy = $(sid_port) 2 -paddles1inputjoyaxis -extrajoydev3 4
 
+DRIVE_PROFILES := 1571-1551 1571-1541 max
+.PHONY: $(DRIVE_PROFILES)
+$(DRIVE_PROFILES):
+	$(MAKE) joystick DRIVES=$@
+
+# Each profile owns one writable image per physical unit.
+drive = -drive$(1)type $(2) -drive$(1)truedrive +trapdevice$(1) -$(1) build/$(DRIVES)/$(1).$(3)
+drives_1571-1551 = $(call drive,8,1571,D71) $(call drive,9,1551,D64)
+drives_1571-1541 = $(call drive,8,1571,D71) $(call drive,9,1541,D64)
+drives_max = $(call drive,8,1551,D64) $(call drive,9,1541,D64) \
+             $(call drive,10,1571,D71) $(call drive,11,1581,D81)
+
+ifeq ($(DRIVES),)
 $(PC_TARGETS) $(addsuffix -hannes,$(PC_TARGETS)): build/pcjoy.d64
 $(OTHER_TARGETS) $(addsuffix -hannes,$(OTHER_TARGETS)): build/input.d64
+drive_flags = -drive8type 1541 -drive8truedrive +trapdevice8 -8 $(filter %.d64,$^)
+else
+drive_flags := $(or $(drives_$(DRIVES)),$(error DRIVES must be one of $(DRIVE_PROFILES)))
+profile_disks := $(filter build/%,$(drive_flags))
+$(INPUT_TARGETS) $(HANNES_TARGETS): $(profile_disks)
+$(profile_disks): | profile-images
+	mkdir -p $(@D)
+	cp build/GEOS$(suffix $@) $@
+
+.PHONY: profile-images
+profile-images:
+	@test -f build/GEOS.D64 && test -f build/GEOS.D71 && test -f build/GEOS.D81 || $(MAKE) pair
+endif
+
 $(INPUT_TARGETS) $(HANNES_TARGETS): build/input-vice/xplus4
 	@test -f build/geos.bin || $(MAKE) cart
 	build/input-vice/xplus4 -default -directory /usr/local/share/vice -pal -c1 build/geos.bin \
-		-drive8type 1541 -drive8truedrive +trapdevice8 -8 $(filter %.d64,$^) \
+		$(drive_flags) \
 		$(or $(memory_$(HANNES)),$(error HANNES must be 0, 256 or 1024)) $(input_$(patsubst %-hannes,%,$@))
 
 build/input-vice/xplus4: tools/input-vice.py tools/input-events.c $(wildcard vice/*.patch)

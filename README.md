@@ -22,6 +22,22 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 Run `make help` for build, test and [input launch commands](docs/input.md#launching-input-drivers). For example, `make mouse1351` starts with 64 KiB, `make mouse1351-hannes-256k` with 256 KiB and `make mouse1351 HANNES=1024` with 1 MiB. Press **F2**, select the matching driver with **I** and press **Return**.
 
+### VICE drive profiles
+
+Use the commands below for joystick input, or add `DRIVES=<profile>` to an [input launcher](docs/input.md#launching-input-drivers). For example, `make mouse1351-hannes-256k DRIVES=max` starts with all four drives, 256 KiB and a 1351. Press **F2** and choose 1351 with **I**. A cold start defaults to A.
+
+| Command | A (#8) | B (#9) | C (#10) | D (#11) |
+|---|---|---|---|---|
+| `make 1571-1551` | 1571 / D71 | 1551 / D64 | — | — |
+| `make 1571-1541` | 1571 / D71 | 1541 / D64 | — | — |
+| `make max` | 1551 / D64 | 1541 / D64 | 1571 / D71 | 1581 / D81 |
+
+Each profile uses true drive emulation and keeps writable copies under `build/<profile>/`, such as `build/max/10.D71`. Only missing images are copied from the paired GEOS volumes. All input launchers using the same profile share these copies, including any PC JOY calibration. Close VICE before reusing a profile. With all four slots occupied, Hannes can provide cache but has no free slot for a RAM drive.
+
+In patched GTK3 xplus4 3.10 (PAL), all three profiles booted from #8 and reached the DeskTop main loop at $C2F6. Tests used disposable images with the joystick on 64 KiB and with the 1351 emulator option and 256 KiB Hannes.
+
+### DeskTop
+
 **Options → BASIC.** Use the paired DeskTop on all boot volumes. The original menu can hang with an IEC partner. Exit to BASIC clears the high kernel. A soft reset followed by the GEOS function key can reuse 15 KiB of kernel RAM. Both paths still need a working boot volume.
 
 **DeskTop drive selection.** With A, B and C configured, drag the bottom C icon onto A or B, or press **SHIFT + Commodore + A** or **B** to swap that drive with C. The other icon stays in place. When D is present, D moves to C and the outgoing drive moves to D. Keep IEC #16 free during swaps. IEC drives change their DOS unit number. A TCBM drive keeps its physical port. In other configurations **SHIFT + Commodore + A/B/C/D** selects a configured drive and displays its pair.

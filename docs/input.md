@@ -144,7 +144,7 @@ The [ROM map](rom.md#memory-map-and-reservations) assigns 368 bytes at $FB80–$
 
 ### Launching input drivers
 
-Run `make help` for a summary. Each launcher starts the patched GTK3 xplus4 in PAL mode with the C1 ROM and a writable D64 on a true-drive 1541 at #8. Press **F2** and use **I** to match the GEOS input driver to the emulated device. Press **Return** to start.
+Run `make help` for a summary. Each launcher starts the patched GTK3 xplus4 in PAL mode with the C1 ROM. The default is a writable D64 on a true-drive 1541 at #8. Select a [multi-drive profile](../README.md#vice-drive-profiles) with `DRIVES=1571-1551`, `DRIVES=1571-1541` or `DRIVES=max`. Press **F2** and use **I** to match the GEOS input driver to the emulated device. Press **Return** to start.
 
 | 64 KiB | Hannes 256 KiB | GEOS driver | Host input |
 |---|---|---|---|
@@ -155,7 +155,7 @@ Run `make help` for a summary. Each launcher starts the patched GTK3 xplus4 in P
 | `make pcjoy-mouse` | `make pcjoy-mouse-hannes-256k` | PC JOY | [Mouse as stick](#pc-joy-without-a-physical-controller), capture off |
 | `make pcjoy` | `make pcjoy-hannes-256k` | PC JOY | First analog controller on SID port 11 |
 
-The shorter `-hannes` suffix also selects 256 KiB. All launchers accept `HANNES=0`, `HANNES=256` or `HANNES=1024`. For example, run `make koalapad HANNES=1024` for 1 MiB. The two PC JOY launchers share build/pcjoy.d64 and its calibration. Use **K** when switching controllers. The other launchers share build/input.d64. Each working disk is copied from build/GEOS.D64 only when missing. Close VICE before reusing the same disk.
+The shorter `-hannes` suffix also selects 256 KiB. All launchers accept `HANNES=0`, `HANNES=256` or `HANNES=1024`. For example, run `make koalapad HANNES=1024` for 1 MiB. In the default single-drive setup, the two PC JOY launchers share build/pcjoy.d64 and its calibration. Use **K** when switching controllers. The other launchers share build/input.d64. Each working disk is copied from build/GEOS.D64 only when missing. Close VICE before reusing the same disk.
 
 ## PC JOY without a physical controller
 
