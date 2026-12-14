@@ -9,6 +9,7 @@ Plus/4 enhancements by **Maciej 'YTM/Elysium' Witkowiak**
 ![Startup with a 1551, 1541, 1571 and 1581, 1024 KiB Hannes, a 3420-sector cache and a 1351 mouse](docs/screenshots/startup.png) ![DeskTop with a 1571 on A, a 1551 open on B and RAM1581 on C](docs/screenshots/desktop.png)
 
 * **Boot from any drive.** Choose A–D (#8–11). A single IEC drive at #11 works. A 1551, Pi1551 or TCBM2SD can occupy either TCBM port (#8 or #9).
+* **Compatible with [JiffyDOS drive ROMs](docs/drivers.md#jiffydos-drive-roms).** I tested JiffyDOS 5.0 on the 1541 and 1541-II and 6.0 on the 1571 and 1581 in VICE with the 32 KiB cartridge in C0, C1 and C2.
 * **Pick your input device.** Use the joystick, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. You can switch inside DeskTop.
 * **Put extra RAM to work.** With Hannes, create a RAM disk or share a cache across drives. The cache keeps recently used sectors even when a whole disk won't fit.
 * **Load DeskTop from ROM.** Magic128 includes all six DeskTop records. You can boot with a blank formatted disk and return from applications without looking for a system disk.
