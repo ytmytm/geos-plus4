@@ -2,7 +2,7 @@
 ; two sector bits. The track is zero for a free page.
 .scope Cache
 .segment "CACHECODE"
-counts = $f600             ; number of live sectors per track in this bank
+counts = $f6af             ; number of live sectors per track in this bank
 tracks = $f700
 tags = $f800
 prevPage = $f900
@@ -24,7 +24,10 @@ key = $0107
 route:
     .assert * = SHADOW_ENTRY, lderror, "resident cache entry"
     cmp #SHADOW_FILL
-    bne :+
+    bcc :+
+    beq fillPending
+    jmp swap
+fillPending:
     lda pending
     sta key
     jmp fill
@@ -51,6 +54,7 @@ resetPage:
     beq resetNext
     lda tracks,x
     beq skip
+    bmi skip                ; page held by a desk accessory
     lda tags,x
     and #$c0
     cmp owner
@@ -160,6 +164,10 @@ promote:
     lda #control
     sta prevBank,x
 
+    jmp copyPage
+copySwap:
+    pha
+copyPage:
     ; Only the page mover needs common RAM. Preserve the caller's stack.
     ldx #size-1
 :   lda bridge,x
@@ -226,6 +234,62 @@ unlink:
     ldy bank
     sty HANNES_REG
     rts
+
+; One outstanding LdDeskAcc, matching the single native return frame.
+; Reserve whole pages at the tail. On RAM1541 the last three banks
+; contain the disk except for a single page, so use the preceding bank.
+swap:
+    cmp #swapSave
+    bne restore
+    MoveB r4H, appStart
+    MoveB r2H, appEnd
+    lda #$99
+    bne begin
+restore:
+    lda #$b9
+begin:
+    sta direction
+    MoveB appStart, r4H
+    LoadB r4L, 0
+    ldx #$f3
+again:
+    ldy #control
+    lda firstPage
+    cmp #$f3
+    bne :+
+    ldy #$7b
+:   lda direction
+    sty HANNES_REG
+    cmp #$99
+    bne release
+    lda tracks,x
+    beq reserve
+    jsr discard
+reserve:
+    dec freePages
+    lda #$ff
+    bne mark
+release:
+    inc freePages
+    lda #0
+mark:
+    sta tracks,x
+    stx page
+    sty bank
+    lda #control
+    sta HANNES_REG
+    lda direction
+    jsr copySwap
+    ldx page
+    dex
+    inc r4H
+    lda appEnd
+    cmp r4H
+    bcs again
+    jmp miss
+appStart: .byte 0
+appEnd: .byte 0
+direction: .byte 0
 
 move:
     ldy #0

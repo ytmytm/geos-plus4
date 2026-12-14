@@ -305,9 +305,10 @@ selectBank:
     stx BANK_SAVE
     lda cacheMode
     sta SHADOW_MODE
-    beq :+
+    nop                     ; preserve the published bridge offsets
+    nop
     jsr installCache
-:   jsr installPointer
+    jsr installPointer
     ldx #3
 :   lda profiles,x
     sta BANK_SAVE+1,x
@@ -370,7 +371,7 @@ inputChoice: .byte 0
 .export cacheMode
 cacheMode: .byte 0
 .export cacheLayout, cacheSize
-cacheLayout: .byte 0
+cacheLayout: .byte 6
 firstCacheBank: .byte 0
 cacheBank: .byte 0
 firstFreePage: .byte 0
@@ -744,6 +745,8 @@ ramParts: .incbin "build/ram-native.bin", $4c
 ramPartsEnd:
 .assert ramPartsEnd-ramParts > $200 .and ramPartsEnd-ramParts <= $271, error, "transport size"
 .import __CACHECODE_LOAD__, __CACHECODE_SIZE__
+swapSave = $b0
+swapRestore = $c0
     .include "shadow.s"
 .segment "SHADOW"
 .export installCache
@@ -751,7 +754,10 @@ installCache:
     ; The same code executes across bank switches. Each RAM disk uses
     ; only $1000..$F3FF, leaving code and index pages above the data.
     ldy cacheLayout
-    lda bankStart,y
+    cpy #5
+    bcc :+
+    rts
+:   lda bankStart,y
     sta firstCacheBank
     sta cacheBank
 installBank:
@@ -797,7 +803,73 @@ minPage:
     sta Cache::prevBank+Cache::root
     sta Cache::nextBank+Cache::root
     LoadB HANNES_REG, HANNES_HOME
+    ; Write through ROM into the home KERNAL only with a usable pool.
+    ldx #saveEnd-savePart-1
+:   lda savePart,x
+    sta saveEntry,x
+    dex
+    bpl :-
+    ldx #restoreEnd-restorePart-1
+:   lda restorePart,x
+    sta restoreEntry,x
+    dex
+    bpl :-
+    LoadB $d5b5, <saveEntry     ; JSR operand in LdDeskAcc
+    LoadB $d5ce, <(readError-$d5cf)
     rts
+
+; Include the unused disk filename immediately before SaveSwapFile.
+saveEntry = $d650
+restoreEntry = $d5f9
+savePart:
+    .org saveEntry
+    php
+    sei
+    tsx
+    cpx #$98                ; allow both stack-page bridges and their backups
+    bcc badRange
+    lda fileHeader+O_GHST_ADDR+1
+    cmp #4
+    bcc badRange
+    sta r4H
+    lda fileHeader+O_GHEND_ADDR+1
+    sta r2H
+    bmi badRange
+    cmp r4H
+    bcc badRange
+    lda #swapSave
+    jsr SHADOW_CALL
+    plp
+    rts
+    .reloc
+saveEnd:
+    .assert saveEnd-savePart <= $d676-saveEntry, error, "SaveSwapFile size"
+restorePart:
+    .org restoreEntry
+    jsr restorePages
+    jsr $f1be               ; original dialog cleanup
+    lda #0
+    jmp $d622               ; restore the caller's stack
+readError:
+    pha
+    jsr restorePages
+    pla
+    tax
+    rts
+restorePages:
+    php
+    sei
+    lda #swapRestore
+    jsr SHADOW_CALL
+    plp
+    rts
+badRange:
+    plp
+    ldx #1
+    rts
+    .reloc
+restoreEnd:
+    .assert restoreEnd-restorePart <= $d622-restoreEntry, error, "RstrAppl size"
 bankStart: .byte $70,$70,$75,$7e,$7c
 startPage: .byte $10,$10,$f2,$18,$10
 .segment "PAD"

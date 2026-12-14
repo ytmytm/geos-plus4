@@ -22,8 +22,6 @@ show:
     sta screen+40*3,x
     lda choices,x
     sta screen+40*7,x
-    lda actions,x
-    sta screen+40*11,x
     lda inputOption,x
     sta screen+40*15,x
     lda memoryOption,x
@@ -381,6 +379,7 @@ cachePlan:
     bne unavailableSlot
     ldx #4
 checkServers:
+    stx cacheLayout          ; SWAP FILE also needs the pool with shadow off
     ldy #3
 :   lda profiles,y
     beq nextServer
@@ -389,7 +388,10 @@ checkServers:
 nextServer:
     dey
     bpl :-
+    bmi noShadow
 unavailableSlot:
+    LoadB cacheLayout, 6
+noShadow:
     ldx #6
     bne plan
 supportedCache:
@@ -397,7 +399,6 @@ supportedCache:
     bne plan
     ldx #5
 plan:
-    stx cacheLayout
     lda #0
     cpx #5
     bcs :+

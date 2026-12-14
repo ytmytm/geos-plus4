@@ -95,6 +95,12 @@ This distinction matters for reconstructing startup. A snapshot of curDrive take
 
 A later trace captured DeskTop calling $1AEC from $5A6F to select B and again from $5AB9 to return to A. The current build reaches $5A75 with B active and turbo flags $80/$C0. After the [1551 retry](drivers.md#reopening-a-1551-after-a-switch) it reached MainLoop on A with $C0/$80 and isGEOS=$FF. The test checks the partner at the point of use. Either configured drive can be current at MainLoop, where the active drive must have turbo enabled.
 
+### Why keyboard Help stopped two drives
+
+The shortcuts menu action at $55A0 loads VLIR record 5 via $5423. A fresh record normally triggers $38ED from $5494. This routine checks the partner volume and returns to the original drive. A record already in memory calls $55A9 to set $0248 and skip the check. The paired build reuses that flag for the read-only Help action. The general record loader and its error handling remain in place.
+
+On xplus4 3.10 with C1, 1541 A, 1551 B and two copies of GEOS.D64, the original trace from $55A3 to $5B4C showed two ExitTurbo calls, three stores to $FF3E and cache resets $81 and $80. The [regression test](../tools/accessory-test.py) now reaches the same Help entry without those calls or stores. It covers loading the dialog. Other record loads and actual drive changes can still terminate a session.
+
 ## How a fourth icon overwrote EnterDeskTop
 
 In an unmodified DeskTop P/4 V2.0, $4819 reads curDrive. The entry at $481C computes $14 + (unit AND 3). For #11 this returns $17. At $36FC the code subtracts $14 and indexes two three-byte tables at $36C1 and $36C4. The intended pointers are $377C, $3784 and $378C. Index 3 instead takes high byte $7C and low byte $A2 from the following instruction, producing $7CA2.

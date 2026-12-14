@@ -31,18 +31,23 @@ class Memory:
             (self.current if 0x1000 <= addr < 0xfd00 else self.home)[addr] = value
 
 
-def call(entry, command=0):
+def call(entry, command=0, swap_result=None, sp=0x98):
     cpu = MPU(memory=mem, pc=entry)
     cpu.p |= cpu.INTERRUPT
     cpu.a = command
-    cpu.sp = 0x98
+    cpu.p &= ~cpu.ZERO
+    cpu.sp = sp
     cpu.stPushWord(0x3fff)
     before = mem.home[:0x141]
     for _ in range(180000):
         if cpu.pc == 0x4000:
-            assert cpu.sp == 0x98 and mem.current is mem.home
+            assert cpu.sp == sp and mem.current is mem.home
             if not mem.visible:
-                assert mem.home[:0x141] == before and cpu.x == 0
+                assert mem.home[0x100:0x141] == before[0x100:]
+                if swap_result is not None:
+                    assert cpu.x == swap_result
+                else:
+                    assert mem.home[:0x100] == before[:0x100] and cpu.x == 0
             return cpu.a
         cpu.step()
     raise AssertionError(hex(cpu.pc))
@@ -67,6 +72,26 @@ def get(owner, sector, value):
     assert mem.home[0x5000:0x5100] == bytes([value])*256
 
 
+def accessory(layout):
+    bank = mem.banks[0x7b if layout == 1 else 0x7e]
+    data = bytes(range(256))*3
+    mem.home[0x5200:0x5500] = data
+    mem.home[0x8147:0x814b] = bytes.fromhex("40 52 c8 54")
+    save = int.from_bytes(mem.home[0xd5b5:0xd5b7], "little")
+    call(save, swap_result=1)  # stack too low after JSR and PHP
+    call(save, swap_result=0, sp=0x9b)
+    assert bank[0xf7f1:0xf7f4] == bytes([255])*3
+    mem.home[0x5200:0x5500] = bytes(768)
+    access(1, 0, 0x80)
+    put(1, 33, 99)
+    # Force ReadFile failure after the destination has been overwritten.
+    call(0xd5cd, 7, swap_result=7)
+    assert bank[0xf7f1:0xf7f4] == bytes(3)
+    assert mem.home[0x5200:0x5500] == data
+    get(1, 33, 99)
+    access(1, 0, 0x80)
+
+
 for layout, capacity in enumerate((3420, 2737, 2054, 220, 684)):
     mem = Memory(layout)
     call(labels["installCache"])
@@ -80,6 +105,7 @@ for layout, capacity in enumerate((3420, 2737, 2054, 220, 684)):
     elif layout in (2, 3):
         pool = pool[-capacity:]
     assert pages == set(pool) and len(pages) == capacity
+    accessory(layout)
     print(capacity, "shared pages, RAM disk excluded")
 
 # Exercise the entire 256 KiB pool. Access to A promotes it past B.
@@ -98,6 +124,8 @@ put(2, 0, 75)
 get(2, 0, 75)
 get(0, 0, 1)
 get(3, 1, 23)
+accessory(4)
+get(0, 0, 1)
 assert not access(0, 0, 0x80)
 assert not access(0, 680)
 get(2, 0, 75)

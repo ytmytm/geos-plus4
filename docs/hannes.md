@@ -47,9 +47,17 @@ A full bank contributes 228 data pages at $1000–$F3FF. The RAM disk consumes e
 
 The [manager](../src/shadow.s) fills sectors on demand. A single circular doubly linked list orders entries by recency. A hit moves its page to the front. A successful miss uses the first free page or evicts the tail. This allows partial caching even when a whole image will not fit. A sequential scan can still evict frequently reused data. A dedicated full-image shadow avoids that competition when there is enough memory.
 
-Each bank contains identical code at $F400–$F5CA, with 53 bytes left before the index. $F600 holds live counts by track so a lookup can skip banks. $F700 holds tracks, with zero for unused entries. $F800 combines a six-bit sector and a two-bit server ID. $F900–$FCFF hold previous and next page/bank pairs, with a sentinel at index $FF in bank $7E. The server ID is the original upload slot, so a renumbered drive keeps its identity. $8n invalidates only that server, $9n queries it, and $A0 fills the immediately preceding miss with IRQs masked.
+Each bank contains identical code at $F400–$F647, with 103 bytes left before the index. $F6AF–$F6FF holds live counts by track so a lookup can skip banks. $F700 holds tracks, with zero for unused entries. $F800 combines a six-bit sector and a two-bit server ID. $F900–$FCFF hold previous and next page/bank pairs, with a sentinel at index $FF in bank $7E. The server ID is the original upload slot, so a renumbered drive keeps its identity. $8n invalidates only that server, $9n queries it, and $A0 fills the immediately preceding miss with IRQs masked.
 
 A hit still requires a short exchange with the running server. The 1541 and 1571 watch $1C00 bit 4. The 1581 watches $4000 bit 7. The patched 1551 TDISK uses $01 bit 4 and command $87. Writes invalidate the cache and verification reaches the medium. Starting the server again also invalidates it because media changes can escape detection while the server is stopped. Switching away through SetDevice can therefore result in a cold cache on return. A stable NewDisk request within an active session preserves the entries.
+
+### Desk accessory swap space
+
+With a usable pool, [the installer](../src/cart.s) replaces the disk save and restore paths in home RAM at $D650 and $D5F9. This also works with shadow off. Without verified banks, or with RAM1541 on 256 KiB (one spare sector), the original disk SWAP FILE path stays intact. The patch changes the JSR operand at $D5B5 and the ReadFile failure branch at $D5CE.
+
+The [bank manager](../src/shadow.s) saves every page touched by the inclusive accessory range ($8147–$814A) before ReadFile. Command $B0 reserves pages downwards from $7E:$F300. RAM1541 on 1 MiB uses the last contiguous bank ending at $7B:$F300, skipping the isolated page beyond the disk. Only occupied pages in that range leave the LRU. Track $FF protects them from fills and media resets. Command $C0 restores the application on RstrAppl or read failure, then returns the pages to the free pool. The original GEOS return frame supports one outstanding accessory. The page range must lie within $0400–$7FFF.
+
+`make hannes-test` exercises all five layouts, a full pool, owner invalidation, stack guard and a simulated failed read. In `make shadow-test`, xplus4 3.10 uses C1 and disposable D64s on true-drive 1541 #8 and 1551 #9. Rechner ($5240–$5DC8) changed the loaded bytes and RstrAppl restored all twelve pages with an unchanged boot disk on 256 KiB with shadow and on 1 MiB with RAM1541 and shadow off. The monitor invokes RstrAppl at accessory entry, skipping the calculator UI.
 
 ### TED attributes and mapping
 
@@ -88,7 +96,7 @@ Press **R** in setup. The first free slot from B through D appears in the RAM dr
 
 ## Native RAM drives on 1 MiB
 
-[The native transport](../src/ram-native.s) replaces $904C–$9254 in the matching IEC overlay from file offset $72B8 of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
+[The native transport](../src/ram-native.s) replaces $904C–$9254 in the matching IEC overlay from file offset $72DD of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
 
 The [common transfer](../src/ram-transfer.inc) maps 228 pages per selector from $70. RAM1571 uses $70–$75 with headers at $71:$9100 and $74:$9000. RAM1581 uses $70–$7E. Track 40 starts at $76:$D000 with BAM pages at $D100 and $D200, directory at $D300 and GEOS border at $D400. Its last sector is $7E:$1700. Shadow uses only disjoint addresses. A large RAM disk reduces the available cache without changing the capacity of an already selected disk.
 
