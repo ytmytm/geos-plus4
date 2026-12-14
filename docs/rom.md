@@ -10,7 +10,7 @@
 | C1, lower 32 KiB | F2 | SYS1578 | $0A |
 | C2, upper 32 KiB | F3 | SYS1546 | $0F |
 
-After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two bits of $FB distinguish slots. The installer writes a short RAM entry at $05F5, $062A or $060A and calls BASIC KEY ($FF49) via $FCFA. The definition includes SYS and Return. Keep IRQs masked during ROM scanning. Enabling IRQs before Phoenix finished led to the BREAK monitor instead of BASIC. Addresses and keys follow Parobek conventions. Two simultaneous cartridges still need testing.
+After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two bits of $FB distinguish slots. The installer writes a short RAM entry at $05F5, $062A or $060A and calls BASIC KEY ($FF49) via $FCFA. The definition includes SYS and Return. The installer prints GEOS 3.53 ON KEY F1, F2 or F3 through CHROUT. An earlier build registered the key silently, leaving only the built-in 3-PLUS-1 announcement visible. `make phoenix-test` checks the BASIC screen and key after cold startup, soft reset and hard reset. Windows GTK3VICE 3.10 accepts the full 32 KiB C1 image with `-cart geos.bin`. Keep IRQs masked during ROM scanning. Enabling IRQs before Phoenix finished led to the BREAK monitor instead of BASIC. Addresses and keys follow Parobek conventions. Two simultaneous cartridges still need testing.
 
 SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the Exomizer SFX package to $1001. There is no planned return to the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. It sends CD:GEOS.D64 only for the selected TCBM2SD. The 1551 and 1541 paths upload their respective drive code before the jump to $100D (SYS4109). The prototype lacks missing-image and missing-device handling.
 
@@ -58,17 +58,17 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 
 | CPU read address | Bytes | Contents |
 |---|---:|---|
-| $8000–$82AC | 685 | Header, KEY, SYS, loader and runtime copy service at $800A |
-| $82AD–$837B | 207 | BRIDGE, runs at $0700–$07CE |
-| $837C–$88E8 | 1389 | PROBE, runs at $0A00–$0F6C |
-| $88E9–$BC09 | 13089 | SFX package excluding the two PRG address bytes |
-| $BC0A–$CBA1 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $CBA2–$D258 | 1719 | IEC 1541 installer, 856 host bytes and 825 bytes of drive code |
-| $D259–$DFD8 | 3456 | IEC 1571 reserve |
-| $DFD9–$ED58 | 3456 | IEC 1581 reserve |
-| $ED59–$F0D6 | 894 | RAM1541 installer and 856 host bytes |
-| $F0D7–$F4D6 | 1024 | Shadow reserve |
-| $F4D7–$FBFF | **1833** | Unallocated |
+| $8000–$831E | 799 | Header, KEY, SYS, loader and runtime copy service at $800A |
+| $831F–$83ED | 207 | BRIDGE, runs at $0700–$07CE |
+| $83EE–$895A | 1389 | PROBE, runs at $0A00–$0F6C |
+| $895B–$BC80 | 13094 | SFX package excluding the two PRG address bytes |
+| $BC81–$CC18 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $CC19–$D2CF | 1719 | IEC 1541 installer, 856 host bytes and 825 bytes of drive code |
+| $D2D0–$E04F | 3456 | IEC 1571 reserve |
+| $E050–$EDCF | 3456 | IEC 1581 reserve |
+| $EDD0–$F14D | 894 | RAM1541 installer and 856 host bytes |
+| $F14E–$F54D | 1024 | Shadow reserve |
+| $F54E–$FBFF | **1714** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -79,8 +79,8 @@ Reservations protect space against loader growth. Replace padding with code as e
 
 ## If the code outgrows ROM
 
-1. The system package occupies 13089 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13089 bytes for **14922 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
+1. The system package occupies 13094 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13094 bytes for **14808 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
 3. After boot, switching drivers must work with the boot disk removed. EnterDeskTop searches any active drive for DESK TOP. Configure and its drivers may ship as a boot disk VLIR file. Every record needed later must already have a persistent copy in ROM or reserved RAM before handing over control. On 64 KiB the overlay catalog stays in ROM. IEC, RAM disk and shadow take priority over D80/D82 and CIAIDE-style BAM paging.
 
 ## Verification
