@@ -78,7 +78,7 @@ with (work/"vice.log").open("w") as log:
         stdout=log, stderr=STDOUT, check=True, timeout=110)
 # Only the final write, after Summary::draw returns, can enable TED.
 video = re.findall(r"Trace store ff06.*?\n\.C:(....).*? A:(..)", trace.read_text(), re.I)
-assert video and video[-1] == ("09c0", "3B"), video
+assert video and video[-1] == ("09c3", "3B"), video
 assert all(not int(a, 16) & 16 for _, a in video[:-1]), video
 state = (work/"boot.bin").read_bytes()
 assert state[0] == boot
@@ -111,7 +111,10 @@ for unit in units:
         for block in sectors:
             i = block*256
             assert original[i:i+256] == after[i:i+256], (unit, block)
-        first = 0 if boot == 8 else (683 if unit == 8 else 1600)
+        # D81 track 41 starts with the six three-block input files.
+        first = 0 if boot == 8 else (683 if unit == 8 else 1618)
+        if boot == 9 and unit == 9:
+            assert original[1600*256:first*256] == after[1600*256:first*256]
         assert original[first*256:first*256+256] != after[first*256:first*256+256]
         print(kinds[unit-8], "boot", boot, "SaveFile, ReadFile, DeleteFile and both BAM sectors OK")
         continue
