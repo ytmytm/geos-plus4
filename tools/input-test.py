@@ -4,12 +4,12 @@ from py65.devices.mpu6502 import MPU
 
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
-rom = Path("build/geos.bin").read_bytes()
+payload = Path("build/geos.bin.boot.prg").read_bytes()[2:]
 src, base, size = (labels[f"__INPUT_{k}__"] for k in ("LOAD", "RUN", "SIZE"))
 assert base == 0xfb80 and size <= 378
 cpu = MPU()
 m = cpu.memory
-m[base:base+size] = rom[src-0x8000:src-0x8000+size]
+m[base:base+size] = payload[src-0xb00:src-0xb00+size]
 
 
 def sample(x, y, buttons=255, entry=0xfb86):

@@ -5,12 +5,14 @@ from py65.devices.mpu6502 import MPU
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
 rom = Path("build/geos.bin").read_bytes()
+payload = Path("build/geos.bin.boot.prg").read_bytes()[2:]
 high = Path("build/high.prg").read_bytes()[2:]
 
 
 class Memory:
     def __init__(self, layout):
         self.home = bytearray(65536)
+        self.home[0xb00:0xb00+len(payload)] = payload
         self.home[0xbf40:0xfd00] = high
         self.home[labels["cacheLayout"]] = layout
         self.banks = {b: bytearray([0xcc])*65536 for b in range(0x7c if layout == 4 else 0x70, 0x7f)}

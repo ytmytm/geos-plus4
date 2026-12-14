@@ -273,12 +273,11 @@ installReal:
 installSD:
     overlay tcbm
 
-.import __CONFIG_LOAD__, __CONFIG_SIZE__
     .include "summary.s"
     .include "pc-config.s"
 .segment "START"
 installPointer:
-    copy __CONFIG_LOAD__, Summary::draw, __CONFIG_SIZE__
+    ; SFX has already placed CONFIG and the input image in low RAM.
     lda inputChoice
     beq :+
     copy __INPUT_LOAD__, $fb80, __INPUT_SIZE__
@@ -657,8 +656,14 @@ uploadError: .byte " DRIVE - UPLOAD FAILED    RETURN RETRY  "
 .assert __PROBE_SIZE__ >= 256, lderror, "probe size"
 .assert __BRIDGE_SIZE__ < 256, lderror, "bridge size"
 
+.segment "BOOTADDR"
+    .word __CACHECODE_LOAD__
+
 .segment "SYSTEM"
-system: .incbin "build/system.prg", 2
+system:
+.ifndef PRELINK
+    .incbin "build/system.prg", 2
+.endif
 systemEnd:
 .assert systemEnd-system < $7000, error, "SFX exceeds low RAM"
 
@@ -781,6 +786,8 @@ swapRestore = $c0
 .segment "SHADOW"
 .export installCache
 installCache:
+    ; The SFX stages the manager below the Hannes window in common RAM.
+    .assert __CACHECODE_LOAD__+__CACHECODE_SIZE__ <= $1000, lderror, "banked cache source"
     ; The same code executes across bank switches. Each RAM disk uses
     ; only $1000..$F3FF, leaving code and index pages above the data.
     ldy cacheLayout

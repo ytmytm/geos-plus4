@@ -99,6 +99,8 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
                 if line.endswith(" .initDrives"))
     boot[0x95:0x97] = hook.to_bytes(2, "little")
     assert ram[0x900:0xa25] == boot
+    payload = Path("build/geos.bin.boot.prg").read_bytes()[2:]
+    assert ram[0xb00:0xb00+len(payload)] == payload
     assert ram[0x8c00:0x9000] == (geos/"geoskernal.8c00-8fff.prg").read_bytes()[2:]
     assert ram[0x9000:0x96d2] == Path("build/tcbm2sd.overlay").read_bytes()
     assert ram[0x96d2:0x9800] == Path("build/common.bin").read_bytes()

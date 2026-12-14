@@ -11,3 +11,4 @@
     .res $e8-$b8-6, 0
 loadDesktop:
     .incbin "build/boot.bin", $ea
+    .assert * <= $0b00, lderror, "booter overlaps SFX payload"

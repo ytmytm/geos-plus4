@@ -72,9 +72,9 @@ with (work/"vice.log").open("w") as log:
          "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "260000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
 pointer = (work/"pointer.bin").read_bytes()
-start = labels["__INPUT_LOAD__"]-0x8000
+start = labels["__INPUT_LOAD__"]-0xb00
 size = labels["__INPUT_SIZE__"]
-driver = Path("build/geos.bin").read_bytes()[start:start+size]
+driver = Path("build/geos.bin.boot.prg").read_bytes()[2:][start:start+size]
 assert pointer[:9] == driver[:9] and pointer[9] == 1 and pointer[14:size] == driver[14:]
 for name in ("boot", "loop"):
     state = (work/f"{name}.bin").read_bytes()

@@ -81,16 +81,18 @@ start, shadow = segment("SHADOW")
 end = start+shadow
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
-for name in ("CACHECODE", "CONFIG"):
+payload = Path("build/geos.bin.boot.prg").read_bytes()
+assert payload[:2] == b"\0\x0b"
+payload = payload[2:]
+for name in ("CACHECODE", "INPUT", "CONFIG"):
     # The segment list reports run addresses for relocated code.
-    assert labels[f"__{name}_LOAD__"] == end+0x8000
+    offset = labels[f"__{name}_LOAD__"] - 0xb00
     size = segment(name)[1]
-    assert size > 0 and rom[end:end+size] != b"\xff"*size
-    end += size
+    assert 0 <= offset < offset+size <= len(payload)
 assert end <= 0x7c00
 assert rom[end:] == b"\xff"*(32768-end)
 free = 0x7c00-end
-print("ROM: SFX", len(system)-2, "shadow and config", end-start, "free", free)
+print("ROM: SFX", len(system)-2, "shadow installer", shadow, "free", free)
 print("Disk SFX: before adding LOAD", free + len(system)-2)
 # Compress each driver separately for independent retrieval.
 for i in range(7):

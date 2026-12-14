@@ -36,11 +36,15 @@ cart: iec-driver native-drivers ram-driver tdisk
 	ld65 -C src/desktop.cfg build/desktop.o -o build/high.prg -m build/desktop.map -Ln build/desktop.lbl
 	ca65 src/cart-boot.s -o build/cart-boot.o
 	ld65 -C reference/geos/geosboot.cfg build/cart-boot.o -o build/cart-boot.bin -m build/cart-boot.map
+	# Resolve CACHECODE, INPUT and CONFIG at their RAM addresses before packing the SFX.
+	ca65 -D PRELINK src/cart.s -o build/prelink.o
+	ld65 -C src/cart.cfg build/prelink.o -o build/prelink.bin
 	exomizer sfx 0x0700 -t4 -n -q -s "lda #0 sta 65286" -o build/system.prg \
 		build/cart-boot.bin "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
-		build/common.prg build/high.prg
+		build/common.prg build/high.prg build/prelink.bin.boot.prg
 	ca65 src/cart.s -o build/cart.o
 	ld65 -C src/cart.cfg build/cart.o -o build/geos.bin -m build/cart.map -Ln build/cart.lbl
+	cmp build/prelink.bin.boot.prg build/geos.bin.boot.prg
 
 .PHONY: cart-test vlir desktop-test desktop-rebuild
 desktop-rebuild:
