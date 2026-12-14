@@ -13,9 +13,7 @@ setup:
     LoadB bootSeconds, 10
 show:
     ldx #39
-:   lda #$20
-    sta screen+40*10,x      ; remove the detection message
-    lda #$63
+:   lda #$63
     sta colors+40*3,x
     sta colors+40*11,x
     lda title,x
@@ -26,14 +24,16 @@ show:
     sta screen+40*15,x
     lda memoryOption,x
     sta screen+40*5,x
+    lda hannesBanks
+    beq :+
     lda cacheOption,x
     sta screen+40*13,x
     lda ramOption,x
     sta screen+40*17,x
-    lda returnText,x
+:   lda returnText,x
     sta screen+40*19,x
     dex
-    bpl :-
+    bpl :--
     ldy #0
     lda hannesBanks
     beq :+
@@ -98,6 +98,8 @@ model:
     sta colors+40*7+2,y
 :   dex
     bpl slot
+    lda hannesBanks
+    beq commonOptions
     ldy #0
     lda #' '
     sta screen+40*17+20
@@ -131,6 +133,7 @@ model:
 :   sta screen+40*13+25,x
     dex
     bpl :--
+commonOptions:
     ldx #39
 :   lda actions,x
     sta screen+40*11,x
@@ -157,6 +160,9 @@ model:
     iny
     cpy #8
     bne :-
+    lda $ff06
+    ora #$10
+    sta $ff06
 setupWait:
     lda bootSeconds
     beq manual
@@ -248,7 +254,9 @@ small:
 updated:
     jmp redraw
 startBoot:
-release:
+    lda $ff06
+    and #$ef
+    sta $ff06
     lda #$ff
 contacts:
     sta $fd30
@@ -401,7 +409,7 @@ ramOption: .byte "   R    RAM DRIVE                       "
     .assert *-title = 160, error, "setup row width"
 returnText: .byte "             RETURN  START              "
 memoryOption: .byte "            HANNES                      "
-cacheOption: .byte "   S    SHADOW LRU       SECTORS        "
+cacheOption: .byte "   S    CACHE            SECTORS        "
 ramNames: .byte "OFF     ","RAM1541 ","RAM1571 ","RAM1581 "
 memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
 capacities: .byte "3420","2737","2054"," 220"," 684","OFF ","N/A "

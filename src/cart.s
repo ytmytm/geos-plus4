@@ -104,8 +104,8 @@ start:
     bne :-
     lda $fb
     sta selectBank+1
-.export showProgress, stageSystem, restoreVideo
-showProgress:
+.export prepareVideo, stageSystem, restoreVideo
+prepareVideo:
     ; TED would fetch glyphs from the cartridge until system ROM returns.
     lda $ff06
     and #$ef
@@ -117,12 +117,12 @@ showProgress:
     pha
     lda $ff19
     pha
-    jsr progress
+    jsr clearSetup
 stageSystem:
     jsr copySystem
     jmp mount
 
-progress:
+clearSetup:
     ldx #0
 :   lda #$20
     .repeat 4, page
@@ -134,20 +134,11 @@ progress:
     .endrepeat
     inx
     bne :-
-    ldx #39
-:   lda scanning,x
-    and #$3f
-    sta screen+40*10,x
-    dex
-    bpl :-
     lda #6
     sta $ff19
     lda #0
     sta $ff15
     rts
-scanning: .byte "      GEOS PLUS/4  DETECTING DRIVES     "
-    .assert *-scanning = 40, error, "progress row width"
-
 ; Copy whole pages and the remaining bytes from ROM to RAM underneath it.
 .macro copy source, dest, length
     lda #<source
@@ -392,13 +383,10 @@ mount:
     lda #0
     sta $fdd0
     sta $fb
-.export enableVideo
-enableVideo:
+.export selectScreen
+selectScreen:
     lda #>colors
     sta $ff14
-    lda $ff06
-    ora #$10
-    sta $ff06
     ldx #$30
     ldy #8
     jsr probe

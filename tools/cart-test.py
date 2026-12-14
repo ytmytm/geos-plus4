@@ -92,7 +92,8 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
     ram = bytes(0x900) + (work/"boot.bin").read_bytes()
     boot = bytearray(Path("build/cart-boot.bin").read_bytes()[2:])
     original = Path("build/boot.bin").read_bytes()[2:]
-    assert boot[:0xb8] == original[:0xb8] and boot[0xe8:] == original[0xe8:]
+    assert original[:3] == bytes.fromhex("4c 24 09")
+    assert boot[8:0xb8] == original[8:0xb8] and boot[0xe8:] == original[0xe8:]
     assert original[0xb8:0xbb] == bytes.fromhex("20 ae c1")
     assert boot[0x94:0x97] == bytes.fromhex("20 b0 c2")
     hook = next(int(line.split()[1], 16) for line in Path("build/cart.lbl").read_text().splitlines()
@@ -105,6 +106,7 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
     assert ram[0x9000:0x96d2] == Path("build/tcbm2sd.overlay").read_bytes()
     assert ram[0x96d2:0x9800] == Path("build/common.bin").read_bytes()
     high = bytearray(Path("build/high.prg").read_bytes()[2:])
+    assert high[0xc323-0xbf40] == 0x3b
     high[0xcedb-0xbf40] = (key+1)*5
     assert ram[0xbf40:] == high
     if slot == "c2":

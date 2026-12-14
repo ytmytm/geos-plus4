@@ -88,7 +88,7 @@ memory: .res 8,0
     .byte 0
     jsr i_PutString
     .word 176
-    .byte 98,"Shadow   "
+    .byte 98,"Cache    "
 cache: .byte "OFF ",0
     jsr i_PutString
     .word 40

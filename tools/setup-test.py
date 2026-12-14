@@ -43,7 +43,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
     m[labels["hannesBanks"]] = banks
     m[0xff14:0xff1a] = range(6)
     m[0x8000:0xfc00] = rom[:0x7c00]
-    cpu = MPU(memory=m, pc=labels["showProgress"])
+    cpu = MPU(memory=m, pc=labels["prepareVideo"])
     key = None
     timer = 0x6400+40*22
     polls = 0
@@ -58,10 +58,10 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
     for _ in range(380000):
         if cpu.pc == labels["stageSystem"]:
             assert not m[0xff06] & 16
-            cpu.pc = labels["enableVideo"]
+            cpu.pc = labels["selectScreen"]
         if cpu.pc == labels["probe"]:
             cpu.stPopWord()
-            assert m[0xff06] & 16
+            assert not m[0xff06] & 16
             line = 0x6400+40*13
             assert m[line:line+40] == [32]*40
             # Skip staging and probing. Exercise the real video handoff.
@@ -70,7 +70,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
         if cpu.pc == 0x100d:
             break
         if cpu.pc == labels["setupWait"]:
-            assert m[0xff14] == 0x60
+            assert m[0xff14] == 0x60 and m[0xff06] & 16
             assert m[0x6400+40*3+10:0x6400+40*3+14] == [7,5,15,19]
             if manual:
                 assert m[timer:timer+40] == [32]*40
@@ -107,6 +107,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
             m.key = None
         cpu.step()
     assert cpu.pc == 0x100d and cpu.sp == 255 and m[unit] == expected
+    assert not m[0xff06] & 16
     assert m[0xff14:0xff1a] == list(range(6)) and m[0xfd30] == 255
     if keys is None:
         assert polls == 4*fps*10-1
@@ -116,12 +117,18 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
     assert m[labels["ramChoice"]] == int(ram)
     assert m[labels["ramUnit"]] == unit_ram
     assert m[labels["cacheMode"]] == int(str(cache).isdigit())
-    line = 0x6400+40*13+20
-    assert bytes(m[line:line+4]).strip() == bytes(ord(c) & 63 for c in str(cache)), keys
-    line = 0x6400+40*17+20
-    assert m[line] == (unit_ram-7 if ram else 32)
-    name = ("OFF", "RAM1541", "RAM1571", "RAM1581")[ram]
-    assert bytes(m[line+2:line+10]).strip() == bytes(ord(c) & 63 for c in name)
+    if not banks:
+        for row in (13, 17):
+            line = 0x6400+40*row
+            assert m[line:line+40] == [32]*40
+    else:
+        assert m[0x6400+40*13+8:0x6400+40*13+13] == [3, 1, 3, 8, 5]
+        line = 0x6400+40*13+20
+        assert bytes(m[line:line+4]).strip() == bytes(ord(c) & 63 for c in str(cache)), keys
+        line = 0x6400+40*17+20
+        assert m[line] == (unit_ram-7 if ram else 32)
+        name = ("OFF", "RAM1541", "RAM1571", "RAM1581")[ram]
+        assert bytes(m[line+2:line+10]).strip() == bytes(ord(c) & 63 for c in name)
     line = 0x6400+40*5+21
     size = {0:"NONE",3:"256 KB",15:"1024 KB"}[banks]
     assert m[line:line+8] == [ord(c) & 63 for c in size.ljust(8)]

@@ -48,9 +48,9 @@ commands += ["> $055d $08 $12", setup_return("" if native else keys)]
 (work/"boot.bin").unlink(missing_ok=True)
 summary = work/"summary.bin"
 summary.unlink(missing_ok=True)
-commands += ["break $09a9", "g", "delete",
+commands += ["trace store $ff06", "break $09a9", "g", "delete",
              f'bsave "{work}/boot.bin" 0 $8489 $8491',
-             "break $09e8", "g", "delete", f'bsave "{summary}" 0 $1000 $13ff',
+             "trace store $ff06", "break $09e8", "g", "delete", f'bsave "{summary}" 0 $1000 $13ff',
              "break $c2f6", "g", "delete", f'bload "{fixture}" 0 $2000']
 for unit in units:
     (work/f"{unit}.bin").unlink(missing_ok=True)
@@ -76,13 +76,17 @@ with (work/"vice.log").open("w") as log:
          "-c1", "build/geos.bin", *flags, "-initbreak", "reset",
          "-monlogname", trace.resolve(), "-monlog", "-moncommands", monitor.resolve(), "-limitcycles", "300000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=110)
+# Only the final write, after Summary::draw returns, can enable TED.
+video = re.findall(r"Trace store ff06.*?\n\.C:(....).*? A:(..)", trace.read_text(), re.I)
+assert video and video[-1] == ("09c0", "3B"), video
+assert all(not int(a, 16) & 16 for _, a in video[:-1]), video
 state = (work/"boot.bin").read_bytes()
 assert state[0] == boot
 info = summary.read_bytes()
 assert b"Loading DESK TOP from "+bytes([65+boot-8])+b"\x1b" in info
 assert b"Input   Joystick" in info
 assert b"Hannes   "+(b"1024 KB" if ram else b"None" if native else b"256 KB") in info
-assert b"Shadow   "+(b"N/A ", b"2737", b"2054", b" 220")[ram] in info
+assert b"Cache    "+(b"N/A ", b"2737", b"2054", b" 220")[ram] in info
 if ram:
     # Each drive returns its assigned bank. RAM never calls the cache.
     groups = trace.read_text().lower().split("trace: 1  c:$cf6c")[1:]

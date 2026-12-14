@@ -1,14 +1,22 @@
-; Preserve the checked reference booter and replace its static credit only
-; in the SFX build. OpenDisk, error handling and GetFile stay in place.
+; Keep both C332 calls, with the display disabled in the TED table
+; until the GEOS pattern, attributes and configuration are complete.
 .setcpu "6502"
 .segment "LOADADDR"
     .word $0900
 .code
-    .incbin "build/boot.bin", 2, $b8
+tedControl = $c31d+6        ; register table used by $C332
+    ; Extend the initial jump into the unused disk reload entry at $0903.
+    lda #$2b
+    sta tedControl
+    jmp $0924
+    .incbin "build/boot.bin", 2+8, $b8-8
     .assert * = $09b8, lderror, "reference i_PutString"
     jsr $1000              ; Summary::draw, checked by the cartridge linker
+    lda #$3b
+    sta tedControl
+    sta $ff06
     jmp loadDesktop
-    .res $e8-$b8-6, 0
+    .res $e8-$b8-14, 0
 loadDesktop:
     .incbin "build/boot.bin", $ea
     .assert * <= $0b00, lderror, "booter overlaps SFX payload"
