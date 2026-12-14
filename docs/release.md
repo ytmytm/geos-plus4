@@ -8,7 +8,7 @@
 * **TCBM drives.** Keep the original 1551, use a Pi1551 in 1551 or compatible browser mode, or connect a TCBM2SD. Mix either protocol on the two parallel ports.
 * **Boot from A, B, C or D.** Choose any detected boot drive from #8 through #11, even with no drive at #8. DeskTop handles four drives with three icons.
 * **Magic Cart, 64 or 128 KiB.** Both sizes include every startup input driver. **Magic128 also embeds DeskTop** for even faster startup and return from applications. In [one PAL xplus4 test](rom.md#magic-cart-tests), DeskTop loaded about 67 times faster from ROM than from a 1541. You can start with a blank formatted disk.
-* **More input drivers.** Choose the joystick, 1351, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. A soft restart can reuse the selected driver in RAM.
+* **Switch input drivers in DeskTop.** The original Plus/4 release shipped with only the built-in joystick. GEOS now includes six drivers for the joystick, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse and serial mouse. Choose one at startup or switch without restarting GEOS by selecting a driver from the open disk in DeskTop’s input menu. A soft restart can reuse the selected driver in RAM.
 * **Hannes RAM expansion.** Use verified expansion memory for a RAM disk, a disk cache or both. Desk accessories can also use spare expansion memory for temporary storage.
 * **Shared LRU disk cache.** Even when a disk image is larger than the available RAM, GEOS caches the sectors you actually read. When the pool fills, it replaces the least recently used sector across eligible drives. For example, a 256 KiB Plus/4 can cache 684 of a D81’s 3200 sectors.
 
