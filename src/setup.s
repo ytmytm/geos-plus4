@@ -13,7 +13,7 @@ titleColor = $63            ; cyan
 .endrepeat
 timerText:    .byte "AUTO START IN 10 S   ANY KEY TO STOP"
 title:        .byte "GEOS PLUS/4  STARTUP"
-credit:       .byte StartupCredit
+credit:       .byte "ENHANCED BY YTM/ELYSIUM IN 2026!"
 creditCol = (40-.sizeof(credit))/2
 choices:      .byte "A  #8     B  #9     C  #10    D  #11"
 actions:      .byte "A-D  SELECT BOOT DRIVE"

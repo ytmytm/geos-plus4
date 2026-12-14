@@ -172,7 +172,7 @@ ExitTurbo preserves X on success and leaves the code resident. The current Purge
 
 ### Memory and verification
 
-The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $DE04. The 856 transport bytes begin at ROM file offset $5E2A ($DE2A). The resulting overlay executes at $9000–$96D1. build/iec1541.map allocates all 1746 bytes including internal padding. The shared GEOS tail starts at $96D2. Drive code at file offset $6182 maps at $E182, stages at $5306–$56BB and executes at $0300–$06B5 on the 1541. build/drive1541.map leaves 74 bytes before the sector buffer at $0700. The startup bridge has 55 bytes free before $07D9. PROBE has 64 bytes free before $1000.
+The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $DE06. The 856 transport bytes begin at ROM file offset $5E2C ($DE2C). The resulting overlay executes at $9000–$96D1. build/iec1541.map allocates all 1746 bytes including internal padding. The shared GEOS tail starts at $96D2. Drive code at file offset $6184 maps at $E184, stages at $5306–$56BB and executes at $0300–$06B5 on the 1541. build/drive1541.map leaves 74 bytes before the sector buffer at $0700. The startup bridge has 55 bytes free before $07D9. PROBE has 64 bytes free before $1000.
 
 Run `make iec-test` for D or pass the xplus4 path and unit 8–11 to [iec-test.py](../tools/iec-test.py) after `make pair`. VICE 3.10 xplus4, 64 KiB, C1, one true-drive 1541 with DOS 325302-01+901229-05, traps off, passed separately for each unit. A disposable boot image was mounted before reset. The monitor compared the uploaded drive bytes before decompression. It checked the BAM, name, slot, turbo flags and kernel integrity, then reloaded DeskTop. The [fixture](../src/iec-test.s) wrote track 1 sector 0, verified it, deliberately changed one byte in RAM and received WR_VER_ERR. After stopping and restarting turbo it read back the original pattern. ToBASIC stopped the server and an ordinary DOS I command returned 00. After emulator exit the D64 matched the expected pattern and every other byte was unchanged. The silent-peer test in `make device-test` uses py65 and synthetic port inputs.
 
@@ -204,7 +204,7 @@ The [ROM map](rom.md#memory-map-and-reservations) includes a 55-byte 1571 instal
 
 | Model | Host file offset | Host padding | Server file offset | Staging | Drive execution |
 |---|---|---:|---|---|---|
-| 1571 | $656F | 18 | $6C41 | $4B06–$4C63 | $0300–$045D |
-| 1581 | $6DEB (vectors), $65BB (shared transport), $6E37 (filesystem) | 1 | $724C | $7306–$74C7 | $0300–$04C1 |
+| 1571 | $6571 | 18 | $6C43 | $4B06–$4C63 | $0300–$045D |
+| 1581 | $6DED (vectors), $65BD (shared transport), $6E39 (filesystem) | 1 | $724E | $7306–$74C7 | $0300–$04C1 |
 
 See [BAM handling](bam.md#implemented-file-operations) for the independent GEOS file tests.

@@ -270,7 +270,6 @@ installReal:
 installSD:
     overlay tcbm
 
-    .define StartupCredit "ENHANCED BY YTM/ELYSIUM IN 2026!"
     .include "summary.s"
     .include "pc-config.s"
 .segment "START"

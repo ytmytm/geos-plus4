@@ -100,8 +100,8 @@ inputName: .res 8,0
     .byte 152,BOLDON,"Loading DESK TOP from "
 bootLetter: .byte "A",PLAINTEXT,0
     jsr i_PutString
-    .word 78               ; center the 162-pixel credit in the system font
-    .byte 172,StartupCredit,0
+    .word 37               ; center the 243-pixel bold outline in the system font
+    .byte 172,BOLDON,OUTLINEON,"Enhanced by YTM/Elysium in 2026",PLAINTEXT,0
     rts
 slot: .byte 0
 driveX: .byte 40,176,40,176
