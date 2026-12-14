@@ -17,10 +17,10 @@ start:
     php
     sei
     ; DOS IRQ $F9A2 latches write-protect transitions while turbo is off.
-    lda $1c
+    lda enableShadow
     beq :+
-    lda #0
-    sta $1c
+    lsr $1c
+    bcc :+
     jsr invalidate
 :   PushB $49
     lda $180f
@@ -56,7 +56,7 @@ command:
     sta $77                 ; DOS LISTEN and TALK addresses
     eor #$60
     sta $78
-    jmp exitTurbo
+    bcs exitTurbo           ; carry from CMP #TURBO_LISTEN
 :   cmp #TURBO_INIT
     bne block
     ; DeskTop calls NewDisk even for a page change on the same volume.
@@ -91,7 +91,7 @@ block:
     jsr sendByte
     iny
     bne :-
-    jmp DriveLoop
+    beq DriveLoop
 write:
     jsr invalidate
     jsr D_DUNK8_1
@@ -414,7 +414,9 @@ state: .byte SHADOW_RESET
 sense:
     lda $1c00
     and #$10
-    bne sensed
+    cmp $1e                 ; compare with the last DOS sensor sample
+    sta $1e
+    beq sensed
 invalidate:
     lda #SHADOW_RESET
     sta state

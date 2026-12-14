@@ -34,11 +34,11 @@ start:
     jmp loop                ; PA7 retains a change until the next seek
 .else
     ; DOS IRQ $F9A2 -> $A634 -> $AB96 records transitions during ExitTurbo.
-    lda $1c
+    lda enable
     beq loop
-    lda #0
-    sta $1c
-    beq invalidate
+    lsr $1c
+    bcc loop
+    bcs invalidate
 .endif
 change:
     sta $77
@@ -62,7 +62,9 @@ loop:
 .else
     lda $1c00
     and #$10
-    bne :+
+    cmp $1e
+    sta $1e
+    beq :+
 .endif
     lda #SHADOW_RESET
     sta state

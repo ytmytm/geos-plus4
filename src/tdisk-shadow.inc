@@ -12,7 +12,9 @@ idle:
     bcs invalidate
     lda $01
     and #$10
-    bne poll
+    cmp $24
+    sta $24
+    beq poll
 invalidate:
     lda #SHADOW_RESET
     sta state
@@ -33,12 +35,9 @@ dispatch:
     jmp $0410
 query:
     sei
-    lda #<$058b
-    sta $16
-    lda #>$058b
+    jsr $0420              ; normal T/S packet and LED off, pointer now $0300
+    lda #>state
     sta $17
-    jsr $048b              ; normal two-byte T/S packet
-    jsr $04dc
     lda state
     ora selector
     sta state
