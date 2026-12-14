@@ -1,6 +1,6 @@
 --- a/src/joyport/joyport.c
 +++ b/src/joyport/joyport.c
-@@ -1285,7 +1285,7 @@
+@@ -1285,13 +1285,13 @@
      },
  #ifdef HAVE_LIGHTPEN
      { JOYPORT_ID_LIGHTPEN_U,       /* device id */
@@ -9,6 +9,25 @@
        lightpen_u_joyport_register, /* resources init function */
        NULL,                        /* resources shutdown function */
        NULL                         /* cmdline options init function */
+     },
+     { JOYPORT_ID_LIGHTPEN_L,       /* device id */
+-      VICE_MACHINE_LIGHTPEN,       /* emulators this device works on */
++      VICE_MACHINE_LIGHTPEN | VICE_MACHINE_PLUS4,
+       lightpen_l_joyport_register, /* resources init function */
+       NULL,                        /* resources shutdown function */
+       NULL                         /* cmdline options init function */
+@@ -1806,6 +1806,11 @@
+         return -1;
+     }
+
++    if (machine_class == VICE_MACHINE_PLUS4 && port == JOYPORT_PLUS4_SIDCART &&
++        strcmp(param, "pcjoy") == 0) {
++        return set_joyport_device(JOYPORT_ID_LIGHTPEN_L, extra_param);
++    }
++
+     do {
+         if (strcmp(id_match[i].name, param) == 0) {
+             temp = id_match[i].id;
 --- a/src/plus4/plus4.c
 +++ b/src/plus4/plus4.c
 @@ -414,7 +414,7 @@
@@ -22,7 +41,7 @@
      1,                  /* has +5vdc line on this port */
 --- a/src/joyport/lightpen.c
 +++ b/src/joyport/lightpen.c
-@@ -480,8 +480,28 @@
+@@ -480,13 +480,38 @@
  };
  #endif
 
@@ -51,12 +70,58 @@
      return joyport_device_register(JOYPORT_ID_LIGHTPEN_U, &lightpen_u_joyport_device);
  }
 
-@@ -565,6 +585,16 @@
+ int lightpen_l_joyport_register(void)
+ {
++    if (machine_class == VICE_MACHINE_PLUS4) {
++        lightpen_l_joyport_device.name = "PC joystick (mouse, PAL)";
++        lightpen_l_joyport_device.read_potx = pen_read_x;
++        lightpen_l_joyport_device.read_poty = pen_read_y;
++    }
+     return joyport_device_register(JOYPORT_ID_LIGHTPEN_L, &lightpen_l_joyport_device);
+ }
+
+@@ -545,6 +570,25 @@
+ {
+     chip_trigger_callback = trigger_callback;
+     return 0;
++}
++
++/* The GTK pen path supplies absolute coordinates without mouse grab.
++   Give the stick a neutral area and reach full travel before the border. */
++static uint8_t stick_axis(int offset, int range)
++{
++    if (offset > range) {
++        return 248;
++    }
++    if (offset < -range) {
++        return 8;
++    }
++    if (offset > 16) {
++        return 128 + (offset - 16) * 120 / (range - 16);
++    }
++    if (offset < -16) {
++        return 128 + (offset + 16) * 120 / (range - 16);
++    }
++    return 128;
+ }
+
+ /* Update lightpen coordinates and button status.
+@@ -565,6 +609,26 @@
          return;
      }
 
 +    if (lightpen_enabled && machine_class == VICE_MACHINE_PLUS4) {
 +        lightpen_value = 0;
++        if (lightpen_type == LIGHTPEN_TYPE_PEN_L) {
++            pen_x = pen_y = 128;
++            if (x >= 0 && y >= 0) {
++                pen_x = stick_axis(x - 192, 128);
++                pen_y = stick_axis(y - 136, 80);
++                lightpen_value = ((buttons & LP_HOST_BUTTON_LEFT) ? JOYPORT_LEFT : 0)
++                               | ((buttons & LP_HOST_BUTTON_RIGHT) ? JOYPORT_RIGHT : 0);
++            }
++            return;
++        }
 +        pen_x = pen_y = 255;
 +        if (x >= 32 && x < 352 && y >= 40 && y < 240) {
 +            pen_x = (uint8_t)(45 + (x - 32) * 181 / 319);
