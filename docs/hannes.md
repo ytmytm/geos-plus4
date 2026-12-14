@@ -71,6 +71,16 @@ Run `make ted-vice` to build `build/ted-vice/xplus4` with the usual input patche
 
 `make ted-test` requires Pillow. In xplus4 3.10 with C1, a true 1541 #8, a temporary D64 and 256 KiB Hannes, the [monitor test](../tools/ted-test.py) freezes DeskTop at MainLoop and runs a delay below $1000 with IRQs masked. It holds each mapping for several frames so a screenshot captures the entire effect. Selecting $7E at $FD16 changed zero pixels in both builds. With the home bank selected, enabling C1 via $FF3E changed 62190 pixels in the ordinary input build and zero in the diagnostic build. See home.png, hannes.png and rom.png in each build directory. This measures a sustained mapping, not the duration or frequency of normal flashes.
 
+#### YAPE 1.3.0 cross-check
+
+`make yape-probe` builds three standalone [programs](../src/ted-probe.s) in `build/yape/`. They replay the $9800–$BFFF bytes captured at MainLoop by the VICE test. No GEOS code runs during the comparison. The first two file bytes encode $1001, BASIC executes SYS 4109 ($100D) and the mapping loop runs at $0700. The largest ld65 map (hannes.map) ends at $3967, leaving 1687 bytes in the probe's $3000-byte output region. Production ROM usage is unchanged.
+
+1. Select PAL Plus/4 with 256 KiB Hannes. Split the matching geos.bin into two 16384-byte halves. For $FDDA (VICE C1), use **ROM C2 LOW** and **ROM C2 HIGH** in YAPE's INI. The C1 entries there did not select our image at $FDDA.
+2. Autostart home.prg, hannes.prg and rom.prg separately and capture Raw PNG with F6. Each program stops in a loop until reset. A red border means the CPU check failed. Discard that run. Hannes writes a marker to $7E:$9800 and checks that the home byte survived. ROM checks $9800 against geos.bin offset $1800.
+3. Compare each frame with its own emulator's home frame in RGB. In the 384×288 captures the active 320×200 area starts at (32,41) in YAPE and (32,40) in VICE.
+
+On Windows YAPE 1.3.0 the Hannes capture matched home byte for byte. Selecting the cartridge through $FF3E changed **62190 pixels**. Every changed coordinate matched the ordinary VICE 3.10 result after aligning the active areas. Both emulators agree for the sustained mappings tested. The result leaves physical TED timing during short ROM calls open.
+
 ### DeskTop page changes
 
 The old 1541 cache indexed eight tags by sector modulo eight. Other models shared one active cache. DeskTop calls NewDisk even for a page key, so the old initialization path discarded cached sectors on every change. The old 1541 activity LED also came on before checking for a hit. It now lights for physical operations.

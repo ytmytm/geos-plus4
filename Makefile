@@ -250,12 +250,19 @@ icon-copy-test: pair
 	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1571
 	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1581
 
-.PHONY: ted-vice ted-test
+.PHONY: ted-vice ted-test yape-probe
 ted-vice:
 	python3 tools/input-vice.py "$(VICE_BUILD)" --ted-ram
 
 ted-test: input-vice ted-vice pair
 	python3 tools/ted-test.py
+
+yape-probe: ted-test
+	mkdir -p build/yape
+	for mode in home hannes rom; do \
+		ca65 -D "$$(echo $$mode | tr a-z A-Z)" src/ted-probe.s -o build/yape/$$mode.o && \
+		ld65 -C src/ted-probe.cfg build/yape/$$mode.o -o build/yape/$$mode.prg -m build/yape/$$mode.map || exit 1; \
+	done
 
 .PHONY: input-vice input-cart-test
 input-vice:

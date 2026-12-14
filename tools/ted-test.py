@@ -9,7 +9,8 @@ for variant in ("input-vice", "ted-vice"):
     disk = work/"ted.d64"
     disk.write_bytes(Path("build/GEOS.D64").read_bytes())
     commands = ["break $d90a", "g", "delete", "> $055d 08 12", setup_return("S"),
-                "break $c2f6", "g", "delete", "break $0713"]
+                "break $c2f6", "g", "delete",
+                f'bsave "{work}/desktop.bin" 0 $9800 $bfff', "break $0713"]
     for name, bank, mapping in (("home", "ff", "3f"), ("hannes", "7e", "3f"), ("rom", "ff", "3e")):
         (work/f"{name}.png").unlink(missing_ok=True)
         commands += [f"> $0700 78 a9 {bank} 8d 16 fd 8d {mapping} ff a0 00 a2 00 ca d0 fd 88 d0 f8 ea",
