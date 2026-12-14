@@ -114,13 +114,30 @@ The calibrator finds the driver by name and patches its first data sector in pla
 
 Run [`make pcjoy-test`](../tools/pcjoy-test.py) with py65. The test runs both applications from the local D64 with synthetic SID readings, simulated dialogs and disk calls, and the Plus/4 kernel's Ddiv. It stops before WriteBuff and checks the entire sector in memory. With maxMouseSpeed 97, center (61,72), up 16, down 103, left 21 and right 110, both produce divisors 6, 8, 9 and 5 in left/right/up/down order. A separate run of the original C64 driver checks neutral, both threshold edges and motion. No hardware or disk write is involved.
 
+## PC joystick adapter
+
+Use a passive analog PC gameport stick with a **SID cartridge that exposes a nine-pin paddle port**. Plug the adapter into that port. The native Plus/4 joystick sockets lack the SID potentiometer inputs. The PC connector has two rows of pins (DA-15, often called DB15). Use the pin numbers moulded into the connectors. The solder side mirrors the mating face.
+
+This is Maciej “YTM/Elysium” Witkowiak’s C64/128 adapter from `beamracer-geos/pcjoystick/pcjoystick.txt` (11 June 1999, revised 24 September 2001), wired for joystick A.
+
+| SID port end, DE-9 female | PC stick end, DA-15 female | Function |
+|---|---|---|
+| 3 LEFT | 2 | FIRE 1 |
+| 4 RIGHT | 7 | FIRE 2 |
+| 5 POT-Y | 6 | Vertical axis |
+| 7 +5 V | 1 | Potentiometer supply |
+| 8 GND | 4 | Button return |
+| 9 POT-X | 3 | Horizontal axis |
+
+The original note lists 1, 8, 9 or 15 for supply and 4, 5 or 12 for ground. The table uses one of each. Verify the stick’s wiring before using alternatives. Some gameport variants assign other functions to these pins. Leave unused pins open. The old note also suggests DE-9 pin 6 for conventional FIRE. Leave it open here to keep the buttons independent.
+
+The Plus/4 driver reads POTX and POTY at $FD59 and $FD5A with SID at $FD40. Like `pcj64drv.tas` and `pjdrv128.tas`, it uses active-low bits 2 and 3 for the buttons, here at $FD80. Either button confirms a calibration sample. FIRE 1 clicks in GEOS. VICE emulates these signals. This wiring still needs a physical Plus/4 test.
+
 ### Plus/4 calibration
 
 Select PC JOY with **I** and press **K**. The [calibrator](../src/input/calibrate.s) displays live decimal POTX and POTY readings. Confirm center, full left, full right, full up and full down with either FIRE button. Release both between prompts. Return has no effect during sampling. The center measurement starts with the displayed pair and collects another 255 pairs, extending each idle range by two counts at each end. Each direction uses the displayed sample at confirmation.
 
 The final press returns to setup with the countdown stopped. **Space** cancels the current attempt without replacing an earlier complete calibration. A bad range also leaves that calibration intact. You can still change drives and other settings. With PC JOY selected, **Return** in setup starts GEOS and saves the completed calibration on the final boot volume.
-
-The original adapter drawing in `beamracer-geos/pcjoystick/pcjoystick.txt` connects buttons 1 and 2 to DB9 pins 3 and 4 (LEFT and RIGHT). Both `pcj64drv.tas` and `pjdrv128.tas` mask bits 2 and 3. The Plus/4 calibrator reads these active-low bits at $FD80. VICE paddles map the two host buttons to the same lines.
 
 Each direction requires at least eight counts of travel beyond its idle boundary. The divisor is floor(travel / 8). Motion is ceil(distance beyond the boundary / divisor), capped at eight pixels per update. Y increases downwards. The runtime pointer uses FIRE 1 on bit 2.
 
