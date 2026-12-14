@@ -13,25 +13,10 @@ setup:
     beq show
     jmp release
 show:
-    lda $ff14
-    pha
-    lda $ff15
-    pha
-    lda $ff19
-    pha
-    ldx #0
-:   lda #$20
-    .repeat 4, page
-        sta screen+page*256,x
-    .endrepeat
-    lda #$71
-    .repeat 4, page
-        sta colors+page*256,x
-    .endrepeat
-    inx
-    bne :-
     ldx #39
-:   lda #$63
+:   lda #$20
+    sta screen+40*10,x      ; remove the detection message
+    lda #$63
     sta colors+40*3,x
     sta colors+40*13,x
     lda title,x
@@ -66,12 +51,6 @@ slot:
     tax
     dex
     bpl slot
-    lda #6
-    sta $ff19
-    lda #0
-    sta $ff15
-    lda #>colors
-    sta $ff14
     lda RAM_REQUEST
     cmp #'R'
     beq redraw
@@ -129,7 +108,7 @@ setupKey:
     bmi setupWait
 pressed:
     cpx #5
-    beq accept
+    beq release
     cpx #4
     beq toggle
     lda profiles,x
@@ -153,13 +132,6 @@ toggle:
     lda #'R'
 :   sta RAM_REQUEST
     jmp redraw
-accept:
-    pla
-    sta $ff19
-    pla
-    sta $ff15
-    pla
-    sta $ff14
 release:
     lda #$ff
 contacts:

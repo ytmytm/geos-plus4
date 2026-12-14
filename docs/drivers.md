@@ -78,16 +78,16 @@ Initially copy the entire overlay on every slot change, even between identical m
 
 The ROM build redirects the public SetDevice JMP at $C2B0 to [device.s](../src/device.s). Its entry at $CEE7 handles A–D. It returns X=13 for inactive drives, unsupported profiles, parallel types on C/D and unsafe calls. Other device numbers retain the original $D51D handler. Success runs the code at $D530 with the limit at $D537 raised to 12 to set FA, drive type and curDrive. EnterDeskTop now guards OpenDisk after a failed selection.
 
-The selector is saved during boot while the high RAM is writable under ROM. The [startup probes](devices.md#startup-probes-for-a-and-b) set both profiles. In the integration test B uses the 1551 driver at its original physical #9. The original port table remains intact. A second test uses U0 on both ports. Only D64 overlays are present. The four-slot resolver is still a separate experiment.
+The selector is saved during boot while the high RAM is writable under ROM. The [startup probes](devices.md#startup-probes-for-a-and-b) set the four profiles. In the integration test B uses the 1551 driver at its original physical #9. The original port table remains intact. A second test uses U0 on both ports. Only D64 overlays are present. The four-slot resolver is still a separate experiment.
 
 | Resident bytes in build/desktop.map | Offset in build/high.prg including header | Purpose |
 |---|---|---|
 | $CEDB | $0F9D | Runtime cartridge selector $05, $0A or $0F |
-| $CEDC–$CEDF | $0F9E–$0FA1 | A–D profiles, 0 absent, 1 IEC 1541, 2 original 1551, 3 TCBM2SD |
+| $CEDC–$CEDF | $0F9E–$0FA1 | A–D profiles, 0 absent, 1 IEC 1541, 2 original 1551, 3 TCBM2SD, 4 RAM1541 |
 | $CEE0 | $0FA2 | Active driver kind |
-| $CEE1–$CF79 | $0FA3–$103B | Selection, bridge template and guarded OpenDisk |
+| $CEE1–$CF78 | $0FA3–$103A | Selection, bridge template and guarded OpenDisk |
 
-The switch occupies 159 bytes, leaving no spare bytes before $CF7A. The [cartridge](../src/cart.s) dispatches through $800A (ROM file offset $000A). Its unrolled loops copy exactly six pages and $D2 bytes into RAM under ROM. They leave $96D2–$97FF intact and use no GEOS zero-page registers.
+The switch occupies 158 bytes, leaving $CF79 free. The [cartridge](../src/cart.s) dispatches through $800A (ROM file offset $000A). The base copy spans six pages and $D2 bytes under ROM. The IEC and RAM1541 installers then apply [their own ranges](rom.md#sharing-d64-code-in-rom). They leave $96D2–$97FF intact and use no GEOS zero-page registers.
 
 A same-drive selection skips replacement, including a call from EnterTurbo. For a change, the routine checks stack space and rejects a direct return to the overlay pages. It calls ExitTurbo before overwriting code. It saves $0100–$010F on the stack, installs a 16-byte bridge there with IRQs masked and calls it with A=driver kind, X=selector and Y=unit. The ROM service returns X=0 for the restore loop. The bridge restores the system ROM selector and RAM visibility. SetDevice restores the original stack-page bytes and interrupt state. Calls require the normal GEOS RAM mapping with the system ROM selected underneath. The guard checks the immediate caller only. Do not initiate swaps inside nested driver operations.
 
@@ -168,11 +168,11 @@ ExitTurbo preserves X on success and leaves the code resident. The current Purge
 
 ### Memory and verification
 
-The [ROM map](rom.md#memory-map-and-reservations) puts the 55-byte copy loop at $C767. The host overlay at file offset $479E maps at $C79E and executes at $9000–$96D1. build/iec1541.map allocates all 1746 bytes including internal padding. The shared GEOS tail starts at $96D2. Drive code at file offset $4E70 maps at $CE70, stages at $5306–$563E and executes at $0300–$0638 on the 1541. build/drive1541.map leaves 199 bytes before the sector buffer at $0700. The startup bridge has six bytes free before $07D9 and the probe has 32 bytes free before $0C00.
+The [ROM map](rom.md#memory-map-and-reservations) places the 36-byte installer at $CBA2. The 856 transport bytes begin at ROM file offset $4BC6 ($CBC6). The resulting overlay executes at $9000–$96D1. build/iec1541.map allocates all 1746 bytes including internal padding. The shared GEOS tail starts at $96D2. Drive code at file offset $4F20 maps at $CF20, stages at $5306–$563E and executes at $0300–$0638 on the 1541. build/drive1541.map leaves 199 bytes before the sector buffer at $0700. The startup bridge has ten bytes free before $07D9. PROBE has 147 bytes free before $1000.
 
 Run `make iec-test` for D or pass the xplus4 path and unit 8–11 to [iec-test.py](../tools/iec-test.py) after `make pair`. VICE 3.10 xplus4, 64 KiB, C1, one true-drive 1541 with DOS 325302-01+901229-05, traps off, passed separately for each unit. A disposable boot image was mounted before reset. The monitor compared all 825 drive bytes before decompression. It checked the BAM, name, slot, turbo flags and kernel integrity, then reloaded DeskTop. The [fixture](../src/iec-test.s) wrote track 1 sector 0, verified it, deliberately changed one byte in RAM and received WR_VER_ERR. After stopping and restarting turbo it read back the original pattern. ToBASIC stopped the server and an ordinary DOS I command returned 00. After emulator exit the D64 matched the expected pattern and every other byte was unchanged. The silent-peer test in `make device-test` uses py65 and synthetic port inputs.
 
-VICE stopwatch readings for unit 11 start at $D90A just before injecting F2. Both runs used the same paired D64. The old ROM was rebuilt from ec4abbe. Counts include the initial detection delay and drive upload where applicable.
+Historical VICE stopwatch readings before multi-drive detection and menu support for unit 11 start at $D90A just before injecting F2. Both runs used the same paired D64. The old ROM was rebuilt from ec4abbe. Counts include the initial detection delay and drive upload where applicable.
 
 | Milestone | U1 cycles | Turbo cycles |
 |---|---:|---:|

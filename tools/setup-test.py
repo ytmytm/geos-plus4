@@ -29,14 +29,21 @@ def exercise(profiles, banks, start, keys, expected, ram, offer):
     m[unit] = start
     m[labels["hannesBanks"]] = banks
     m[0xff14:0xff1a] = range(6)
-    cpu = MPU(memory=m, pc=labels["setup"])
-    cpu.stPushWord(0x3fff)
+    m[0x8000:0xfc00] = rom[:0x7c00]
+    cpu = MPU(memory=m, pc=labels["showProgress"])
     m.key = (127, 16)  # SPACE after detection
     contacts = {"A": (253, 4), "B": (247, 16), "C": (251, 16), "D": (251, 4),
                 "R": (251, 2), "RETURN": (254, 2)}
     queue = iter([*keys, "RETURN"])
     for _ in range(30000):
-        if cpu.pc == 0x4000:
+        if cpu.pc == labels["stageSystem"]:
+            assert m[0xff14] == 0x60
+            line = 0x6400+40*13
+            assert m[line+10:line+14] == [8,15,12,4]  # HOLD
+            # Skip staging and probing. Exercise the real video handoff.
+            cpu.pc = labels["setup"]
+            cpu.stPushWord(labels["restoreVideo"]-1)
+        if cpu.pc == 0x100d:
             break
         if cpu.pc == labels["setupWait"]:
             assert m[0xff14] == 0x60
@@ -53,7 +60,7 @@ def exercise(profiles, banks, start, keys, expected, ram, offer):
             # Release after the sample, including the debounce wait for R.
             m.key = None
         cpu.step()
-    assert cpu.pc == 0x4000 and cpu.sp == 255 and m[unit] == expected
+    assert cpu.pc == 0x100d and cpu.sp == 255 and m[unit] == expected
     assert m[0xff14:0xff1a] == list(range(6)) and m[0xfd30] == 255
     assert m[0x600] == (82 if ram else 0)
     assert m[base:base+4] == profiles

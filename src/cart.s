@@ -78,8 +78,51 @@ start:
     bne :-
     lda $fb
     sta selectBank+1
+.export showProgress, stageSystem, restoreVideo
+showProgress:
+    ; Save BASIC's screen before staging code over its text and color RAM.
+    lda $ff14
+    pha
+    lda $ff15
+    pha
+    lda $ff19
+    pha
+    jsr progress
+stageSystem:
     jsr copySystem
     jmp mount
+
+progress:
+    ldx #0
+:   lda #$20
+    .repeat 4, page
+        sta screen+page*256,x
+    .endrepeat
+    lda #$71
+    .repeat 4, page
+        sta colors+page*256,x
+    .endrepeat
+    inx
+    bne :-
+    ldx #39
+:   lda scanning,x
+    and #$3f
+    sta screen+40*10,x
+    lda prompt,x
+    and #$3f
+    sta screen+40*13,x
+    dex
+    bpl :-
+    lda #6
+    sta $ff19
+    lda #0
+    sta $ff15
+    lda #>colors
+    sta $ff14
+    rts
+scanning: .byte "      GEOS PLUS/4  DETECTING DRIVES     "
+prompt:   .byte "          HOLD SPACE FOR SETUP          "
+    .assert *-scanning = 80, error, "progress row width"
 
 ; Copy whole pages and the remaining bytes from ROM to RAM underneath it.
 .macro copy source, dest, length
@@ -306,6 +349,13 @@ select:
     jsr $ffc3
 launch:
     jsr initRAM
+restoreVideo:
+    pla
+    sta $ff19
+    pla
+    sta $ff15
+    pla
+    sta $ff14
     jmp $100d               ; SYS4109 from the SFX header
 name: .byte "CD:GEOS.D64"
 endName:
