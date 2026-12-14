@@ -66,7 +66,9 @@ run(["ld65", "-C", ref/"drv1551-disasm/drv1551.cfg", out/"1551-open.o",
      "-o", out/"1551-open.bin", "-m", out/"1551-open.map"], check=True)
 runtime = (out/"1551-open.bin").read_bytes()
 # The ROM replaces the TDISK fallback, ReadBlock and OpenDisk.
-assert runtime[:0x27c] == original[:0x27c]
+assert runtime[:0xf9] == original[:0xf9]
+assert runtime[0xf9:0xfc] == bytes.fromhex("4c dc 90")
+assert runtime[0xfc:0x27c] == original[0xfc:0x27c]
 assert runtime[0x2b0:0x2fc] == original[0x2b0:0x2fc]
 assert runtime[0x327:0x3f3] == original[0x327:0x3f3]
 assert runtime[0x43b:] == original[0x43b:]

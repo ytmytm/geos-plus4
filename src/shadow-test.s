@@ -22,6 +22,9 @@ second:
     stx $5202
     jsr VerWriteBlock
     stx $5203
+    jsr PurgeTurbo
+    jsr EnterTurbo
+    stx $5206
     jsr readTwice
 done:
     jmp done

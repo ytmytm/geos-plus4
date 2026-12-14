@@ -29,7 +29,7 @@ commands += [f'bsave "{work}/mode.bin" 0 $fb55 $fb55']
 for stage in ("first", "second", "done"):
     (work/f"{stage}.bin").unlink(missing_ok=True)
     commands += [f"break ${symbols[stage]:04x}", "g $2000" if stage == "first" else "g",
-                 "delete", f'bsave "{work}/{stage}.bin" 0 $5000 $5205']
+                 "delete", f'bsave "{work}/{stage}.bin" 0 $5000 $5206']
     if stage == "first":
         commands += [f'attach "{work}/2.{ext}" 8']
 if ram == "1024":
@@ -58,11 +58,11 @@ for n, stage in enumerate(("first", "second", "done"), 1):
     tags = (b"\x00\x74", b"\x74\xf4") if n == 2 else (b"\x74\xf4",)
     if model != "1541":
         tags = (b"\0\1",)
-    assert result[516:] in tags, (stage, result[512:])
+    assert result[516:518] in tags, (stage, result[512:])
     assert result[:512] == image[:256]*2, (stage, result[2], result[258])
 if ram == "1024":
     assert (work/"passes.bin").read_bytes() == bytes([2])
     print("Hannes 1 MiB, 3200 distinct 256-byte patterns through the GEOS ROM bridge OK")
-assert result[514:516] == bytes(2)
+assert result[514:516] == bytes(2) and result[518] == 0
 assert (work/f"2.{ext}").read_bytes() == image
 print(model, ram, "Hannes shadow miss/hit, same-ID replacement without OpenDisk, write, verify and refill OK")

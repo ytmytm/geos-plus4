@@ -230,7 +230,9 @@ __ExitTurbo:
 
 ; ----------------------------------------------------------------------------
 __PurgeTurbo:
-	jsr	__ExitTurbo
+        ; The ROM boot path has no disk-side TDISK fallback. Stop the
+        ; server but keep the resident flag for the next M-E, as on IEC.
+        jmp __ExitTurbo
 PurTur0:
 	ldy curDrive
 	lda #0
