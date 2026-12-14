@@ -1,6 +1,6 @@
 # BAM handling on a 64 KiB GEOS Plus/4
 
-The [native overlays](../src/drivers/native-fs.inc) keep the header at $8200 and one additional page at $8900 for the active medium. D71 fits entirely. D81 alternates two pages in this buffer. Hannes is optional. The GEOS file routines use this layout on 64 KiB. The design notes below also cover integration work that remains open.
+The [native overlays](../src/drivers/native-fs.inc) keep the header at $8200 and one additional page at $8900 for the active medium. D71 fits entirely. D81 alternates two pages in this buffer. Hannes is optional. The GEOS file routines use this layout on 64 KiB.
 
 ## Implemented file operations
 
@@ -34,27 +34,15 @@ Shared LOKERNAL includes file code and the reu segment, plus ramexp2 on C64 and 
 
 ## Bitmap placement
 
-The first three rows describe the current ROM. The last two are possible extensions.
-
 | Format | $8200 | $8900 | Page changes |
 |---|---|---|---|
 | D64 | 18/0 | unused | none |
 | Double-sided D71 | 18/0 | 53/0 | none |
 | D81 | 40/0 | 40/1 or 40/2 | track boundary 40/41 |
-| D80, optional | 39/0 | 38/0 or 38/3 | by track range |
-| D82, optional | 39/0 | also 38/6 and 38/9 | as for D80 |
+**1571.** For tracks 36–70 the count is at $8200 + $DD + (t − 36) and the bitmap at $8900 + 3 × (t − 36) + (s div 8). Changing one block modifies two sectors. CalcBlksFree only needs the counts at $8200.
 
-**1571.** GetDirHead in drv/drv1571.s checks bit 7 at $8203. For tracks 36–70 the count is at $8200 + $DD + (t − 36) and the bitmap at $8900 + 3 × (t − 36) + (s div 8). Changing one block modifies two sectors. PutDirHead must handle both. CalcBlksFree only needs the counts at $8200. Skip 53/0 in single-sided mode.
-
-**1581.** Select the page by track range 1–40 or 41–80. The count is at $8900 + $10 + 6 × ((t − 1) mod 40). The bitmap byte is 1 + (s div 8) bytes later. Shift 1 left by (s mod 8) for the mask. Skip track 40 in CalcBlksFree as in drv/drv1581.s. Check SetNextFree, AllocateBlock, FreeBlock and the direct read of dir2Head+$FA. Remove the ExitTurbo assumption that StashRAM can save dir3Head inside the driver image.
+**1581.** Tracks 1–40 use 40/1 and tracks 41–80 use 40/2. The count is at $8900 + $10 + 6 × ((t − 1) mod 40). The bitmap byte is 1 + (s div 8) bytes later. The bit mask is 1 shifted left by (s mod 8). CalcBlksFree skips track 40.
 
 **DeskTop.** The [patched file copy path](desktop.md#why-an-empty-d81-was-full-on-the-second-batch) saves the current page at $7E00 and four bytes of allocation state at $7F00. Restoring those bytes keeps the free block count and the D81 page identity across overlay changes. The original $9C80 buffer would corrupt TED colors. Whole-disk operations still need a separate audit.
 
-**Page switching.** In `~/Maciejdev/c128-geos-ciaide/acme/geos/drv/ide-hdd.tas` CheckBAMSector preserves r1 and r4, writes every previous valid page and sets memSectorBAM before reading. The Plus/4 port needs additional checks.
-
-1. Compare slot, media generation and track/sector. Stop writes if media identity becomes uncertain. Retain the dirty state.
-2. On page change flush a dirty page to the confirmed original medium. On failure retain the buffer and its key and abort switching. Leave the current driver in place.
-3. Invalidate the buffer before reading. Assign the new key only on success. A partial read destroys the previous contents. An I/O error cannot serve as the FindBAMBit result in Z. Callers must handle errors before modifying the map.
-4. PutDirHead also flushes the last dirty page. Report inconsistency after a partial multi-sector write. Paging cannot guarantee rollback after failure.
-
-Test on image copies. Cover D71 tracks 35/36 and 70, D81 tracks 40/41 and 80, returning to the previous page, read and write failures and media swaps with identical IDs. Reopen without shadow and compare bitmaps and counts.
+**Page switching.** I used my [CIAIDE driver](sources.md) as a reference. On the Plus/4, `selectPage` preserves r1 and r4 across `flush` and `fetch`. The [1581 code](../src/drivers/native-fs.inc) clears `pageNumber` before reading and sets it only on success. A write error returns to the caller before the next page can overwrite the dirty buffer.

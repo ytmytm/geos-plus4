@@ -1,6 +1,6 @@
 # Devices, Configure and media
 
-The [paired build](release.md) uses a 32 KiB ROM and four logical drive slots on a 64 KiB Plus/4. The ROM contains the startup menu, kernel and drivers. The disk supplies the patched DESK TOP. Optional Hannes memory provides a RAM disk and shared sector cache. The implementation uses the name shadow for this cache.
+All [ROM variants](release.md) support four logical drive slots on a 64 KiB Plus/4. The standard ROM and Magic64 load the patched DESK TOP from disk. Magic128 includes it in ROM. Optional Hannes memory provides a RAM disk and a shared sector cache called shadow in the code.
 
 ## Boot from BASIC
 
@@ -33,7 +33,7 @@ A GEOS letter selects a slot. The slot profile determines how the driver reaches
 
 ### Mapping GEOS numbers to hardware
 
-Resolve each GEOS number through the current four-entry slot table. Its values are stable device identities, with zero for an empty slot. The device record selects the transport before looking up an address. Preserve identity across swaps so the mounted medium, drive code state, BAM and shadow follow the drive.
+The four [slot profiles](drivers.md#first-resident-switch) at $CEDC–$CEDF select the transport and driver. Zero means an empty slot. When a TCBM drive moves, its profile records the original physical port.
 
 | Transport | Address after a swap | Operation on the drive |
 |---|---|---|
@@ -78,11 +78,11 @@ Both letters can have the same driveType. The profile distinguishes the transpor
 
 **py65 results.** [make desktop-test](../tools/desktop-test.py) confirms the three calls and guards for absent C, clear bit 6 or occupied D. It starts at $5374/$5377 with stubbed drive services. Menu availability remains unverified. Simply setting the RAM flag risks trouble. TCBM2SD stubs ChangeDiskDevice and Arduino U0> writes EEPROM.
 
-**Three visible icons.** A and B are working positions. C is a visible swap source. A fourth configured drive waits off screen. Follow the [1997 DeskTop128 carousel](desktop.md#three-icons-and-four-drives) for the rotation order. A swap must change the drive reached by applications at the corresponding GEOS number. Moving icons alone is insufficient. A hidden drive is still available to EnterDeskTop.
+**Three visible icons.** A and B are working positions. C is a visible swap source. A fourth configured drive waits off screen. I kept the rotation order from my [1997 DeskTop128 patch](desktop.md#three-icons-and-four-drives). The swap changes which drive applications reach at each GEOS number. The disk search in EnterDeskTop includes the hidden drive.
 
 ### Physical renumbering
 
-The 1997 patch calls SetDevice for the old number and ChangeDiskDevice ($C2BC) for the new one. The local C64 sources under `~/Maciejdev/beamracer-geos/geos/drv/` show actual device changes. In drv1541.s and drv1571.s the drive-side Drv_ChngDskDev writes $77 and $78. The 1581 driver sends U0> with the new number. Use physical changes for supported IEC swaps and keep GEOS state synchronized with the result. Test the model and firmware before relying on a temporary address.
+My 1997 DeskTop128 patch calls SetDevice for the old number and ChangeDiskDevice ($C2BC) for the new one. The local C64 sources under `~/Maciejdev/beamracer-geos/geos/drv/` show actual device changes. In drv1541.s and drv1571.s the drive-side Drv_ChngDskDev writes $77 and $78. The 1581 driver sends U0> with the new number.
 
 The [original 1551 driver](../reference/geos/drv1551-disasm/drv1551.s) masks the request with AND #$09 at $90B6. It sends command $80. TDISK's first dispatch entry at $057D contains $04C5, so RTS enters $04C6. It copies $058B to $66 and jumps to $C20D in 318008-01. The ROM changes only bit 2 of $4002, based on the inverted low bit of the number. There are exactly two physical choices.
 
@@ -102,6 +102,8 @@ Never issue a physical number change to either TCBM type during a GEOS swap. The
 
 ### EnterDeskTop
 
+Magic128 loads [DeskTop from ROM](rom.md#magic-cart) on every return. The following disk search applies to the standard ROM and Magic64.
+
 In 3.53 entry $C22C leads to $C05D. The original selects the other drive with EOR #1 and can prefer RAM. The [ROM change](../src/kernel/kernel.s) occupies exactly $C06B–$C09C (50 bytes, offset $012D–$015E in build/high.prg including the header, map build/desktop.map). It needs no extra resident RAM. It saves the index on the stack during each attempt. The first pass uses X=$FC–$FF and accepts driveType bit 7 set. The second uses X=0–3 for physical drives. Both wrap from the current slot. Starting at C with RAM in B gives B, C, D, A. SetDevice rejects empty slots before disk access. This gives the RAM preference from `c128-geos-rom/geos/kernal/load/load1a.s` to any slot. That source checks the paired slot (current XOR 1) or loads a saved copy directly with useRamExp. If all attempts fail, show the original dialog and retry. $C09D calls SetDevice, then a guard at $C0A0 skips OpenDisk if X is nonzero. The remaining code calls GetFile and checks $8157=$34. Success restores the number from $8868 and proceeds to $C0D5.
 
 The py65 test covers all 15 nonempty masks, four starting positions, every possible RAM position, no RAM and retry. SetDevice, OpenDisk, GetFile and the dialog are simulated. VICE confirmed a real return on A. C/D are available for isolated IEC boot. The SetDevice failure test checks that OpenDisk cannot run on the previous drive.
@@ -116,7 +118,7 @@ The py65 test covers all 15 nonempty masks, four starting positions, every possi
 
 ### Startup probes for A and B
 
-The [loader](../src/boot/cart.s) captures the BASIC unit and probes both TCBM positions independently. It copies [probe.s](../src/boot/probe.s) from ROM offset $0502 to $0A00 before launching Exomizer. It checks port A readback and bit 1 of port B on each TPI ($FEF0 for #8, $FEC0 for #9) as in the Plus/4 KERNAL at $EDA9. The loader allows up to 65536 status polls for DOS initialization after a cold reset. Only a responding parallel port gets an empty OPEN on channel 15. The routine reads up to 64 bytes at $0800 and checks a CR-terminated status 73 for the stock 1551 banner or a TCBM2SD signature. On status 00 it tries U9 once. Pi1551 browser mode treats this as a version query. In the 2024 Arduino sketch UI and UJ call reload_sd_card and close the image. U9 does not enter that branch. An Arduino with a consumed power-on message may remain unrecognized. Unknown devices stay disabled. KERNAL calls can still block on a defective bus.
+The [loader](../src/boot/cart.s) captures the BASIC unit and probes both TCBM positions independently. It copies [probe.s](../src/boot/probe.s) from ROM (offset $0502 on the standard cartridge) to $0A00 before launching Exomizer. It checks port A readback and bit 1 of port B on each TPI ($FEF0 for #8, $FEC0 for #9) as in the Plus/4 KERNAL at $EDA9. The loader allows up to 65536 status polls for DOS initialization after a cold reset. Only a responding parallel port gets an empty OPEN on channel 15. The routine reads up to 64 bytes at $0800 and checks a CR-terminated status 73 for the stock 1551 banner or a TCBM2SD signature. On status 00 it tries U9 once. Pi1551 browser mode treats this as a version query. In the 2024 Arduino sketch UI and UJ call reload_sd_card and close the image. U9 does not enter that branch. An Arduino with a consumed power-on message may remain unrecognized. Unknown devices stay disabled. KERNAL calls can still block on a defective bus.
 
 After the parallel probes, startup scans [IEC](drivers.md#iec-1541-turbo) at every remaining number without a responding TPI. It stores four profiles at $079A in the bridge and prefers a detected unit from the saved GEOS setup, then the BASIC unit if available. [Keyboard setup](rom.md#keyboard-setup) can override that choice and allocate a RAM drive to an empty slot. An absent A does not block B. The [SD2IEC prototype](drivers.md#sd2iec-compatibility) checks the version banner and queries the mounted image with G-P. Setup shows SD2/D64, SD2/D71 or SD2/D81. The native IEC paths recognize the tested 1571 and 1581 DOS banners. The 1571 path requests double-sided mode with U0>M1. A D64 in this drive is outside the tested profile.
 
@@ -136,37 +138,33 @@ In the [original](../reference/geos/drv1551-disasm/drv1551.s) __EnterTurbo check
 
 Six images match the local tdisk 1551.usr. P4GEOS3B.D64 ends with checksum $A8 instead of $28. P4GEOS4B.D64 computes $06 and $CA against stored $8D and $28. The set includes GEOS 3.52. Code from geos_3_53.d64 and geos_3_53_demo.d64 matches the valid copies. Originals remain intact.
 
-DeskTop P/4 also embeds the complete 508-byte USR in VLIR record 1. Its [formatter](archaeology.md#what-survives-a-format) saves and restores 416 bytes of drive RAM around N0 and calls SaveFile with the embedded utility on the success path. It calls private 1551 addresses $906E, $9071, $9074, $9077, $907E and $9083. Block this path on incompatible overlays until it uses transport-aware formatting. The embedded file can supply a reference for the ROM build. It does not remove the original cold-start dependency by itself.
+DeskTop P/4 also embeds the complete 508-byte USR in VLIR record 1. Its [formatter](archaeology.md#what-survives-a-format) saves and restores 416 bytes of drive RAM around N0 and calls SaveFile with the embedded utility on the success path. It calls private 1551 addresses $906E, $9071, $9074, $9077, $907E and $9083. Avoid this formatter on other transports. The ROM supplies the drive code independently of DeskTop.
 
 The [probe](../src/boot/probe.s) recognizes the exact reply `73,CBM DOS V2.6 TDISK,00,00` from 318008-01 on either port. Similar strings or a syntax error alone do not trigger drive RAM writes. The banner is a compatibility heuristic, not a ROM checksum.
 
-The cartridge copies the decoded 500 bytes from the last 500 bytes of the DRIVERS segment in [ROM](rom.md#memory-map-and-reservations) to temporary host RAM $5C06–$5DF9. Each M-W command is assembled separately at $0840–$085E so the same source bytes can serve both drives. Twenty 31-byte OPEN commands each carry 25 data bytes. The [upload](../src/boot/upload.s) starts after setup and mounting so the staged server includes the selected cache mode. A nonzero DOS status stops the upload and returns to setup with the failed drive letter. [The py65 test](../tools/probe-test.py) checks every packet and early termination.
+The 500 decoded bytes occupy the end of DRIVERS in the [standard ROM](rom.md#memory-map-and-reservations) and the start of UPLOAD in Magic Cart bank 3. The loader stages them in host RAM $5C06–$5DF9. Each M-W command is assembled separately at $0840–$085E so the same source bytes can serve both drives. Twenty 31-byte OPEN commands each carry 25 data bytes. The [upload](../src/boot/upload.s) starts after setup and mounting so the staged server includes the selected cache mode. A nonzero DOS status stops the upload and returns to setup with the failed drive letter. [The py65 test](../tools/probe-test.py) checks every packet and early termination.
 
 After all twenty acknowledgments, initDrives sets the corresponding turboFlags byte ($8492 or $8493) to $80. The original EnterTurbo path sends M-E $0400 and sets bit 6. ExitTurbo clears bit 6 while retaining bit 7 for later reentry. This bypasses the file lookup on cold boot. The [ROM driver](../src/drivers/1551.s) routes PurgeTurbo through ExitTurbo and retains bit 7. A drive-only reset can still destroy the uploaded code without clearing the host flag.
 
 ## TCBM2SD
 
-In the [2024 version](../reference/geos/drv1551.s) GetTCBMPortOffs returns $30, data loops hardcode $FEF0–$FEF3 and ChangeDiskDevice and NewDisk return success immediately. Boot sets NUMDRV=1. The ROM build selects the port-specific access code for #8 or #9. See [two-port tests](drivers.md#tcbm2sd-on-both-ports).
+In my [2024 version](../reference/geos/drv1551.s) GetTCBMPortOffs returns $30, data loops hardcode $FEF0–$FEF3 and ChangeDiskDevice and NewDisk return success immediately. Boot sets NUMDRV=1. The ROM build selects the port-specific access code for #8 or #9. See [two-port tests](drivers.md#tcbm2sd-on-both-ports).
 
 Channel 15 takes six hexadecimal bytes `55 30 op track sector 01`. Operation $00 reads and $02 writes 256 bytes. Arduino accepts these forms only inside an image. Fast loading has different semantics. Block handling in tcbm2sd.ino uses di_get_ts_image_offs and seekSet. Write acknowledgment precedes file->write and its result is used for debugging. ACK alone cannot establish durability. VerWriteBlock aliases WriteBlock. Reliable writes need firmware error handling, synchronization confirmation and independent readback bypassing shadow.
 
-A proposed read-only firmware query would return version, image type and size, write availability and a mount counter that also changes on card removal. Current U0 cannot be assumed to provide these. The current ROM uses D64 for U0 and bypasses the shared cache. Reading a distant track is an unsafe size probe.
+The ROM uses D64 for U0 and bypasses the shared cache. The protocol provides no reliable indication of image replacement.
 
 ## Geometry and BAM
 
-The image format is independent of slot and transport. D80/D82 are future targets for both Pi1551 image emulation and TCBM2SD. Check the actual mode for track and sector access before enabling a format. Stock 1551 hardware gains no new geometry from address mapping. Arduino diskimage.cpp recognizes five formats and translates track/sector addresses. GEOS compatibility still needs separate checks.
+The TCBM drivers use D64. The IEC and RAM drivers use the geometry of the selected model. SD2IEC reports the mounted image type during detection.
 
 | Format | 256-byte sectors | Checkpoints |
 |---|---:|---|
 | D64 35 tracks | 683 | 18/0 header and BAM, 18/1 directory |
 | D71 | 1366 | 18/0 and 53/0, boundary 35/36, second side starts at block 683 |
 | D81 | 3200 | 40/0 header, 40/1 and 40/2 BAM, 40/3 directory |
-| D80 | 2083 | 39/0 header, 39/1 directory, BAM 38/0 and 38/3 |
-| D82 | 4166 | also 38/6 and 38/9, boundary 77/78 |
 
-Each format has its own FindBAMBit rules, free block counts, reservations and directory chain. Separate the D81 on-disk header from the GEOS application view. GEOSCONF64 SwapDskNamData swaps name fields at offsets $04 and $90. Check the GEOS border block and VLIR too. D80/D82 need an explicit GEOS format decision. Start with reading ordinary DOS directories.
-
-The [BAM map and TED conflict test](bam.md) cover $8200 and $8900, required DeskTop changes and CIAIDE-style paging of one additional sector.
+The [BAM map and TED conflict test](bam.md) explain why the native drivers keep the header at $8200 and page one additional sector through $8900.
 
 ### Starting from the second TCBM port alone
 

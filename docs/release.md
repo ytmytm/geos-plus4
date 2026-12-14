@@ -89,4 +89,4 @@ This is a private test build. The following results describe emulator tests. Kee
 
 Before publication, verify physical 1551, Pi1551 and Arduino firmware separately. Record the firmware, media, mounting method and drive configuration. Test drive-only resets, bus errors and interrupted swaps. Check SID input and Hannes bank aliases on real hardware. The current probe recognizes 256 KiB and 1 MiB layouts. No 128 or 512 KiB support is claimed.
 
-Use disposable disks for testing. Avoid whole-disk copy, erase and format on native volumes. D80/D82 and 1571 single-sided media are outside the tested formats. Brief TED color flashes can still occur during ROM access despite [lower-border synchronization](hannes.md#lower-border-start-for-rom-access).
+Use disposable disks for testing. Avoid whole-disk copy, erase and format on native volumes. The 1571 tests use double-sided media only. Brief TED color flashes can still occur during ROM access despite [lower-border synchronization](hannes.md#lower-border-start-for-rom-access).
