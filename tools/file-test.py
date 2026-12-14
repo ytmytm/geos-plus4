@@ -4,9 +4,12 @@ from subprocess import run, STDOUT
 import sys
 from setup_return import setup_return
 
-native = len(sys.argv) > 2
+ram = int(sys.argv[2][-1]) if len(sys.argv) > 2 and sys.argv[2].startswith("ram") else 0
+native = len(sys.argv) > 2 and not ram
 boot = int(sys.argv[2]) if native else 8
 work = Path("build") / (f"files-{boot}" if native else "files")
+if ram:
+    work = Path(f"build/files-ram{ram}")
 work.mkdir(exist_ok=True)
 fixture = work/"transfer.bin"
 run(["ca65", "src/file-test.s", "-o", work/"transfer.o"], check=True)
@@ -39,7 +42,7 @@ for number, kind in enumerate((*kinds, "0", "0"), 8):
     disk.write_bytes(image)
     flags.extend([f"-drive{number}truedrive", f"-{number}", disk.resolve()])
 commands = ["break $d90a", "g", "delete", f"> $ae ${boot:02x}"]
-commands += ["> $055d $08 $12", setup_return("" if native else "R")]
+commands += ["> $055d $08 $12", setup_return("S"+"R"*ram if ram else "" if native else "R")]
 (work/"boot.bin").unlink(missing_ok=True)
 commands += ["break $09a9", "g", "delete",
              f'bsave "{work}/boot.bin" 0 $8489 $8491',
@@ -56,6 +59,8 @@ for unit in units:
 monitor = work/"files.mon"
 monitor.write_text("\n".join(commands+["quit", ""]))
 memory = ["-ramsize", "64"] if native else ["-ramsize", "256", "-memoryexphack", "2"]
+if ram:
+    memory = ["-ramsize", "1024", "-memoryexphack", "3"]
 with (work/"vice.log").open("w") as log:
     run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice", "-console",
          "+sound", "-warp", *memory,
@@ -64,6 +69,8 @@ with (work/"vice.log").open("w") as log:
         stdout=log, stderr=STDOUT, check=True, timeout=110)
 state = (work/"boot.bin").read_bytes()
 assert state[0] == boot
+if ram:
+    assert state[5:9] == bytes([1, 1, 128+ram, 0]), state
 if native:
     assert state[5:9] == bytes([2, 3, 0, 0])
 for unit in units:
@@ -81,6 +88,10 @@ for unit in units:
         first = 0 if boot == 8 else (683 if unit == 8 else 1600)
         assert original[first*256:first*256+256] != after[first*256:first*256+256]
         print(kinds[unit-8], "boot", boot, "SaveFile, ReadFile, DeleteFile and both BAM sectors OK")
+        continue
+    if ram and unit == 10:
+        assert data[:256] == data[512:768]
+        print(f"RAM{(1541,1571,1581)[ram-1]} with 1551 shadow, SaveFile, ReadFile and DeleteFile OK")
         continue
     assert data[4:144] == data[516:656], unit
     assert sum(data[4:144:4])-sum(data[260:400:4]) == 4, unit

@@ -123,6 +123,7 @@ select:
     bne :-
 top:
     sty recent
+lruBank:
     lda #HANNES_FIRST+1
     sta dataBank
     tya

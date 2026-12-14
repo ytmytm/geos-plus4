@@ -98,36 +98,24 @@ redraw:
     sec
     sbc #7
 drawSlot:
-    sta screen+40*17+20
+    sta screen+40*17+30
     cpx #0
     beq drawState
-    ldy #3
     lda ramChoice
-    beq drawState
-    ldy #6
+    asl
+    asl
+    asl
+    adc #8
+    tay
 drawState:
     ldx #0
-:   lda states,y
-    sta screen+40*17+28,x
+:   lda ramNames,y
+    sta screen+40*17+20,x
     iny
     inx
-    cpx #3
+    cpx #8
     bne :-
-    ldy #0
-    lda hannesBanks
-    beq drawCache
-    ldy #8
-    lda cacheMode
-    beq drawCache
-    ldy #16
-    lda ramChoice
-    bne drawCache
-    ldy #24
-    lda cacheMode
-    cmp #15
-    bne drawCache
-    ldy #32
-drawCache:
+    jsr cachePlan
     ldx #0
 :   lda cacheNames,y
     sta screen+40*18+20,x
@@ -171,8 +159,11 @@ shadowKey:
     bne checkInput
     jsr waitRelease
     lda cacheMode
-    eor hannesBanks
-    sta cacheMode
+    beq :+
+    lda #0
+    beq :++
+:   lda hannesBanks
+:   sta cacheMode
     jmp redraw
 checkInput:
     lda #$ef
@@ -225,9 +216,18 @@ toggle:
     cpx #0
     beq noAction
     jsr waitRelease
-    lda ramChoice
-    eor #1
-    sta ramChoice
+    ldx ramChoice
+    inx
+    lda hannesBanks
+    cmp #15
+    beq :+
+    cpx #2
+    bcs off
+:   cpx #4
+    bcc :+
+off:
+    ldx #0
+:   stx ramChoice
     jmp redraw
 startBoot:
 release:
@@ -304,6 +304,62 @@ cancelTimer:
     bpl :-
     clc                     ; scan the same key normally
     rts
+; Select the native cache layout on each redraw. D64 uses banks
+; $7C..$7E. Larger RAM drives grow from $70. Only the small cache
+; can share $7D with RAM1581. The 1541 has its own eight fixed slots.
+cachePlan:
+    ldy #0
+    lda hannesBanks
+    beq disable
+    ldx #3
+:   lda profiles,x
+    cmp #PROFILE_1551
+    beq nativeCache
+    cmp #PROFILE_1571
+    bcs nativeCache
+    dex
+    bpl :-
+    ldx #3
+:   lda profiles,x
+    cmp #PROFILE_1541
+    beq smallCache
+    dex
+    bpl :-
+disable:
+    lda #0
+    beq planned
+nativeCache:
+    lda hannesBanks
+    cmp #15
+    bne partial
+    ldx ramChoice
+    beq fullCache
+    cpx #3
+    beq smallCache
+    lda #7                 ; 224 slots in bank $78
+    bne mediumCache
+partial:
+    ldx ramChoice
+    bne smallCache
+mediumCache:
+    ldy #24
+    bne planned
+fullCache:
+    ldy #32
+    bne planned
+smallCache:
+    lda #1
+    ldy #16
+planned:
+    ldx cacheMode
+    bne apply
+    cpy #0
+    beq :+
+    ldy #8
+:   rts
+apply:
+    sta cacheMode
+    rts
 rows:  .byte $fd,$f7,$fb,$fb,$fb,$fe
 masks: .byte 4,16,16,4,2,2  ; A B C D R RETURN
 column:
@@ -318,7 +374,7 @@ timerText: .byte " AUTO START IN 10 S   ANY KEY TO STOP   "
 title:     .byte "          GEOS PLUS/4  STARTUP          "
 choices:   .byte "   A  #8     B  #9     C  #10    D  #11 "
 actions:   .byte "   A-D  SELECT BOOT     RETURN  START   "
-ramOption: .byte "   R    NEW RAM1541                     "
+ramOption: .byte "   R    NEW RAMDISK          >          "
     .assert *-title = 160, error, "setup row width"
 memoryOption: .byte "            HANNES                      "
 cacheOption:  .byte "   S    SHADOW                SECTORS   "
@@ -328,7 +384,7 @@ inputOption: .byte "   I    INPUT                           "
 inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","LIGHTPEN"
 calLabel: .byte "K  CALIBRATE"
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
-states:    .byte "N/AOFFON "
+ramNames: .byte "N/A     ","OFF     ","RAM1541 ","RAM1571 ","RAM1581 "
 .repeat 26,i
     .charmap $41+i,$41+i
 .endrepeat

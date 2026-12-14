@@ -14,7 +14,7 @@
     sta $5400,y
     iny
     bne :-
-    LoadW r1, $1023          ; last sector of track 35
+    LoadW r1, LAST_SECTOR
     LoadW r4, $5000
     jsr WriteBlock
     stx $5302
@@ -33,7 +33,7 @@
     stx $5307
     jsr OpenDisk
     stx $5308
-    LoadW r1, $1023
+    LoadW r1, LAST_SECTOR
     LoadW r4, $5200
     jsr ReadBlock
     stx $5309

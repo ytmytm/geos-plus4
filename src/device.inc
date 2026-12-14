@@ -15,6 +15,8 @@ PROFILE_SD_A   = 7
 PROFILE_SD_B   = 8
 PROFILE_1571 = 9
 PROFILE_1581 = 10
+PROFILE_RAM71 = 11
+PROFILE_RAM81 = 12
 
 ; Private cartridge services, called with the interrupt mask set.
 SHADOW_CALL = $cf6c

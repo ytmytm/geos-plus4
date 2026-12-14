@@ -180,12 +180,16 @@ hannes-test: cart
 
 .PHONY: ram-driver
 ram-driver: check
+	ca65 -g src/ram-native.s -o build/ram-native.o
+	ld65 -C src/iec1541.cfg build/ram-native.o -o build/ram-native.bin -m build/ram-native.map
 	ca65 -g src/ramdisk.s -o build/ramdisk.o
 	ld65 -C src/iec1541.cfg build/ramdisk.o -o build/ramdisk.overlay -m build/ramdisk.map -Ln build/ramdisk.lbl
 
 .PHONY: ramdisk-test
 ramdisk-test: pair
-	python3 tools/ramdisk-test.py "$(VICE_BUILD)/src/xplus4"
+	python3 tools/ramdisk-test.py "$(VICE_BUILD)/src/xplus4" 1
+	python3 tools/ramdisk-test.py "$(VICE_BUILD)/src/xplus4" 2
+	python3 tools/ramdisk-test.py "$(VICE_BUILD)/src/xplus4" 3
 
 .PHONY: setup-test
 setup-test: cart
@@ -195,6 +199,9 @@ setup-test: cart
 .PHONY: file-test
 file-test: pair
 	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4"
+	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" ram1
+	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" ram2
+	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" ram3
 
 .PHONY: boot-b-test
 boot-b-test: pair

@@ -462,6 +462,11 @@ tick:
     jmp failed
 :   rts
 .ifdef NATIVE
+    ; The shared Hannes replacement keeps all native transport targets.
+    .assert newDisk = $9097 .and verify = $909b .and enter = $90a5, lderror, "RAM entry"
+    .assert _ReadBuff = $90b4 .and readSector = $90bc .and leave = $9101, lderror, "RAM read"
+    .assert _WriteBuff = $9111 .and writeSector = $9119 .and changeUnit = $915e, lderror, "RAM write"
+    .assert * = $92bd, lderror, "native FS boundary"
     .include "native-fs.inc"
     .out .sprintf("Native overlay free: %d", NATIVE_STATE-DISK_BASE-(*-base))
     .res NATIVE_STATE-DISK_BASE-(*-base), $ea

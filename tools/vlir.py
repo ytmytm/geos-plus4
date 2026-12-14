@@ -64,7 +64,12 @@ for name, image in (("IEC1541", "iec1541"), ("RAMDISK", "ramdisk")):
     packed = data[:256]+data[0x23e:0x33e]+data[0x57a:]
     if name == "IEC1541":
         packed += Path("build/drive1541.bin").read_bytes()
-    assert rom[start:start+size].endswith(packed)
+    section = rom[start:start+size]
+    if name == "RAMDISK":
+        assert packed in section
+        assert section.endswith(Path("build/ram-native.bin").read_bytes()[0x4c:])
+    else:
+        assert section.endswith(packed)
 for model in ("1571", "1581"):
     start, size = segment("IEC"+model)
     packed = Path(f"build/iec{model}.overlay").read_bytes()+Path(f"build/drive{model}.bin").read_bytes()

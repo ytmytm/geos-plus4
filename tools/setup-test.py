@@ -70,9 +70,9 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
             assert not m.bounce
             key = next(queue)
             if key == "RETURN":
-                assert m[line+20] == (offer-7 if offer else 45)
-                state = "ON " if ram else "OFF" if offer else "N/A"
-                assert m[line+28:line+31] == [ord(c) & 63 for c in state]
+                assert m[line+30] == (offer-7 if offer else 45)
+                state = (["OFF", "RAM1541", "RAM1571", "RAM1581"][ram] if offer else "N/A").ljust(8)
+                assert m[line+20:line+28] == [ord(c) & 63 for c in state]
                 assert m[0x6400+40*7+1+10*(expected-8)] == 62
             m.key = contacts.get(key) if key != " " else None
         if cpu.pc == labels["timerKey"]:
@@ -102,13 +102,21 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
         assert manual
     assert m[labels["inputChoice"]] == (keys or "").count("I") % 5
     assert m[labels["ramChoice"]] == int(ram)
-    assert m[labels["cacheMode"]] == (banks if (keys or "").count("S") % 2 else 0)
+    mode = 0
+    if (keys or "").count("S") % 2 and banks:
+        if any(v in (2,9,10) for v in profiles):
+            mode = (15,7,7,1)[ram] if banks == 15 else (3,1)[ram]
+        elif 1 in profiles:
+            mode = 1
+    assert m[labels["cacheMode"]] == mode
     line = 0x6400+40*5+21
     size = {0:"NONE",3:"256 KB",15:"1024 KB"}[banks]
     assert m[line:line+8] == [ord(c) & 63 for c in size.ljust(8)]
     assert m[base:base+4] == profiles
 
 
+for choice in range(5):
+    exercise([1, 10, 0, 0], 15, 8, "S"+"R"*choice, 8, choice%4, 10)
 exercise([1, 0, 0, 1], 15, 8, "SR", 8, True, 9)
 exercise([1, 0, 0, 1], 3, 8, "SS", 8, False, 9)
 exercise([1, 0, 0, 1], 0, 8, "SR", 8, False, None)

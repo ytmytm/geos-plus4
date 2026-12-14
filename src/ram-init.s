@@ -34,12 +34,21 @@ initRAM:
     cpx #0
     beq noRAM
 allocate:
-    lda #PROFILE_RAM
+    ldy ramChoice
+    lda ramProfiles-1,y
     sta profiles-8,x
     php
     sei
     sta $ff3f
     lda #HANNES_FIRST+1
+    cpy #1
+    beq :+
+    cpy #3
+    bne sideOne
+    jmp format81
+sideOne:
+    lda #$71
+:
     sta HANNES_REG
     ldx #0
     lda #0
@@ -87,6 +96,52 @@ trackMap:
     sta RAM_BAM+$90,x
     dex
     bpl :-
+    lda ramChoice
+    cmp #2
+    bne returnHome
+    ; D71 side two stores counts on 18/0 and bitmaps on 53/0.
+    LoadB RAM_BAM+3, $80
+    LoadB RAM_BAM+$95, '7'
+    ldx #0
+    ldy #0
+:   lda trackSizes,x
+    cpx #17
+    bne count71
+    lda #0                   ; track 53 holds the second BAM
+count71:
+    sta RAM_BAM+$dd,x
+    inx
+    cpx #35
+    bne :-
+    LoadB HANNES_REG, $74
+    lda #0
+    tax
+:   sta $9000,x
+    inx
+    bne :-
+    ldx #0
+map71:
+    cpx #17
+    beq skip71
+    lda #$ff
+    sta $9000,y
+    sta $9001,y
+    lda trackSizes,x
+    sec
+    sbc #17
+    stx savedTrack
+    tax
+    lda topBits,x
+    sta $9002,y
+    ldx savedTrack
+skip71:
+    iny
+    iny
+    iny
+    inx
+    cpx #35
+    bne map71
+returnHome:
     lda #HANNES_HOME
     sta HANNES_REG
     sta $ff3e
@@ -102,3 +157,71 @@ ramHeader:
     .byte "RM",$a0,"2A",$a0,$a0,$a0,$a0
     .byte DIR_TRACK,2,"GEOS format V1.0"
 headerEnd:
+
+ramProfiles: .byte PROFILE_RAM, PROFILE_RAM71, PROFILE_RAM81
+savedTrack: .byte 0
+topBits: .byte 1,3,7,15,31
+trackSizes:
+    .res 17,21
+    .res 7,19
+    .res 6,18
+    .res 5,17
+
+; D81 track 40 starts at linear page 1560, selector $76 page $D0.
+format81:
+    LoadB HANNES_REG, $76
+    ldx #0
+    lda #0
+:   sta $d000,x
+    sta $d100,x
+    sta $d200,x
+    sta $d300,x
+    sta $d400,x
+    inx
+    bne :-
+    ldx #end81-header81-1
+:   lda header81,x
+    sta $d000,x
+    dex
+    bpl :-
+    ldx #17
+:   lda ramHeader+27,x
+    sta $d0ab,x
+    dex
+    bpl :-
+    LoadB $d0ab, 40
+    LoadB $d0ac, 4
+    ldx #6
+:   lda bam81,x
+    sta $d100,x
+    sta $d200,x
+    dex
+    bpl :-
+    LoadB $d200, 0
+    lda #$ff
+    sta $d201
+    sta $d301
+    sta $d401
+    ldx #16
+:   sta $d100,x
+    sta $d200,x
+    inx
+    bne :-
+    ldx #16
+    lda #40
+:   sta $d100,x
+    sta $d200,x
+    txa
+    clc
+    adc #6
+    tax
+    lda #40
+    bcc :-
+    LoadB $d1fa, 35
+    LoadB $d1fb, $e0
+    jmp returnHome
+header81: .byte 40,3,'D',0,"RAM1581"
+    .res 11,$a0
+    .byte "RM",$a0,"3D",$a0,$a0
+end81:
+bam81: .byte 40,2,$44,$bb,"RM",$c0

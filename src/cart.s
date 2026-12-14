@@ -218,7 +218,10 @@ switchDriver:
     bcc :+
     jmp cacheDispatch
 :
-    cmp #PROFILE_1571
+    cmp #PROFILE_RAM71
+    bcc :+
+    jmp installLargeRAM
+:   cmp #PROFILE_1571
     bne :+
     jmp install1571
 :   cmp #PROFILE_1581
@@ -335,9 +338,15 @@ nextProfile:
     beq skipTurbo
     inc NUMDRV
     inc driveType,x
-    cmp #PROFILE_RAM
+    cmp #PROFILE_RAM71
+    bcc :+
+    sbc #PROFILE_RAM71-DRV_1571
+    ora #$80
+    bne putRAM
+:   cmp #PROFILE_RAM
     bne physical
     lda #$80 | DRV_1541
+putRAM:
     sta driveType,x
     bne skipTurbo
 physical:
@@ -366,7 +375,6 @@ calibration: .res 8,0
 
 .segment "PROBE"
     .include "probe.s"
-    .include "upload.s"
 mount:
     MoveB curDeviceP4, hint+1
     lda #0
@@ -486,12 +494,6 @@ launch:
     jmp mountSelected
 uploadOK:
     jsr initRAM
-    cpx #0
-    beq restoreVideo
-    lda cacheMode
-    beq restoreVideo
-    lda #1
-    sta cacheMode
 restoreVideo:
     pla
     sta $ff19
@@ -554,6 +556,7 @@ doubleSide: .byte "U0>M1"
     .segment "MENU"
     .include "setup.s"
     .include "calibrate.s"
+    .include "upload.s"
     .include "tdisk-shadow.inc"
     .segment "MENU"
 
@@ -694,6 +697,31 @@ end1581:
 .segment "RAMDISK"
 installRAM:
     d64Overlay "build/ramdisk.overlay"
+installLargeRAM:
+    cmp #PROFILE_RAM81
+    beq :+
+    jsr install1571
+    jmp patchRAM
+:   jsr install1581
+patchRAM:
+    ; The active driver must preserve GEOS zero page. Copy two pages
+    ; plus the short tail directly under ROM and return with X zero.
+:   lda ramParts,x
+    sta $904c,x
+    lda ramParts+$100,x
+    sta $914c,x
+    inx
+    bne :-
+:   lda ramParts+$200,x
+    sta $924c,x
+    inx
+    cpx #<(ramPartsEnd-ramParts)
+    bne :-
+    ldx #0
+    rts
+ramParts: .incbin "build/ram-native.bin", $4c
+ramPartsEnd:
+.assert ramPartsEnd-ramParts > $200 .and ramPartsEnd-ramParts <= $271, error, "transport size"
 .import __CACHECODE_LOAD__, __CACHECODE_SIZE__
     .include "shadow.s"
 cacheDispatch = Cache::dispatch
@@ -701,7 +729,11 @@ cacheDispatch = Cache::dispatch
 installCache:
     LoadB HANNES_REG, Cache::control
     copy __CACHECODE_LOAD__, Cache::lookup, __CACHECODE_SIZE__
-    LoadB HANNES_REG, HANNES_HOME
+    lda cacheMode
+    cmp #7
+    bne :+
+    LoadB Cache::lruBank+1, $78
+:   LoadB HANNES_REG, HANNES_HOME
     rts
 .segment "PAD"
     .byte $ff

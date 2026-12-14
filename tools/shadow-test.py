@@ -50,7 +50,7 @@ with (work/"vice.log").open("w") as log:
          "-drive8truedrive", "-8", (work/f"1.{ext}").resolve(), "-initbreak", "reset",
          "-moncommands", monitor.resolve(), "-limitcycles", "440000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
-assert (work/"mode.bin").read_bytes() == bytes([15 if ram == "1024" else 3])
+assert (work/"mode.bin").read_bytes() == bytes([15 if ram == "1024" else 1 if model == "1541" else 3])
 for n, stage in enumerate(("first", "second", "done"), 1):
     result = (work/f"{stage}.bin").read_bytes()
     image[2] = n

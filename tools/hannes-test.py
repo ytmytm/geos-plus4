@@ -101,3 +101,29 @@ for track in (0, 36, 255):
     assert call(mem, 0xc21a, 0) == 2
 assert sector == 683
 print("RAM1541 all 683 addresses, boundary readback, verify and invalid sectors OK")
+
+# Check the native transports against an independent linear sector count.
+transport = (out/"ram-native.bin").read_bytes()
+for model, tracks in [(1571, ([21]*17+[19]*7+[18]*6+[17]*5)*2), (1581, [40]*80)]:
+    mem = Hannes(15)
+    mem.visible = False
+    m = mem.home
+    m[0xbf40:0xfd00] = (out/"high.prg").read_bytes()[2:]
+    m[0x9000:0x96d2] = (out/f"iec{model}.overlay").read_bytes()
+    m[0x904c:0x9000+len(transport)] = transport[76:]
+    m[0xcee0] = 11 if model == 1571 else 12
+    m[10:12] = buf.to_bytes(2, "little")
+    sector = 0
+    for track, count in enumerate(tracks, 1):
+        for index in range(count):
+            m[4:6] = bytes([track, index])
+            pattern = bytes([track, index])*128
+            m[buf:buf+256] = pattern
+            assert call(mem, 0xc220, 0) == 0
+            bank, page = divmod(sector, 228)
+            addr = 0x1000+page*256
+            assert mem.pages[bank ^ 12][addr:addr+256] == pattern, (track, index)
+            sector += 1
+        m[4:6] = bytes([track, count])
+        assert call(mem, 0xc220, 0) == 2
+    print(f"RAM{model} all {sector} sectors and invalid sector bounds OK")
