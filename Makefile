@@ -83,7 +83,7 @@ geo-test: vlir
 .PHONY: carousel-test
 carousel-test:
 	mkdir -p build/carousel
-	cd build/carousel && acme -I ../../../../atari-geos/c64-geos-ramdrives ../../../../atari-geos/c64-geos-ramdrives/desktoppatch.tas
+	cd build/carousel && acme -I ../../reference/tests/carousel ../../reference/tests/carousel/desktoppatch.tas
 	ca65 -g src/experiments/carousel.s -o build/carousel/carousel.o
 	ld65 -C src/experiments/carousel.cfg build/carousel/carousel.o -o build/carousel/carousel.bin -m build/carousel/carousel.map
 	python3 tools/carousel-test.py

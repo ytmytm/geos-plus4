@@ -7,7 +7,7 @@ out = Path("build/carousel")
 old = (out/"desktoppatch128.bin").read_bytes()
 assert old[:2] == bytes.fromhex("01 50")
 # The original patch starts at the B entry. Retain the A entry from DeskTop128.
-cvt = Path("../../c128-geos-256k/geos/128_desktop.cvt").read_bytes()
+cvt = Path("reference/tests/carousel/128_desktop.cvt").read_bytes()
 start = 762 + 0x4ffe - int.from_bytes(cvt[323:325], "little")
 assert cvt[start:start+5] == bytes.fromhex("a9 08 2c a9 09")
 legacy = cvt[start:start+3] + old[2:]

@@ -9,12 +9,12 @@ import time
 sys.path.insert(0, str(Path("../Pi1551/Pi1541/tools").resolve()))
 from vice_session import Session, read_symbols
 
-geos = Path("../kicad-tcbm2sd/Nowy folder/geos")
+geos = Path("reference/tests")
 work = Path("build/tcbm-reset").resolve()
 work.mkdir(parents=True, exist_ok=True)
 data = Path("/usr/local/share/vice")
 vice = Path("build/pi/build/vice-browser/xplus4").resolve()
-original = (geos/"bin/geoskernal.bf40-fcff.prg").read_bytes()
+original = Path("reference/plus4/geoskernal.bf40-fcff.prg").read_bytes()
 high = (geos/"warmreset.prg").read_bytes()
 assert original[0xf9a:0xf9d] == bytes.fromhex("20 32 c3")
 assert high == original[:0xf9a] + bytes.fromhex("4c 2c c2") + bytes(159) + original[0x103c:]

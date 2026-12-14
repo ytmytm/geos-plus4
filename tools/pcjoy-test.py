@@ -2,7 +2,7 @@
 from pathlib import Path
 from py65.devices.mpu6502 import MPU
 
-disk = (Path.home() / "Maciejdev/beamracer-geos/pcjoystick/PCjoy.d64").read_bytes()
+disk = Path("reference/tests/PCjoy.d64").read_bytes()
 high = Path("reference/plus4/geoskernal.bf40-fcff.prg").read_bytes()
 
 

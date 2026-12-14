@@ -2,7 +2,7 @@
 from pathlib import Path
 from subprocess import run
 
-root = Path.home() / "Maciejdev/c64-magicdesk-georam"
+root = Path("reference/tests")
 out = Path("build/vlir")
 out.mkdir(parents=True, exist_ok=True)
 
