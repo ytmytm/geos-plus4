@@ -19,22 +19,27 @@ for start, end in [(0xcf7a, 0xd51d), (0xd54c, 0xfb55)]:
 assert high[cache+25:] == original[cache+25:]
 
 
-def search(start, active, target):
+def search(start, active, target, preferred):
+    active = sorted(active, key=lambda drive: drive != preferred)
     cpu = MPU(pc=0xc06b)
     ram = cpu.memory
     ram[0xbf40:0xfd00] = high[2:]
     ram[0x8489] = start
     for drive in active:
-        ram[0x8486+drive] = 1
+        ram[0x8486+drive] = 0x81 if drive == preferred else 1
     seen = []
     retry = False
     for _ in range(1000):
         if cpu.pc == 0xc0d5:
-            assert ram[0x8489] == start
+            assert ram[0x8489] == (start if start in active else target)
             assert seen == active[:active.index(target)+1]
             return
+        error = 0
         if cpu.pc == 0xc2b0:
-            ram[0x8489] = cpu.a
+            if cpu.a in active:
+                ram[0x8489] = cpu.a
+            else:
+                error = 13
         elif cpu.pc == 0xc2a1:
             seen.append(ram[0x8489])
         elif cpu.pc == 0xc208:
@@ -49,7 +54,7 @@ def search(start, active, target):
             cpu.step()
             continue
         cpu.a = cpu.y = 255
-        cpu.x = 0
+        cpu.x = error
         cpu.pc = cpu.stPopWord()+1
     raise AssertionError((start, active, target, seen))
 
@@ -58,8 +63,9 @@ for start in range(8, 12):
     for mask in range(1, 16):
         active = [8+(start+i)%4 for i in range(4) if mask & (1 << ((start+i)%4))]
         for target in active + [None]:
-            search(start, active, target)
-print("EnterDeskTop A–D, empty slots, missing file and retry OK")
+            for preferred in [None] + active:
+                search(start, active, target, preferred)
+print("EnterDeskTop A–D, RAM preference, empty slots, missing file and retry OK")
 
 data = Path("build/desktop-rebuilt.cvt").read_bytes()
 assert data[323:329] == bytes.fromhex("56 19 55 19 a8 51")  # load, end, entry

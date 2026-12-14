@@ -12,23 +12,23 @@ savedDrive = $8868       ; restored by the original GetFile caller at $C0BE
 search:
     MoveB curDrive, savedDrive
 retry:
-    ldx #0
+    ldx #$fc             ; negative pass for RAM, then 0..3 for physical drives
 next:
     txa
     clc
     adc savedDrive
     and #3
     tay
-    lda driveType,y     ; skip unused slots
-    beq skip
     txa
     pha
+    eor driveType,y     ; SetDevice rejects empty slots before OpenDisk
+    bmi skip
     tya
     ora #8
     jsr $c09d           ; success resets the stack at $C0D5 and never returns
+skip:
     pla
     tax
-skip:
     inx
     cpx #4
     bne next
