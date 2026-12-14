@@ -13,11 +13,11 @@ VERIFY_BLOCK = 4
 ENTER_ONLY = $ff
 .code
 base:
-window = $ff94
+window = IEC_WINDOW
 
-highPairs = $ffc0
-lowPairs = $ffd0
-decode = $ffe0
+highPairs = IEC_PAIRS
+lowPairs = IEC_PAIRS+16
+decode = IEC_PAIRS+32
 .ifdef NATIVE
     .word $97dd, $97dd, leave, leave, enter, changeUnit, newDisk
     .word readSector, writeSector, verify, __OpenDisk, readSector, writeSector
@@ -124,10 +124,10 @@ enter:
     lda #ENTER_ONLY
 request:
     jmp transaction
-op = $ffa8
-savedSP = $ffa9
-ticks = $ffaa
-mismatch = $ffab
+op = IEC_STATE
+savedSP = IEC_STATE+1
+ticks = IEC_STATE+2
+mismatch = IEC_STATE+3
 .ifndef NATIVE
     pad $925e
     keep $925e, $9270
@@ -192,7 +192,7 @@ leave:
     bnex :+
     ldx previousX
 :   rts
-previousX = $ffac
+previousX = IEC_STATE+4
 timeout:
     ldx savedSP
     txs

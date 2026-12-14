@@ -39,12 +39,12 @@ cart: iec-driver native-drivers ram-driver tdisk
 	python3 tools/kernel-image.py
 	exomizer sfx 0x0700 -t4 -Di_load_addr=8193 -n -q -o build/resident-sfx.prg build/resident.prg
 	# Resolve CACHECODE, INPUT and CONFIG at their RAM addresses before packing the SFX.
-	ca65 -D PRELINK src/boot/cart.s -o build/prelink.o
+	ca65 --bin-include-dir "$(GEOS_BIN)" -D PRELINK src/boot/cart.s -o build/prelink.o
 	ld65 -C src/boot/cart.cfg build/prelink.o -o build/prelink.bin
 	exomizer sfx 0x1360 -t4 -n -q -s "lda #0 sta 65286" -o build/system.prg \
 		build/cart-boot.bin "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
 		build/common.prg build/prelink.bin.boot.prg
-	ca65 src/boot/cart.s -o build/cart.o
+	ca65 --bin-include-dir "$(GEOS_BIN)" src/boot/cart.s -o build/cart.o
 	ld65 -C src/boot/cart.cfg build/cart.o -o build/geos.bin -m build/cart.map -Ln build/cart.lbl
 	cmp build/prelink.bin.boot.prg build/geos.bin.boot.prg
 

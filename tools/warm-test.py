@@ -24,7 +24,7 @@ commands = ["break $d90a", "g", *launch, f'break ${labels["setupWait"]:04x}', "g
             "break $d90a", "reset 0", "g", *launch, setup_return(),
             f'trace exec ${labels["reuseKernel"]:04x}', f'trace exec ${labels["unpackKernel"]:04x}',
             "break $0900", "g", "delete", "bank ram",
-            f'bsave "{work}/prefs.bin" 0 $ffb0 $ffbf', "bank default",
+            f'bsave "{work}/prefs.bin" 0 $ffed $fff5', "bank default",
             "break $c2f6", "g", "delete", "bank ram",
             f'bsave "{work}/state.bin" 0 $8489 $8491', "bank default", "> $fd16 7d",
             f'bsave "{work}/name.bin" 0 $9190 $9196', "> $fd16 ff",
@@ -32,7 +32,7 @@ commands = ["break $d90a", "g", *launch, f'break ${labels["setupWait"]:04x}', "g
             "break $d90a", "g $5555", *launch, setup_return(),
             f'break ${labels["unpackKernel"]:04x}', "g", "delete",
             "break $0900", "g", "delete", "bank ram",
-            f'bsave "{work}/basic.bin" 0 $ffb0 $ffbf', "bank default",
+            f'bsave "{work}/basic.bin" 0 $ffed $fff5', "bank default",
             "break $c2f6", "g", "quit"]
 monitor = work/"warm.mon"
 monitor.write_text("\n".join(commands+[""]))

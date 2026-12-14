@@ -278,8 +278,22 @@ execCommand:
     .assert * <= $c000, lderror, "serial gateway must execute from low ROM"
 
 switchDriver:
+    cmp #LOAD_DIALOG
+    bne :+
+    ldx #$4c
+copyDialog:
+    lda desktopDialog,x
+    sta APP_RAM,x
+    dex
+    bpl copyDialog
+    LoadW r0, APP_RAM
+    inx
+    rts
+:
     cmp #IEC_START
-    bcs startSerial
+    bcc :+
+    jmp startSerial
+:
     cmp #PROFILE_SD2IEC
     bcc :+
     beq select1541
@@ -346,52 +360,13 @@ installSD:
     .include "summary.s"
     .include "../input/pc-config.s"
 .segment "START"
-; Restore the shared GEOS sampling window and pair tables after either
-; boot path. Keep the software sprites, preferences and vectors intact.
-    .export iecWindow, iecPairs
-iecWindow:
-    .org $ff94
-; Wait for a safe line before the CLK edge. TED fetches attributes on
-; scroll and scroll+1. Leave two more lines for the timed part of a byte.
-window:
-    lda #8
-    sta CPU_DATA
-    lda $ff1d
-    sec
-    sbc $ff06
-    and #6
-    beq window
-    cmp #6
-    bcs window
-    rts
-    .assert * = $ffa8, error, "IEC workspace"
-    .reloc
-iecPairs:
-; Each nibble holds an inverted IEC output pair and cassette idle.
-highPairs:
-.repeat 16,n
-    .byte $88 | ((n&1)<<1) | ((n&2)>>1) | ((n&4)<<3) | ((n&8)<<1)
-.endrepeat
-lowPairs:
-.repeat 16,n
-    .byte $88 | ((n&2)>>1) | ((n&8)>>2) | ((n&1)<<4) | ((n&4)<<3)
-.endrepeat
-decode:
-.repeat 16,n
-    .byte 15 ^ (((n&1)<<3) | (n&6) | ((n&8)>>3))
-.endrepeat
-    .assert *-iecPairs = 48, error, "IEC pair tables"
+; Only EnterDeskTop requests the dialog, after the application has exited.
+; Relocate the text pointer inside the original dialog to the application area.
+desktopDialog:
+    .incbin "geoskernal.bf40-fcff.prg", 2+$c010-$bf40, 4
+    .word APP_RAM+10
+    .incbin "geoskernal.bf40-fcff.prg", 2+$c016-$bf40, $c05d-$c016
 installPointer:
-    ldx #19
-:   lda iecWindow,x
-    sta $ff94,x
-    dex
-    bpl :-
-    ldx #47
-:   lda iecPairs,x
-    sta $ffc0,x
-    dex
-    bpl :-
     ; SFX has already placed CONFIG and the input image in low RAM.
     lda inputChoice
     beq pointerReady

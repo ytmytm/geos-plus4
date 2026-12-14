@@ -199,7 +199,7 @@ def restored(prefs, profiles, banks):
     base = labels["profiles"]
     m[base:base+4] = profiles
     m[labels["hannesBanks"]] = banks
-    m[0xffb0:0xffc0] = prefs
+    m[0xffed:0xfff6] = prefs
     cpu.pc = labels["readPreferences"]
     cpu.stPushWord(0x3fff)
     for _ in range(300):
@@ -212,7 +212,9 @@ def restored(prefs, profiles, banks):
 
 
 saved = list(b"P4\x01\x09\x04\x01\x0f\x03")
-saved += [x ^ 255 for x in saved]
+saved.append(0)
+for value in saved[:-1]:
+    saved[-1] ^= value
 assert restored(saved, [1, 2, 0, 0], 15) == [9, 4, 1, 3, 10]
 assert restored(saved, [1, 2, 1, 1], 15) == [9, 4, 1, 0, 0]
 assert restored(saved, [1, 0, 0, 0], 3) == [8, 4, 1, 0, 0]

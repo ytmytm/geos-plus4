@@ -5,7 +5,44 @@
 .segment "LOADADDR"
     .word $bf40
 .code
-    .incbin "geoskernal.bf40-fcff.prg", 2, $c06b-$bf40
+    .incbin "geoskernal.bf40-fcff.prg", 2, $c010-$bf40
+    .assert * = IEC_PAIRS, lderror, "IEC table location"
+; Each nibble holds an inverted IEC output pair and cassette idle.
+highPairs:
+.repeat 16,n
+    .byte $88 | ((n&1)<<1) | ((n&2)>>1) | ((n&4)<<3) | ((n&8)<<1)
+.endrepeat
+lowPairs:
+.repeat 16,n
+    .byte $88 | ((n&2)>>1) | ((n&8)>>2) | ((n&1)<<4) | ((n&4)<<3)
+.endrepeat
+decode:
+.repeat 16,n
+    .byte 15 ^ (((n&1)<<3) | (n&6) | ((n&8)>>3))
+.endrepeat
+    .assert * = IEC_WINDOW, lderror, "IEC sampling window"
+window:
+; Wait for a safe line before the CLK edge. TED fetches attributes on
+; scroll and scroll+1. Leave two more lines for the timed part of a byte.
+    lda #8
+    sta CPU_DATA
+    lda $ff1d
+    sec
+    sbc $ff06
+    and #6
+    beq window
+    cmp #6
+    bcs window
+    rts
+getDialog:
+    php
+    sei
+    lda #LOAD_DIALOG
+    jsr CALL_SERVICE
+    plp
+    rts
+    .assert * = $c05d, lderror, "EnterDeskTop entry"
+    .incbin "geoskernal.bf40-fcff.prg", 2+$c05d-$bf40, $c06b-$c05d
 
 savedDrive = $8868       ; restored by the original GetFile caller at $C0BE
 .segment "SEARCH"
@@ -15,12 +52,12 @@ retry:
     ldx #$fc             ; negative pass for RAM, then 0..3 for physical drives
 next:
     txa
+    pha
     clc
     adc savedDrive
     and #3
     tay
     txa
-    pha
     eor driveType,y     ; SetDevice rejects empty slots before OpenDisk
     bmi skip
     tya
@@ -32,7 +69,7 @@ skip:
     inx
     cpx #4
     bne next
-    LoadW r0, $c010     ; original dialog
+    jsr getDialog
     jsr DoDlgBox
     jmp retry
     .res $32-(*-search), $ea
@@ -50,10 +87,10 @@ toBasic:
     jsr ExitTurbo
     ldx #clearEnd-clearCode-1
 :   lda clearCode,x
-    sta $ffe0,x
+    sta APP_RAM,x
     dex
     bpl :-
-    jmp $ffe0
+    jmp APP_RAM
 clearCode:
     ldx #$c0
     ldy #0
@@ -68,8 +105,7 @@ page:
     inx
     cpx #$fd
     bcc page
-    .assert *-clearCode = $fff6-$ffe0, error, "system ROM handoff"
-    sta $ff3e                ; continue in system ROM at $FFF9
+    jmp $fff6                ; STA $FF3E continues in system ROM at $FFF9
 clearEnd:
     .assert *-toBasic = $cec1-$ce96, error, "ToBASIC size"
     .incbin "geoskernal.bf40-fcff.prg", 2+$cec1-$bf40, $ced8-$cec1

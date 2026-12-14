@@ -5,7 +5,11 @@ from py65.devices.mpu6502 import MPU
 geos = Path("../kicad-tcbm2sd/Nowy folder/geos/bin")
 high = Path("build/high.prg").read_bytes()
 original = (geos/"geoskernal.bf40-fcff.prg").read_bytes()
-assert high[:0xc06b-0xbf3e] == original[:0xc06b-0xbf3e]
+assert high[:0xc010-0xbf3e] == original[:0xc010-0xbf3e]
+assert high[0xc05d-0xbf3e:0xc06b-0xbf3e] == original[0xc05d-0xbf3e:0xc06b-0xbf3e]
+dialog = bytearray(original[0xc010-0xbf3e:0xc05d-0xbf3e])
+dialog[4:6] = bytes([10, 4])
+assert dialog in Path("build/geos.bin").read_bytes()
 # Only the guarded OpenDisk, SetDevice and ToBASIC entries change in this range.
 for start, end in [(0xc09d, 0xc0a0), (0xc0a3, 0xc2b0), (0xc2b3, 0xce96), (0xcec1, 0xced8)]:
     assert high[start-0xbf3e:end-0xbf3e] == original[start-0xbf3e:end-0xbf3e]
@@ -45,8 +49,13 @@ def search(start, active, target, preferred):
         elif cpu.pc == 0xc208:
             assert ram[14:16] == [6, 0xc0]
             ram[0x8157] = 0x34 if seen[-1] == target else 0
+        elif cpu.pc == 0xcf48:
+            assert cpu.a == 0x40 and cpu.p & cpu.INTERRUPT
+            ram[2:4] = [0, 4]
+            cpu.pc = cpu.stPopWord()+1
+            continue
         elif cpu.pc == 0xc256:
-            assert not retry and seen == active and ram[2:4] == [0x10, 0xc0]
+            assert not retry and seen == active and ram[2:4] == [0, 4]
             retry = True
             seen.clear()
             target = active[-1]

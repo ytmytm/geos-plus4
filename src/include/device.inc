@@ -24,6 +24,12 @@ PROFILE_SD81 = 15
 SD_OWNER = $88bf            ; indexed by GEOS unit, swapped by DeskTop
 ACTIVE_KIND = BANK_SAVE+5
 CALL_SERVICE = $cf48
+LOAD_DIALOG = $40
+IEC_PAIRS = $c010
+IEC_WINDOW = $c040
+; The two sprite backgrounds at $FF40 and $FF94 extend through $FFE7.
+IEC_STATE = $ffe8
+BOOT_PREFS = $ffed
 IEC_START = $10             ; add low ROM selector, bit 5 selects SD2IEC
 IEC_START_SD = $30
 SD2IEC_EXEC = $03dc

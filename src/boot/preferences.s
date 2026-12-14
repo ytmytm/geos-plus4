@@ -1,7 +1,6 @@
-; Startup preferences in home RAM under the system ROM. The second copy
-; is inverted so constant RAM patterns cannot masquerade as a profile.
+; Startup preferences in home RAM under the system ROM. An XOR checksum covers all eight bytes.
 .export readPreferences, savePreferences, cacheRequest
-prefs = $ffb0
+prefs = BOOT_PREFS
 saved: .byte "P4",1
 savedUnit: .byte 0
 savedInput: .byte 0
@@ -14,14 +13,17 @@ readPreferences:
     php
     sei
     sta $ff3f
+    lda prefs+prefsSize
     ldx #prefsSize-1
-:   lda prefs,x
+:   pha
+    lda prefs,x
     sta saved,x
-    eor prefs+prefsSize,x
-    cmp #$ff
-    bne prefsDone
+    pla
+    eor prefs,x
     dex
     bpl :-
+    cmp #0
+    bne prefsDone
     lda saved
     cmp #'P'
     bne prefsDone
@@ -80,11 +82,15 @@ savePreferences:
     MoveB cacheRequest, savedShadow
     MoveB hannesBanks, savedBanks
     MoveB ramChoice, savedRAM
+    lda #0
     ldx #prefsSize-1
-:   lda saved,x
+:   pha
+    lda saved,x
     sta prefs,x
-    eor #$ff
-    sta prefs+prefsSize,x
+    pla
+    eor saved,x
     dex
     bpl :-
+    sta prefs+prefsSize
+    .assert prefs+prefsSize+1 = $fff6, error, "preferences overlap reset stub"
     rts
