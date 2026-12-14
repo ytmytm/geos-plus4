@@ -181,8 +181,12 @@ iec-test: pair
 	python3 tools/iec-test.py "$(VICE_BUILD)/src/xplus4" 10 c2 -ntsc
 	python3 tools/iec-test.py "$(VICE_BUILD)/src/xplus4" 11
 
+.PHONY: max-cache-test
+max-cache-test: pair
+	python3 tools/max-cache-test.py "$(VICE_BUILD)/src/xplus4"
+
 .PHONY: shadow-test
-shadow-test: pair
+shadow-test: pair max-cache-test
 	python3 tools/desktop-return-test.py "$(VICE_BUILD)/src/xplus4" 1541
 	python3 tools/desktop-return-test.py "$(VICE_BUILD)/src/xplus4" 1551
 	for model in 1541 1551 1571 1581; do \
@@ -321,6 +325,7 @@ help:
 		'  stage-check   Run host and CPU tests' \
 		'  stage-vice    Run the VICE integration suite' \
 		'  sd2iec-test   Run GEOS against SD2IEC firmware in simavr and xplus4' \
+		'  max-cache-test Trace GeoWrite and DeskTop after two B/C swaps' \
 		'  pc-input-test Test SID input and PC JOY calibration on disk' \
 		'' \
 		'Launch xplus4 with C1. The default drive is a 1541 in A.' \

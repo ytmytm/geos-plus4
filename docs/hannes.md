@@ -71,6 +71,18 @@ A stable write-protect signal is valid on either level. The change flags depend 
 
 The [application test](../tools/desktop-return-test.py) boots two protected D64 copies and runs GeoWrite through GetFile to its first dialog. The monitor invokes EnterDeskTop there. On both 1541 and 1551, the trace from $C22C to DeskTop entry $51A8 contains one physical 18/0 comparison and 70 cache hits, with no reset. The test confirms the return to MainLoop. It does not exercise saving a document or selecting Quit through the UI.
 
+**Four-drive application loop.** Run `make max-cache-test` with xplus4 3.10, C1 and 256 KiB Hannes. The [test](../tools/max-cache-test.py) starts on a 1551 with a 1541, 1571 and 1581 in B–D. It rotates B twice, drags GeoWrite from A onto B and runs three cycles through the GeoWrite icon and the *Nach Desktop* button. It injects decoded mouse events and uses writable copies of the paired images under build/max-cache. No document is edited or saved.
+
+The monitor records cache commands at $CF6C. A $93 lookup identifies the original D even after its 1581 becomes B. Each $A0 indicates a successful physical read. Conditional traces on r1 distinguish 18/0 and 40/0–2 from other sectors. These counts exclude opening B before each launch.
+
+| Phase | Other sectors read from disk on first pass | Other sectors on passes 2 and 3 | Physical metadata reads per pass |
+|---|---:|---:|---:|
+| GeoWrite icon to first dialog | 68 | 0 | 16 |
+| Nach Desktop to entry at $51A8 | 68 | 0 | 3 |
+| DeskTop entry to MainLoop | 11 | 0 | 22 |
+
+The warm launch checks 18/0 once and reads the D81 header and both BAM sectors five times each. Returning to the usable desktop reads that D81 triplet seven times and checks 18/0 four times across the visible D64 drives. These repeated checks explain sustained drive activity on a warm cache. The test rejects a reset or any warm data refill. A write still invalidates the writing drive.
+
 ### Desk accessory swap space
 
 With a usable pool, [the installer](../src/boot/cart.s) replaces the disk save and restore paths in home RAM at $D650 and $D5F9. This also works with shadow off. Without verified banks, or with RAM1541 on 256 KiB (one spare sector), the original disk SWAP FILE path stays intact. The patch changes the JSR operand at $D5B5 and the ReadFile failure branch at $D5CE.
