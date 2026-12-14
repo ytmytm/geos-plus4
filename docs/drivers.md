@@ -76,7 +76,7 @@ The selector is saved during boot while the high RAM is writable under ROM. The 
 | Resident bytes in build/desktop.map | Offset in build/high.prg including header | Purpose |
 |---|---|---|
 | $CEDB | $0F9D | Runtime cartridge selector $05, $0A or $0F |
-| $CEDC–$CEDF | $0F9E–$0FA1 | A–D profiles, 0 absent, 1 IEC 1541, 2 original 1551, 3 TCBM2SD, 4 RAM1541, 5/6 fixed 1551 A/B, 7/8 fixed TCBM2SD A/B, 9 IEC 1571, 10 IEC 1581, 11 RAM1571, 12 RAM1581, 13 SD2IEC |
+| $CEDC–$CEDF | $0F9E–$0FA1 | A–D profiles, 0 absent, 1 IEC 1541, 2 original 1551, 3 TCBM2SD, 4 RAM1541, 5/6 fixed 1551 A/B, 7/8 fixed TCBM2SD A/B, 9 IEC 1571, 10 IEC 1581, 11 RAM1571, 12 RAM1581, 13/14/15 SD2IEC D64/D71/D81 |
 | $CEE0 | $0FA2 | Active driver kind |
 | $CEE1–$CF79 | $0FA3–$103B | Selection, cache entry and two spare bytes |
 | $D51D–$D54B | $15DF–$160D | 29-byte bridge template and non-disk selection |
@@ -159,17 +159,17 @@ The [drive program](../src/drivers/drive1541.s) adapts the 1 MHz GEOS byte routi
 
 The loader issues I, then sends 40 M-W packets of 25 bytes to the 1541. It checks channel 15 after each packet. Masking the page of the $5300 source pointer with 7 maps the payload at $5306 to $0300 in drive RAM. SD2IEC receives [a short signature](#sd2iec-compatibility) instead. Both paths mark the slot resident ($80).
 
-EnterTurbo uses the existing $CF48 stack-page bridge with IRQs masked. Y holds the IEC address, including temporary #16. A holds $10 for 1541 or $30 for SD2IEC plus the low ROM selector. After the raster gate at $97E4, [startSerial](../src/boot/cart.s) keeps the cartridge at $8000 and selects the system KERNAL at $C000. It sends M-E $0300 or M-E $03DC via Plus/4 KERNAL 318004-05 and restores $90–$AA and the TED interrupt mask. The bridge restores the system selector, RAM mapping and $0100–$011C. The host marks the drive active ($C0) after the initial DATA handshake.
+EnterTurbo uses the existing $CF48 stack-page bridge with IRQs masked. Y holds the IEC address, including temporary #16. A holds $10 for uploaded drive code or $30 for SD2IEC plus the low ROM selector. After the raster gate at $97E4, [startSerial](../src/boot/cart.s) keeps the cartridge at $8000 and selects the system KERNAL at $C000. It sends M-E $0300 or M-E $03DC via Plus/4 KERNAL 318004-05 and restores $90–$AA and the TED interrupt mask. The bridge restores the system selector, RAM mapping and $0100–$011C. The host marks the drive active ($C0) after the initial DATA handshake.
 
 The 1541 VIA at $1800 transfers two bits at a time. Each falling CLK edge starts a byte. A command consists of a length and a reversed payload. The drive dispatches the subset used by the Plus/4, including the combined read ($04AF) and write ($05FE) operations from GEOS 1571 with 1541 timing. These are command identifiers, not entry addresses in the uploaded server. A sector travels from byte 255 down to 0, followed by a length of one and a DOS job result. Verify bypasses cache and consumes the entire block even on mismatch. Job result 1 means success. Other job codes map to GEOS errors by adding $1E.
 
-With cache enabled, only the uploaded 1541 server receives the private $0487 query. It reports the original slot and pending sensor reset before a read. A cache hit skips the sector command. Writes and failed reads mark the server for invalidation. The first physical read after insertion refreshes the drive ID. SD2IEC bypasses the query and the cache.
+With cache enabled, the uploaded 1541, 1571 and 1581 servers receive the private $0487 query. It reports the original slot and pending sensor reset before a read. A cache hit skips the sector command. Writes and failed reads mark the server for invalidation. On a 1541 the first physical read after insertion refreshes the drive ID. SD2IEC skips the sensor query and uses the [header comparison](hannes.md#shared-shadow).
 
 ChangeDiskDevice sends $0439 followed by quit ($0420). ExitTurbo preserves X on success. PurgeTurbo also stops the server. A stalled block handshake or invalid status length releases the bus, clears the resident flag and returns NO_SYNC. Further attempts refuse M-E until a fresh upload. The system KERNAL serial routines and drive-side waits can still stall.
 
 ### Memory and verification
 
-The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $DED6. The 856 transport bytes begin at ROM file offset $5EFC ($DEFC). The assembled overlay executes at $9000–$96D1 and leaves the shared GEOS tail at $96D2 intact. Drive code at file offset $6254 maps at $E254, stages at $5306–$56ED and executes at $0300–$06E7. The ld65 maps build/iec1541.map and build/drive1541.map cover 1746 and 1000 bytes respectively. There are 24 bytes before the sector buffer at $0700.
+The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $DF84. The 856 transport bytes begin at ROM file offset $5FAA ($DFAA). The assembled overlay executes at $9000–$96D1 and leaves the shared GEOS tail at $96D2 intact. Drive code at file offset $6302 maps at $E302, stages at $5306–$56ED and executes at $0300–$06E7. The ld65 maps build/iec1541.map and build/drive1541.map cover 1746 and 1000 bytes respectively. There are 24 bytes before the sector buffer at $0700.
 
 `make iec-test` runs the [1541 fixture](../tools/iec-test.py) on VICE 3.10 xplus4 with 64 KiB, DOS 325302-01+901229-05, true drive emulation, traps off and a fresh D64 per run. It covers C0 PAL #8, C2 NTSC #10 and C1 PAL #11. C1 PAL #9 was also tested separately. The monitor compared the uploaded drive bytes before decompression. It checked the BAM, name, slot, turbo flags and kernel integrity, then reloaded DeskTop. The [fixture](../src/tests/iec-test.s) wrote track 1 sector 0, verified it, deliberately changed one byte in RAM and received WR_VER_ERR. After stopping and restarting turbo it read back the original pattern. ToBASIC stopped the server and an ordinary DOS I command returned 00. After emulator exit the D64 matched the expected pattern and every other byte was unchanged. The silent-peer test in `make device-test` uses py65 and synthetic port inputs.
 
@@ -200,7 +200,7 @@ After OpenDisk, FindFile supplies the T/S for ReadFile. The host checks a differ
 
 ## Native IEC sector tests
 
-`make native-sector-test` runs xplus4 3.10 with true 1571 (310654-05) or 1581 (318045-02) on #8. It creates a disposable D71 or D81 with distinct bytes on the first and last sectors. The Plus/4 test at $2000 uploads the [server](../src/drivers/drive-native.s) via M-W and starts it via M-E. The 1571 and 1581 retain the [bit-by-bit protocol](../src/drivers/iec-wire.inc). The 1571 uses U0>M1 and job 4 at $0700. The 1581 uses DOS $FF54 and job 3 at $0600. A successful RAM readback after job $90 initially hid an unchanged disk image on the 1581. Flushing with $FF6C and job $86 made the change persistent.
+`make native-sector-test` runs xplus4 3.10 with true 1571 (310654-05) or 1581 (318045-02) on #8. It creates a disposable D71 or D81 with distinct bytes on the first and last sectors. The Plus/4 test at $2000 uploads the [server](../src/drivers/drive-native.s) via M-W and starts it via M-E. The 1571 and 1581 run the same [GEOS pair encoding](../src/drivers/iec-wire.inc) as the 1541. DOUBLE_CLOCK adds delays on the 2 MHz drive CPUs to keep the 1 MHz wire timing. The native host allows extra time for seeks and track cache refreshes. The 1571 uses U0>M1 and job 4 at $0700. The 1581 uses DOS $FF54 and job 3 at $0600. A successful RAM readback after job $90 initially hid an unchanged disk image on the 1581. Flushing with $FF6C and job $86 made the change persistent.
 
 Both tests read T1 S0 and the final sector (T70 S16 or T80 S39), write the latter, verify correct and incorrect buffers, renumber to #10 and read back after a fresh M-E. The test compares the complete image after emulator exit. This is separate from the DeskTop boot and allocation tests.
 
@@ -208,22 +208,30 @@ Both servers also read a replacement image with the same disk ID without an inte
 
 The [ROM map](rom.md#memory-map-and-reservations) includes a 55-byte 1571 installer and a 76-byte 1581 installer. Host images execute at $9000–$96D1. File offsets below start at byte zero of geos.bin. Staging addresses are on the Plus/4 before GEOS starts.
 
-| Model | Host file offset | Host padding | Server file offset | Staging | Drive execution |
+| Model | Host file offset | Filesystem padding | Server file offset | Staging | Drive execution |
 |---|---|---:|---|---|---|
-| 1571 | $6571 | 18 | $6C43 | $4B06–$4C63 | $0300–$045D |
-| 1581 | $6DED (vectors), $65BD (shared transport), $6E39 (filesystem) | 1 | $724E | $7306–$74C7 | $0300–$04C1 |
+| 1571 | $6721 | 18 | $6DF3 | $4B06–$4CE0 | $0300–$04DA |
+| 1581 | $701A (vectors), $676D (shared transport), $7066 (filesystem) | 1 | $747B | $7B06–$7D44 | $0300–$053E |
 
 See [BAM handling](bam.md#implemented-file-operations) for the independent GEOS file tests.
 
 ## SD2IEC compatibility
 
-The [shared 1541 driver](../src/drivers/iec1541.s) uses the existing GEOS loader in stock firmware. Select a mounted 35-track D64 containing the matching DESK TOP. The user must have a firmware build with CONFIG_LOADER_GEOS enabled. The prototype does not identify the mounted image format. It bypasses the shared cache even if another drive uses it.
+Mount an image before starting GEOS, for example with `OPEN 15,8,15,"CD:GEOS.D71":CLOSE 15` from BASIC. The [ROM](../src/boot/cart.s) matches the channel 15 prefix `73,SD2IEC V`, then sends the three bytes `G-P` without a partition argument. In the reviewed firmware, `parse_getpartition` in src/doscmd.c returns 31 bytes for the current partition. The first byte is the mounted image type masked with $7F. Setup checks the second byte ($E2) and accepts these combinations.
 
-The [ROM](../src/boot/cart.s) matches the channel 15 prefix `73,SD2IEC V` and assigns profile 13. It sends `4D 2D 57 00 03 02 45 C7` as a binary M-W command. Starting from $FFFF, the two payload bytes produce CRC $B272. In firmware `src/doscmd.c`, handle_memwrite selects FL_GEOS_S23_1541 and the 1 MHz transfer functions. M-E $03DC enters load_geos. On re-entry the firmware can reuse previous_loader. A stale partial upload, missing loader support or device reset can invalidate this sequence.
+| Reply prefix | Setup | Profile | Shared host overlay |
+|---|---|---:|---|
+| 02 E2 | SD2/D64 | 13 | IEC 1541, 35 tracks |
+| 03 E2 | SD2/D71 | 14 | IEC 1571, 70 tracks |
+| 04 E2 | SD2/D81 | 15 | IEC 1581, 80 tracks |
+
+A FAT directory or DNP returns type 1. Unknown types and DOS text replies leave the slot unused. M-R can read a configured ROM file or return fixed 1541 identification bytes from c1541_magics independently of the mount. G-P selects the overlay once at startup. Rerun setup after changing geometry. Within a geometry the shared cache checks the header and invalidates on writes. It cannot detect silent replacement by another image with identical checked blocks.
+
+The firmware must include CONFIG_LOADER_GEOS. For all three geometries the ROM requests the same GEOS fastloader. It sends `4D 2D 57 00 03 02 45 C7` as a binary M-W command. Starting from $FFFF, the two payload bytes produce CRC $B272. In firmware `src/doscmd.c`, handle_memwrite selects FL_GEOS_S23_1541 and the 1 MHz transfer functions. M-E $03DC enters load_geos. On re-entry the firmware can reuse previous_loader. A stale partial upload, missing loader support or device reset can invalidate this sequence.
 
 The firmware receives length-prefixed command blocks in reverse order. Its shared `src/fl-geos.c` handler accepts the combined 1571 read ($04AF) and write ($05FE) commands even with 1541 timing. These save a separate status request. A read delivers 256 bytes backwards followed by a one-byte status block. Verification consumes the complete transfer even after a mismatch. Renumbering uses $0439 and quit uses $0420. This combination depends on the tested handler’s dispatch table.
 
-The Plus/4 forces slow clock with $FF13 bit 1 and restores it on return. Each byte starts with a falling CLK edge outside the two TED attribute fetch lines. The sender writes four pairs at CPU cycles 7, 18, 31 and 44 from the edge. The receiver accounts for a stable cassette input on bit 4 of $01. Between bytes the firmware can wait for the next edge. The 1541 also uses this framing. Only the native 1571 and 1581 servers use the bit-by-bit handshake.
+The Plus/4 forces slow clock with $FF13 bit 1 and restores it on return. Each byte starts with a falling CLK edge outside the two TED attribute fetch lines. The sender writes four pairs at CPU cycles 7, 18, 31 and 44 from the edge. The receiver accounts for a stable cassette input on bit 4 of $01. Between bytes the firmware can wait for the next edge. All three drive servers use this framing. Selecting the original 1571 or 1581 loader signatures in SD2IEC would select a different 2 MHz timing routine. The Plus/4 uses the 1 MHz variant throughout.
 
 ### Reproducing the SD2IEC test
 
@@ -231,11 +239,11 @@ The [official source archive](https://www.sd2iec.de/sd2iec-current-sources.tar.g
 
 Run `make sd2iec-test` with the normal pair prerequisites, avr-gcc, avr-libc, avr-objcopy, a host C compiler, libsimavr development files and the local VICE 3.10 build. No firmware image is flashed. All generated files and the private xplus4 stay in `build/sd2iec/`.
 
-* [Build](../tools/sd2iec/build.py) compiles the original loader tables, M-W and M-E handlers, GEOS block routines and AVR fastloader assembly for an ATmega1284P at 8 MHz. The fixture replaces SD storage, peripherals and DOS command delivery. The host and simulated AVR share wired-AND CLK and DATA.
+* [Build](../tools/sd2iec/build.py) compiles the original G-P handler, loader tables, M-W and M-E handlers, GEOS block routines and AVR fastloader assembly for an ATmega1284P at 8 MHz. The fixture replaces SD storage, peripherals and DOS command delivery. The host and simulated AVR share wired-AND CLK and DATA.
 * [py65](../tools/sd2iec/test.py) checks error 98 for a wrong CRC, correct recognition, all 256 byte values with cassette input low and high, write protection, mismatches, readback and address changes through #16.
-* [xplus4](../tools/sd2iec/vice.py) boots the 32 KiB ROM in C1 on PAL with 64 KiB and one virtual device at #8. VICE supplies the banner and forwards DOS packets. The actual turbo transfers run through the CPU port with TED active. The test checks the disk header, DeskTop entry and MainLoop, EnterDeskTop reload, a write on the in-memory D64, positive and negative verify, M-E restart, readback and return to BASIC.
+* [xplus4](../tools/sd2iec/vice.py) boots C1 on PAL with one virtual device at #8. VICE supplies the banner and forwards DOS packets. A test-only KERNAL callback routes Hannes reads through VICE’s trap ROM. The AVR gets a simulated mounted partition and runs the firmware G-P parser. Turbo traffic uses the CPU port with TED active. The D64 passes on 64 KiB with no cache. With Hannes 256 KiB and **S** enabled, the EnterDeskTop reload trace shows 70, 71 and 70 cache hits for D64, D71 and D81 respectively, counting lookups minus fills. The test primes the final sector of each image, overwrites it in memory, checks positive and negative verify, restarts turbo, reads back the new data and returns to BASIC.
 
-Both tests passed with simavr 1.6. They do not measure electrical timing, oscillator drift, card latency or durability. Test physical SD2IEC on disposable media before relying on writes. D71, D81, image changes, other firmware revisions and mixed physical buses remain unverified.
+Both tests passed with simavr 1.6. They do not measure electrical timing, oscillator drift, card latency or durability. Test physical SD2IEC on disposable media before relying on writes. Image changes, other firmware revisions and mixed physical buses remain unverified.
 
 ### Upload comparison
 
@@ -244,5 +252,5 @@ After `make pair`, use the bytes of each `build/drive*.bin` server in upload ord
 | Server | Bytes | Cache off | A | B | C | D |
 |---|---:|---|---|---|---|---|
 | 1541 | 1000 | $A188 | $E4DE | $9954 | $1FCA | $6240 |
-| 1571 | 350 | $E049 | $925F | $4FBA | $6996 | $B473 |
-| 1581 | 450 | $D603 | $5F24 | $6AB6 | $3400 | $0192 |
+| 1571 | 475 | $0446 | $919A | $E2B1 | $77CC | $04E7 |
+| 1581 | 575 | $A19E | $7FEB | $F1D6 | $2392 | $ADAF |

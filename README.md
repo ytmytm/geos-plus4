@@ -2,7 +2,7 @@
 
 [Draft release notes](docs/release.md) · [Local build requirements](docs/sources.md) · [Source layout](#source-layout)
 
-This private build runs on a **64 KiB Plus/4 with a 32 KiB GEOS ROM and a matching DeskTop disk**. A single IEC drive at #11 is enough. The [startup menu](docs/rom.md#keyboard-setup) detects IEC 1541/1571/1581 and both TCBM positions independently. Each parallel port can use the 1551 or TCBM2SD protocol. The experimental [SD2IEC driver](docs/drivers.md#sd2iec-compatibility) uses stock GEOS fastloader support with a pre-mounted D64. Optional Hannes memory adds a RAM disk, shared cache and desk accessory storage.
+This private build runs on a **64 KiB Plus/4 with a 32 KiB GEOS ROM and a matching DeskTop disk**. A single IEC drive at #11 is enough. The [startup menu](docs/rom.md#keyboard-setup) detects IEC 1541/1571/1581 and both TCBM positions independently. Each parallel port can use the 1551 or TCBM2SD protocol. The experimental [SD2IEC driver](docs/drivers.md#sd2iec-compatibility) uses stock GEOS fastloader support with a pre-mounted D64, D71 or D81. Optional Hannes memory adds a RAM disk, shared cache and desk accessory storage.
 
 [GEOS slots A–D](docs/devices.md#boot-from-basic) correspond to #8–11. The ROM supplies the kernel and drivers. Once DeskTop starts, you can remove the boot disk. Returning to DeskTop requires the paired `DESK TOP` on any active drive.
 

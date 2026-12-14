@@ -36,7 +36,7 @@ The title sits on TED row 1 (zero-based). Yellow marks keys, green marks values 
 
 The timer polls all keyboard rows and counts TED raster wraps at $FF1C. Reaching line 288 identifies PAL. In xplus4 3.10, $FF07 read $08 for both standards. With C1 and a true-drive 1541 at #8, the monitor stopwatch from setupWait to mountSelected measured 17767169 cycles in PAL and 17916720 in NTSC. Both runs reached DeskTop without input.
 
-The loader blanks TED during staging and detection. Setup uses attributes at $6000 and characters at $6400 because the BASIC screen overlaps live startup code. The loader enables the display after drawing setup and blanks it again when the menu accepts the selection. Errors that require input temporarily restore the display. The loader restores $FF14, $FF15 and $FF19 before loading GEOS. The ld65 TEMP area at $0A00–$0FFF has 64 bytes free. `make setup-test` simulates both raster rates, active-low key contacts and cancellation on py65. `make ramdisk-test` captures the menu in build/ramdisk/setup.png and injects S, R and Return samples in xplus4.
+The loader blanks TED during staging and detection. Setup uses attributes at $6000 and characters at $6400 because the BASIC screen overlaps live startup code. The loader enables the display after drawing setup and blanks it again when the menu accepts the selection. Errors that require input temporarily restore the display. The loader restores $FF14, $FF15 and $FF19 before loading GEOS. The ld65 TEMP area at $0A00–$0FFF has 37 bytes free. `make setup-test` simulates both raster rates, active-low key contacts and cancellation on py65. `make ramdisk-test` captures the menu in build/ramdisk/setup.png and injects S, R and Return samples in xplus4.
 
 ### Boot handoff and input selection
 
@@ -66,19 +66,19 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 
 | CPU read address | Bytes | Contents |
 |---|---:|---|
-| $8000–$83D8 | 985 | Header, KEY, SYS, loader, runtime copy and IEC start service at $800A |
-| $83D9–$847E | 166 | BRIDGE, runs at $0700–$07A5 |
-| $847F–$8A59 | 1499 | PROBE, runs at $0A00–$0FDA |
-| $8A5A–$9558 | 2815 | MENU, runs at $6800–$72FE |
-| $9559–$A26B | 3347 | Startup SFX excluding the PRG header |
-| $A26C–$CF3D | 11474 | Resident kernel SFX excluding the PRG header |
-| $CF3E–$DED5 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $DED6–$E63B | 1894 | Shared 1541 and SD2IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
-| $E63C–$EEA2 | 2151 | IEC 1571 installer, 1746 host bytes and 350 drive bytes |
-| $EEA3–$F511 | 1647 | IEC 1581 installer, 1121 host bytes and 450 drive bytes |
-| $F512–$F920 | 1039 | RAM disk installers, D64 and shared D71/D81 transport |
-| $F921–$FA1D | 253 | SHADOW, bank installer and index initialization |
-| $FA1E–$FBFF | **482** | Unallocated |
+| $8000–$8445 | 1094 | Header, KEY, SYS, loader, IEC tables and runtime service at $800A |
+| $8446–$84F8 | 179 | BRIDGE, runs at $0700–$07B2 |
+| $84F9–$8AD3 | 1499 | PROBE, runs at $0A00–$0FDA |
+| $8AD4–$9601 | 2862 | MENU, runs at $6800–$732D |
+| $9602–$A31B | 3354 | Startup SFX excluding the PRG header |
+| $A31C–$CFEB | 11472 | Resident kernel SFX excluding the PRG header |
+| $CFEC–$DF83 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $DF84–$E6E9 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
+| $E6EA–$EFCD | 2276 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
+| $EFCE–$F6B9 | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
+| $F6BA–$FA86 | 973 | RAM disk installers, D64 and shared D71/D81 transport |
+| $FA87–$FB83 | 253 | SHADOW, bank installer and index initialization |
+| $FB84–$FBFF | **124** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -98,20 +98,22 @@ The first ld65 pass omits the startup SFX and emits build/prelink.bin.boot.prg w
 | $0002–$02AB | $0B00–$0DA9 | CACHECODE below the Hannes window, copied to $F400–$F6A9 in each participating bank |
 | $02AC–$041B | $0DAA–$0F19 | INPUT copied to $FB80–$FCEF when replacing the joystick |
 | $041C–$0501 | $0F1A–$0FFF | Padding to CONFIG |
-| $0502–$0703 | $1000–$1201 | CONFIG executes in place for the summary |
-| $0704–$0861 | $1202–$135F | Padding to RESUME |
+| $0502–$0713 | $1000–$1211 | CONFIG executes in place for the summary |
+| $0714–$0861 | $1212–$135F | Padding to RESUME |
 | $0862–$0B1D | $1360–$161B | RESUME verifies the resident kernel and restores the input area |
 
-The booter ends at $0A24. BOOTCFG has 484 bytes free through $17FF. The startup SFX stages at $1001–$1D13. The resident SFX stages at $2001–$4CD2 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 7 bytes left before the 1581 buffer at $7306.
+The booter ends at $0A24. BOOTCFG has 484 bytes free through $17FF. The startup SFX stages at $1001–$1D1A. The resident SFX stages at $2001–$4CD0 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 1234 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
 
-Sharing the GEOS 1 MHz protocol removes the 615-byte SD2IEC section from 8086145. START grows by 104 bytes and the 1541 server grows by 50. The net saving is **461 bytes**, increasing the free region from 21 to 482 bytes. The graphical summary remains intact. See build/cart.map, build/iec1541.map and build/drive1541.map. Run `make vlir` to check the stored fragments and unused ROM tail.
+Compared with f810d8f the new IEC servers cost 250 more bytes. START, BRIDGE, MENU and the packed system add 174 bytes. The shorter native RAM transport saves 66 bytes. The resulting margin is **124 bytes**. The graphical summary remains intact. Run `make vlir` to check the stored fragments and unused ROM tail.
+
+Cold and warm starts copy the IEC raster routine from file offset $03AC to RAM $FF94–$FFA7 and 48 bytes of pair tables from $03C0 to $FFC0–$FFEF. Transactions use $FFA8–$FFAC for the operation, saved stack pointer, timeout, mismatch and saved X. This leaves the startup preferences at $FFB0–$FFBF intact. The D64 overlay has seven bytes of tail padding and the shared native transport has one byte before $92BD.
 
 An experiment put M-E startup code in RAM under ROM at $FF40. In xplus4 a store at $8E1C overwrote $FF4F before DeskTop MainLoop. A second EnterTurbo then executed BRK. The [current gateway](drivers.md#installation-and-transport) runs from low cartridge ROM and leaves this pointer workspace alone.
 
 ## If the code outgrows ROM
 
-1. The system package occupies 14821 bytes including both decompressors. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. The linker map above gives actual Plus/4 installer sizes.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. Moving both streams would free 14821 bytes for **15303 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires the bridge and the cartridge service that stages the second SFX. A disk version would need a separate loader for it. Disk loading is a fallback design.
+1. The system package occupies 14826 bytes including both decompressors. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. The linker map above gives actual Plus/4 installer sizes.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. Moving both streams would free 14826 bytes for **14950 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires the bridge and the cartridge service that stages the second SFX. A disk version would need a separate loader for it. Disk loading is a fallback design.
 3. Keep all runtime installers accessible after boot disk removal. The kernel searches active drives for DESK TOP. No other system file can be assumed present on a replacement volume.
 
 ## Verification
@@ -132,4 +134,4 @@ The [first resident switch](drivers.md#first-resident-switch) executes the copy 
 
 ### Sharing D64 code in ROM
 
-IEC 1541 and RAM1541 start from the TCBM2SD template. IEC replaces $9000–$90FF, $923E–$933D and $957A–$96D1. RAM1541 fills the gaps with NOPs and copies only four live spans. Profiles 1 and 13 install the same IEC 1541 overlay byte for byte. The active profile selects the M-E address and whether the drive accepts the sensor query. The [SetDevice test](../tools/device-test.py) compares the installed overlays byte for byte with their standalone ld65 outputs for every cartridge selector and both IRQ states.
+IEC 1541 and RAM1541 start from the TCBM2SD template. IEC replaces $9000–$90FF, $923E–$933D and $957A–$96D1. RAM1541 fills the gaps with NOPs and copies only four live spans. Profiles 1/13, 9/14 and 10/15 share the corresponding D64, D71 and D81 overlays byte for byte. The active profile selects the M-E address and whether the drive accepts the sensor query. The [SetDevice test](../tools/device-test.py) compares the installed overlays byte for byte with their standalone ld65 outputs for every cartridge selector and both IRQ states.

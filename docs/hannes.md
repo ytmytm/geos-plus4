@@ -27,7 +27,7 @@ The ROM accepts three or fifteen extra banks and reserves space for the bank man
 
 ## Shared shadow
 
-Press **S** once to enable a single LRU pool for all detected 1541, 1551, 1571 and 1581 drives. The Cache row displays the number of available 256-byte slots, OFF or N/A. A single busy drive can use the whole pool. RAM drives bypass it. TCBM2SD lacks a reliable image-change signal in this protocol. Leave caching disabled if an attached turbo server can change media without a sensor transition.
+Press **S** once to enable a single LRU pool for all detected 1541, 1551, 1571 and 1581 drives and mounted SD2IEC images. The Cache row displays the number of available 256-byte slots, OFF or N/A. A single busy drive can use the whole pool. RAM drives bypass it. TCBM2SD lacks a reliable image-change signal in this protocol. Leave caching disabled if an attached turbo server can change media without a sensor transition.
 
 | Verified memory | RAM disk | Cache slots | Data pages in the pool |
 |---|---|---:|---|
@@ -54,7 +54,7 @@ On Plus/4 the [shadow manager](../src/hannes/shadow.s) requests physical data fo
 
 For an existing reference, the lookup records its bank and page and returns a miss to the transport. After a successful read $A0 compares against that page using CMP abs,Y in the common mover. A match promotes the page without replacing it. A mismatch clears only that owner's entries and seeds the just-read block. If the primary reference was evicted, the next header lookup conservatively clears that owner's remaining entries. A failed transfer never submits $A0 and the next request cancels the comparison.
 
-The Plus/4 servers preserve the pending lookup or reset across ExitTurbo and M-E. Each hit still needs a short exchange with the drive. The Plus/4 1551 extension uses $87 for this query. An unchanged NewDisk, OpenDisk or SetDevice no longer discards that server's pages. A write still invalidates the writing drive and verification reaches the medium.
+The Plus/4 servers preserve the pending lookup or reset across ExitTurbo and M-E. Each sensor-backed hit still needs a short exchange with the drive. The Plus/4 1551 extension uses $87 for this query. An unchanged NewDisk, OpenDisk or SetDevice no longer discards that server's pages. A write still invalidates the writing drive and verification reaches the medium.
 
 | True drive and DOS ROM | How a change survives time outside turbo |
 |---|---|
@@ -62,6 +62,8 @@ The Plus/4 servers preserve the pending lookup or reset across ExitTurbo and M-E
 | 1571 310654-05 | $F9A2 branches through $A634 to $AB96, setting $1C. Check the flag during polling as DOS interrupts also run during sector jobs. |
 | 1551 318008-01 | $FA41 compares CPU port bit 4 with $24 and sets $22 at $FA5D. TDISK checks both the flag and the current sample. |
 | 1581 318045-02 | CIA $4000 bit 7 stays low after a change until a seek. The server checks it before reusing data. |
+
+SD2IEC uses the same header and BAM checks as the corresponding IEC drive. The stock loader has no sensor query. DeskTop swaps the cache owner at $88C7–$88CA with the drive data. A hit can bypass IEC completely. Each write drops that owner’s entries before sending data. Restart setup after changing geometry. Disable cache when silently replacing images that share the checked sectors.
 
 A stable write-protect signal is valid on either level. The change flags depend on DOS and the emulated or physical sensor observing a transition. A silent replacement with identical checked blocks can still return stale data. These tests do not establish that Pi1551 or real hardware signals every change. TCBM2SD has no such shadow protocol.
 

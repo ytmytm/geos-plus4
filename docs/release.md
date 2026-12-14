@@ -4,6 +4,7 @@
 
 * **Four mixed drives on 64 KiB.** The original supported up to two 1551 drives on TCBM. GEOS now handles up to four drives across IEC and TCBM without a RAM expansion.
 * **IEC drives.** Use a 1541, 1571 or 1581 with the Plus/4 turbo drivers. A 64 KiB machine can now run GEOS without a 1551.
+* **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with stock GEOS fastloader support and optional Hannes caching.
 * **TCBM drives.** Keep the original 1551, use a Pi1551 in 1551 or compatible browser mode, or connect a TCBM2SD. Mix either protocol on the two parallel ports.
 * **Boot from A, B, C or D.** Choose any detected boot drive from #8 through #11, even with no drive at #8. DeskTop handles four drives with three icons.
 * **More input drivers.** Alongside the built-in joystick, choose a 1351 mouse, KoalaPad or analog PC joystick through a SID cartridge. A virtual light pen is available in the patched emulator.
@@ -30,14 +31,14 @@ Setup remembers the last accepted choices in RAM. Without a usable saved selecti
 
 | Drive | Medium in this build | Physical address |
 |---|---|---|
-| SD2IEC prototype | Pre-mounted D64 | IEC #8–11, tested at #8 |
+| SD2IEC prototype | Pre-mounted D64, D71 or D81 | IEC #8–11, tested at #8 |
 | IEC 1541 | D64 | #8–11 |
 | IEC 1571 in double-sided mode | D71 | #8–11 |
 | IEC 1581 | D81 | #8–11 |
 | 1551 or Pi1551 in 1551 mode | 35-track disk or D64 | TCBM #8 or #9 |
 | TCBM2SD protocol | `GEOS.D64` in the startup directory | TCBM #8 or #9 |
 
-**Experimental SD2IEC support.** Mount a working copy of GEOS.D64 before starting the ROM. The 1541 and SD2IEC share one [GEOS fastloader driver](drivers.md#sd2iec-compatibility). The ROM uploads the drive program to a 1541 and uses the existing GEOS loader in SD2IEC firmware. No firmware patch is required. The prototype passed a simulated AVR and Plus/4 boot. Physical timing, firmware variants and SD card writes still need testing. Use disposable images.
+**SD2IEC setup.** Mount a working copy of GEOS.D64, GEOS.D71 or GEOS.D81 before starting the ROM. Setup displays the detected format. Press **S** to enable the shared cache if Hannes memory is available. Restart setup when switching formats. The [GEOS fastloader](drivers.md#sd2iec-compatibility) requires firmware built with CONFIG_LOADER_GEOS. No firmware patch is required. All three formats passed simulated AVR and Plus/4 tests. Physical timing, firmware variants and SD card writes still need testing. Use disposable images.
 
 The ROM supplies the turbo code, including TDISK for the 1551. Both parallel ports are detected independently. Two drives may use the same protocol or different ones. On a TCBM2SD mount error, check the DOS status, then press **Return** to retry or choose another drive.
 
@@ -52,7 +53,7 @@ GEOS has four slots, A–D (#8–11). DeskTop has three icons. With A, B and C p
 * A soft reset can retain a matching RAM disk. Changing its type or starting with it disabled can destroy its contents. Save important files elsewhere.
 * Desk accessories can save application memory in the expansion even with caching off. Without a usable pool GEOS uses its disk swap file.
 
-The cache serves the 1541, 1551, 1571 and 1581. Switching drives or returning from an application can reuse cached data. A physical header check may still cause disk activity. A mismatch, a detected disk change or a write invalidates that drive’s entries. SD2IEC, TCBM2SD and RAM disks bypass the cache. **Disable caching if images can change silently with identical headers.** See [cache behavior and measurements](hannes.md#shared-shadow).
+The cache serves the 1541, 1551, 1571, 1581 and SD2IEC. Switching drives or returning from an application can reuse cached data. A physical header check may still cause disk activity. A mismatch, a detected disk change or a write invalidates that drive’s entries. TCBM2SD and RAM disks bypass the cache. **Disable caching if images can change silently with identical headers.** See [cache behavior and measurements](hannes.md#shared-shadow).
 
 ### Input
 
