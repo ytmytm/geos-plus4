@@ -137,12 +137,12 @@ model:
 :   sta screen+40*13+25,x
     dex
     bpl :--
-    ldx #3
-:   lda normalKeys,x
+    ldx #39
+:   lda actions,x
     ldy typePending
     beq :+
     lda toggleKeys,x
-:   sta screen+40*11+3,x
+:   sta screen+40*11,x
     dex
     bpl :--
     ldx #11
@@ -428,14 +428,14 @@ timerText: .byte " AUTO START IN 10 S   ANY KEY TO STOP   "
     .assert *-timerText = 40, error, "timer row width"
 title:     .byte "          GEOS PLUS/4  STARTUP          "
 choices:   .byte "   A  #8     B  #9     C  #10    D  #11 "
-actions: .byte "   BOOT A-D        T  TOGGLE + A-D      "
+actions: .byte "   A-D  BOOT       T  DRIVE ON/OFF      "
 ramOption: .byte "   R    RAM DRIVE                       "
     .assert *-title = 160, error, "setup row width"
 returnText: .byte "             RETURN  START              "
 memoryOption: .byte "            HANNES                      "
 cacheOption: .byte "   S    SHADOW LRU       SECTORS        "
-normalKeys: .byte "BOOT"
-toggleKeys: .byte "EDIT"
+toggleKeys: .byte " A-D ON/OFF EXCEPT BOOT     T CANCEL    "
+    .assert *-toggleKeys = 40, error, "drive toggle row width"
 ramNames: .byte "OFF     ","RAM1541 ","RAM1571 ","RAM1581 "
 memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
 capacities: .byte "3420","2737","2054"," 220"," 684","OFF ","N/A "
