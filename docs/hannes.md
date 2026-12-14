@@ -49,7 +49,24 @@ The [manager](../src/shadow.s) fills sectors on demand. A single circular doubly
 
 Each bank contains identical code at $F400–$F647, with 103 bytes left before the index. $F6AF–$F6FF holds live counts by track so a lookup can skip banks. $F700 holds tracks, with zero for unused entries. $F800 combines a six-bit sector and a two-bit server ID. $F900–$FCFF hold previous and next page/bank pairs, with a sentinel at index $FF in bank $7E. The server ID is the original upload slot, so a renumbered drive keeps its identity. $8n invalidates only that server, $9n queries it, and $A0 fills the immediately preceding miss with IRQs masked.
 
-A hit still requires a short exchange with the running server. The 1541 and 1571 watch $1C00 bit 4. The 1581 watches $4000 bit 7. The patched 1551 TDISK uses $01 bit 4 and command $87. Writes invalidate the cache and verification reaches the medium. Starting the server again also invalidates it because media changes can escape detection while the server is stopped. Switching away through SetDevice can therefore result in a cold cache on return. A stable NewDisk request within an active session preserves the entries.
+### What survives ExitTurbo
+
+In the local GEOS 64/128 sources (`c128-geos-rom/geos/drv/drv1541.s`), `__OpenDisk` saves driveType and masks off bit 6 before NewDisk and GetDirHead. It physically reads the header. DoCacheVerify compares that block against the expansion copy using REU operation $93 and status bit 5. A mismatch clears the cache and seeds the new header. The 1581 source checks two blocks. The 1571 source in this tree has a different OpenDisk path. This explains how the 1541 can reuse DeskTop without a dedicated turbo command to identify the medium. Comparing headers alone cannot distinguish two clones whose data sectors differ.
+
+The Plus/4 servers preserve the pending lookup or reset across ExitTurbo and M-E. Each hit still needs a short exchange with the drive. The Plus/4 1551 extension uses $87 for this query. An unchanged NewDisk, OpenDisk or SetDevice no longer discards that server's pages. A write still invalidates the writing drive and verification reaches the medium.
+
+| True drive and DOS ROM | How a change survives time outside turbo |
+|---|---|
+| 1541 325302-01 + 901229-05 | IRQ at $F9A2 compares $1C00 bit 4 with $1E, setting $1C on a transition. The server consumes the flag on entry and samples the same bit while idle. |
+| 1571 310654-05 | $F9A2 branches through $A634 to $AB96, setting $1C. Check the flag during polling as DOS interrupts also run during sector jobs. |
+| 1551 318008-01 | $FA41 compares CPU port bit 4 with $24 and sets $22 at $FA5D. TDISK checks both the flag and the current sample. |
+| 1581 318045-02 | CIA $4000 bit 7 stays low after a change until a seek. The server checks it before reusing data. |
+
+A stable write-protect signal is valid on either level. The change flags depend on DOS and the emulated or physical sensor observing a transition. A backend that silently replaces an image without signaling it can return stale data. These tests do not establish that Pi1551 or real hardware signals every change. TCBM2SD has no such shadow protocol.
+
+**Regression checks.** `make shadow-test` uses xplus4 3.10, C1, 256 KiB Hannes and separate disposable images. The [switch test](../tools/shadow-test.py) reads T1 S0 on A, opens B and returns to A. All four models gave a miss then a hit before the fix and two hits afterwards. During a second visit to B, the monitor mounts a clone on A with the same header and ID but different T1 S0 data. The test expects a miss, the replacement data and then a hit. B is a 1551 unless A is a 1551, in which case B is a 1541.
+
+The [application test](../tools/desktop-return-test.py) boots two protected D64 copies and runs GeoWrite through GetFile to its first dialog. The monitor invokes EnterDeskTop there. On both 1541 and 1551, the trace from $C22C to DeskTop entry $51A8 contains 71 lookups, no resets and no fills. The test confirms the return to MainLoop. It does not exercise saving a document or selecting Quit through the UI.
 
 ### Desk accessory swap space
 
@@ -112,7 +129,7 @@ Press **R** in setup. The first free slot from B through D appears in the RAM dr
 
 ## Native RAM drives on 1 MiB
 
-[The native transport](../src/ram-native.s) replaces $904C–$9254 in the matching IEC overlay from file offset $72DD of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
+[The native transport](../src/ram-native.s) replaces $904C–$9254 in the matching IEC overlay from file offset $72DA of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
 
 The [common transfer](../src/ram-transfer.inc) maps 228 pages per selector from $70. RAM1571 uses $70–$75 with headers at $71:$9100 and $74:$9000. RAM1581 uses $70–$7E. Track 40 starts at $76:$D000 with BAM pages at $D100 and $D200, directory at $D300 and GEOS border at $D400. Its last sector is $7E:$1700. Shadow uses only disjoint addresses. A large RAM disk reduces the available cache without changing the capacity of an already selected disk.
 

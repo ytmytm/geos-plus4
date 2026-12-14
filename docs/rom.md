@@ -67,18 +67,18 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 | $8000–$8394 | 917 | Header, KEY, SYS, loader and runtime copy service at $800A |
 | $8395–$8435 | 161 | BRIDGE, runs at $0700–$07A0 |
 | $8436–$89C5 | 1424 | PROBE, runs at $0A00–$0F8F |
-| $89C6–$92AD | 2280 | MENU, runs at $6800–$70E7 |
-| $92AE–$941D | 368 | INPUT, runs at $FB80–$FCEF |
-| $941E–$C736 | 13081 | SFX package excluding the two PRG address bytes |
-| $C737–$D6CE | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $D6CF–$DE02 | 1844 | IEC 1541 installer, 856 host bytes and 950 bytes of drive code |
-| $DE03–$E669 | 2151 | IEC 1571 installer, 1746 host bytes and 350 drive bytes |
-| $E66A–$EF34 | 2251 | IEC 1581 installer, 1746 host bytes and 450 drive bytes |
-| $EF35–$F4E5 | 1457 | RAM disk installers, D64 and shared D71/D81 transport |
-| $F4E6–$F5E2 | 253 | SHADOW, bank installer and index initialization |
-| $F5E3–$F82A | 584 | CACHECODE, runs at $F400–$F647 in each participating bank |
-| $F82B–$FB89 | 863 | CONFIG, runs at $1000–$135E after SFX |
-| $FB8A–$FBFF | **118** | Unallocated |
+| $89C6–$92AA | 2277 | MENU, runs at $6800–$70E4 |
+| $92AB–$941A | 368 | INPUT, runs at $FB80–$FCEF |
+| $941B–$C733 | 13081 | SFX package excluding the two PRG address bytes |
+| $C734–$D6CB | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $D6CC–$DDFF | 1844 | IEC 1541 installer, 856 host bytes and 950 bytes of drive code |
+| $DE00–$E666 | 2151 | IEC 1571 installer, 1746 host bytes and 350 drive bytes |
+| $E667–$EF31 | 2251 | IEC 1581 installer, 1746 host bytes and 450 drive bytes |
+| $EF32–$F4E2 | 1457 | RAM disk installers, D64 and shared D71/D81 transport |
+| $F4E3–$F5DF | 253 | SHADOW, bank installer and index initialization |
+| $F5E0–$F827 | 584 | CACHECODE, runs at $F400–$F647 in each participating bank |
+| $F828–$FB86 | 863 | CONFIG, runs at $1000–$135E after SFX |
+| $FB87–$FBFF | **121** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
