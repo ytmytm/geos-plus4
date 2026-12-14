@@ -86,10 +86,10 @@ def test(kind, ext, model, bam, last, cache=True):
     assert disk.read_bytes() == image
     calls = re.findall(r"\.c:cf6c .*? a:(..)", trace.read_text().lower())
     if cache:
-        assert calls.count("90")-calls.count("a0") >= 60 and "a0" in calls, calls
+        assert calls.count("94")-calls.count("a0") >= 60 and calls.count("a0") == (3 if kind == 4 else 1), calls
     else:
         assert not calls, calls
-    print(ext, "cache hits", calls.count("90")-calls.count("a0"), "SD2IEC AVR + xplus4 PAL C1, DeskTop, reload, write, verify, M-E restart, readback and BASIC OK")
+    print(ext, "cache hits", calls.count("94")-calls.count("a0"), "SD2IEC AVR + xplus4 PAL C1, DeskTop, reload, write, verify, M-E restart, readback and BASIC OK")
 
 
 test(2, "D64", "1541", 357, 16*256+35, False)

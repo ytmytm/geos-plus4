@@ -22,6 +22,7 @@ right = $0104
 owner = $0106
 key = $0107
 different = $0108
+request = different         ; dead before the physical comparison
 route:
     .assert * = SHADOW_ENTRY, lderror, "resident cache entry"
     cmp #SHADOW_FILL
@@ -44,28 +45,27 @@ fillPending:
     jsr promote             ; keep the reference near the front of the LRU
     lda different
     beq miss
-    lda key
-    and #$c0
-    sta owner
     jsr reset
 insert:
     jmp fill
 :
     ldx #0
     stx checkPage
-    pha
+    sta request
     and #3
     lsr
     ror
     ror
-    sta owner
     ora r1H
     sta key
     sta pending
-    pla
+    lda request
     cmp #SHADOW_LOOKUP
     bcs lookup
 reset:
+    lda key
+    and #$c0
+    sta owner
     ; Only this physical server loses its entries.
     ldy firstBank
 resetBank:
@@ -137,6 +137,9 @@ found:
     beq check
     cmp #$89
     bne hit
+    lda request             ; a real 1581 has already sampled PA7 via $87
+    cmp #SHADOW_IMAGE
+    bcc hit
     lda r1L
     cmp #40
     bne hit
@@ -146,8 +149,6 @@ check:
     stx checkPage
     sty checkBank
     jmp miss
-checkPage: .byte 0
-checkBank: .byte 0
 
 fill:
     ldy firstBank
@@ -337,9 +338,6 @@ mark:
     cmp r4H
     bcs again
     jmp miss
-appStart: .byte 0
-appEnd: .byte 0
-direction: .byte 0
 
 move:
     ldx #HANNES_HOME
@@ -367,10 +365,17 @@ dataBank = bridge+select-move+1
 operation = bridge+access-move
 dataPage = operation+2
 
-freePages: .byte 0
-pending: .byte 0
-firstBank: .byte 0
-firstPage: .byte 0
+; Only pages $10..$F3 can hold sectors. The installer zeroes tracks
+; after setting the bank layout, so keep layout bytes in tags instead.
+checkPage = tracks+$f4
+checkBank = tracks+$f5
+pending   = tracks+$f6
+appStart  = tracks+$f7
+appEnd    = tracks+$f8
+direction = tracks+$f9
+freePages = tags+$f4
+firstBank = tags+$f5
+firstPage = tags+$f6
     .assert * <= counts, lderror, "cache code overlaps index"
     .export firstBank, firstPage
 .endscope

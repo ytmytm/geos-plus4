@@ -146,7 +146,10 @@ for track, sector, dest in ((18, 0, 0x8200), (40, 0, 0x8200),
     for version in (1, 1, 2, 2):
         mem.home[4:6] = bytes([track, sector])
         mem.home[10:12] = dest.to_bytes(2, "little")
-        assert call(0xcf6c, 0x91) == 0
+        if version == previous and dest == 0x8900:
+            assert call(0xcf6c, 0x91) == 1
+            assert mem.home[dest:dest+256] == data
+        assert call(0xcf6c, 0x95 if dest == 0x8900 else 0x91) == 0
         data = bytes(range(255)) + bytes([version])
         mem.home[dest:dest+256] = data
         assert call(0xcf6c, 0xa0) == 0

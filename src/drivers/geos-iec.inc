@@ -154,7 +154,7 @@ imageCache:
     lda SD_OWNER,y
     and #$83
     bcs :+
-    ora #$10
+    ora #(SHADOW_IMAGE-SHADOW_RESET)
 :
 dispatch:
     jmp SHADOW_CALL

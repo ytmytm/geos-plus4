@@ -44,13 +44,13 @@ A full bank contributes 228 data pages at $1000–$F3FF. The RAM disk consumes e
 
 The [manager](../src/hannes/shadow.s) fills sectors on demand. A single circular doubly linked list orders entries by recency. A hit moves its page to the front. A successful miss uses the first free page or evicts the tail. This allows partial caching even when a whole image will not fit. A sequential scan can still evict frequently reused data. A dedicated full-image shadow avoids that competition when there is enough memory.
 
-Each bank contains identical code at $F400–$F6A9, with 5 bytes before the index, two reserved at $F6AA–$F6AB in bank $7E for RAM disk retention. $F6AF–$F6FF holds live counts by track so a lookup can skip banks. $F700 holds tracks, with zero for unused entries. $F800 combines a six-bit sector and a two-bit server ID. $F900–$FCFF hold previous and next page/bank pairs, with a sentinel at index $FF in bank $7E. The server ID is the original upload slot, so a renumbered drive keeps its identity. $8n invalidates only that server, $9n queries it, and $A0 fills the immediately preceding miss with IRQs masked.
+Each bank contains identical code at $F400–$F6A8, with 6 bytes before the index, two reserved at $F6AA–$F6AB in bank $7E for RAM disk retention. $F6AF–$F6FF holds live counts by track so a lookup can skip banks. $F700 holds tracks, with zero for unused entries. $F800 combines a six-bit sector and a two-bit server ID. $F900–$FCFF hold previous and next page/bank pairs, with a sentinel at index $FF in bank $7E. Pages above $F3 never store sectors. The manager uses $F7F4–$F7F9 for pending operations and accessory state and $F8F4–$F8F6 for free pages and bank layout. The server ID is the original upload slot, so a renumbered drive keeps its identity. $8n invalidates only that server, $90–$93 query it after a sensor reply, $94–$97 request SD2IEC image checks, and $A0 fills the immediately preceding miss with IRQs masked.
 
 ### What survives ExitTurbo
 
 In the local GEOS 64/128 sources (`c128-geos-rom/geos/drv/drv1541.s`), `__OpenDisk` saves driveType and masks off bit 6 before NewDisk and GetDirHead. It physically reads the header. DoCacheVerify compares that block against the expansion copy using REU operation $93 and status bit 5. A mismatch clears the cache and seeds the new header. The 1581 source checks 40/0 and 40/1 and reseeds 40/0–2 on mismatch. The 1571 source in this tree calls NewDisk and GetDirHead without DoCacheVerify. This explains how the 1541 can reuse DeskTop without a dedicated turbo command to identify the medium. Comparing headers alone cannot distinguish two clones whose data sectors differ.
 
-On Plus/4 the [shadow manager](../src/hannes/shadow.s) requests physical data for reads into curDirHead ($8200), including GetDirHead calls outside OpenDisk. The 1541, 1551 and 1571 check all 256 bytes of 18/0. For the 1571 this is a project choice. The 1581 checks 40/0 and both BAM sectors (40/2 then 40/1 through the shared $8900 buffer). Checking both BAM sectors accounts for their sequential reuse of a single page. It also incurs a physical read when switching BAM pages.
+On Plus/4 the [shadow manager](../src/hannes/shadow.s) requests physical data for reads into curDirHead ($8200), including GetDirHead calls outside OpenDisk. The 1541, 1551 and 1571 check all 256 bytes of 18/0. For the 1571 this is a project choice. The 1581 checks 40/0 physically. Its $0487 reply covers media changes before each cache lookup. If the sensor has remained stable and the header matches, the driver can reuse cached 40/2 and 40/1 through the shared $8900 buffer. A change that escapes the sensor and preserves 40/0 can go undetected even if the BAM differs.
 
 For an existing reference, the lookup records its bank and page and returns a miss to the transport. After a successful read $A0 compares against that page using CMP abs,Y in the common mover. A match promotes the page without replacing it. A mismatch clears only that owner's entries and seeds the just-read block. If the primary reference was evicted, the next header lookup conservatively clears that owner's remaining entries. A failed transfer never submits $A0 and the next request cancels the comparison.
 
@@ -63,7 +63,7 @@ The Plus/4 servers preserve the pending lookup or reset across ExitTurbo and M-E
 | 1551 318008-01 | $FA41 compares CPU port bit 4 with $24 and sets $22 at $FA5D. TDISK checks both the flag and the current sample. |
 | 1581 318045-02 | CIA $4000 bit 7 stays low after a change until a seek. The server checks it before reusing data. |
 
-SD2IEC uses the same header and BAM checks as the corresponding IEC drive. The stock loader has no sensor query. DeskTop swaps the cache owner at $88C7–$88CA with the drive data. A hit can bypass IEC completely. Each write drops that owner’s entries before sending data. Restart setup after changing geometry. Disable cache when silently replacing images that share the checked sectors.
+SD2IEC always checks 18/0 for D64 and D71. For D81 it physically compares 40/0 and both BAM sectors on every GetDirHead. The stock loader has no sensor query. DeskTop swaps the cache owner at $88C7–$88CA with the drive data. A hit can bypass IEC completely. Each write drops that owner’s entries before sending data. Restart setup after changing geometry. Disable cache when silently replacing images that share the checked sectors.
 
 A stable write-protect signal is valid on either level. The change flags depend on DOS and the emulated or physical sensor observing a transition. A silent replacement with identical checked blocks can still return stale data. These tests do not establish that Pi1551 or real hardware signals every change. TCBM2SD has no such shadow protocol.
 
@@ -75,13 +75,13 @@ The [application test](../tools/desktop-return-test.py) boots two protected D64 
 
 The monitor records cache commands at $CF6C. A $93 lookup identifies the original D even after its 1581 becomes B. Each $A0 indicates a successful physical read. Conditional traces on r1 distinguish 18/0 and 40/0–2 from other sectors. These counts exclude opening B before each launch.
 
-| Phase | Other sectors read from disk on first pass | Other sectors on passes 2 and 3 | Physical metadata reads per pass |
+| Phase | Other sectors read from disk on first pass | Other sectors on passes 2 and 3 | Metadata reads before → after |
 |---|---:|---:|---:|
-| GeoWrite icon to first dialog | 68 | 0 | 16 |
-| Nach Desktop to entry at $51A8 | 68 | 0 | 3 |
-| DeskTop entry to MainLoop | 11 | 0 | 22 |
+| GeoWrite icon to first dialog | 68 | 0 | 16 → 6 |
+| Nach Desktop to entry at $51A8 | 68 | 0 | 3 → 1 |
+| DeskTop entry to MainLoop | 11 | 0 | 22 → 10 |
 
-The warm launch checks 18/0 once and reads the D81 header and both BAM sectors five times each. Returning to the usable desktop reads that D81 triplet seven times and checks 18/0 four times across the visible D64 drives. These repeated checks explain sustained drive activity on a warm cache. The test rejects a reset or any warm data refill. A write still invalidates the writing drive.
+The warm launch checks 18/0 once and 40/0 five times. Returning to the usable desktop checks 40/0 seven times and 18/0 four times across the visible D64 drives. Reusing the BAM after a clean sensor reply removes 24 of the original 41 physical metadata reads. The test rejects a reset, a warm data refill or a warm BAM read. A write still invalidates the writing drive.
 
 ### Desk accessory swap space
 
@@ -165,7 +165,7 @@ Press **R** in setup. The first free slot from B through D appears in the RAM dr
 
 ## Native RAM drives on 1 MiB
 
-[The native transport](../src/hannes/ram-native.s) replaces $904C–$9254 in the matching IEC overlay from file offset $77A8 of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
+[The native transport](../src/hannes/ram-native.s) replaces $904C–$9254 in the matching IEC overlay from file offset $77A9 of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
 
 The [common transfer](../src/hannes/ram-transfer.inc) maps 228 pages per selector from $70. RAM1571 uses $70–$75 with headers at $71:$9100 and $74:$9000. RAM1581 uses $70–$7E. Track 40 starts at $76:$D000 with BAM pages at $D100 and $D200, directory at $D300 and GEOS border at $D400. Its last sector is $7E:$1700. Shadow uses only disjoint addresses. A large RAM disk reduces the available cache without changing the capacity of an already selected disk.
 

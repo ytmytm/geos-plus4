@@ -40,6 +40,7 @@ SHADOW_MODE = $fb55
 SHADOW_HIT = $fb56
 SHADOW_RESET = $80
 SHADOW_LOOKUP = $90
+SHADOW_IMAGE = $94          ; no sensor, verify D81 BAM pages too
 SHADOW_FILL = $a0
 SHADOW_CONTROL = $7e
 SHADOW_ENTRY = $f400

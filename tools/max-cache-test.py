@@ -80,9 +80,9 @@ def measure(cycle, name, section):
     # the visible 1551 and 1541. No owner should report a media change.
     assert set(calls) <= {"90", "91", "93", "a0"}, calls
     assert calls["93"] >= (10 if name == "Init" else 70), calls
-    assert all(checks[40, s] for s in range(3)), checks
+    assert checks[40, 0], checks
     if cycle > 1:
-        assert data == 0, (name, calls, checks)
+        assert data == 0 and not checks[40, 1] and not checks[40, 2], (name, calls, checks)
     elif name != "Init":
         assert data > 0, (name, calls, checks)
 
