@@ -312,15 +312,17 @@ help:
 		'  pcjoy-mouse   PC JOY with mouse (no capture, K calibrates)' \
 		'  pcjoy         PC JOY with first analog controller on SID port 11' \
 		'' \
-		'Default: 64 KiB. Append -hannes for 256 KiB or set HANNES=1024 for 1 MiB.' \
-		'  make mouse1351-hannes' \
+		'Default: 64 KiB. Append -hannes-256k (or -hannes) for 256 KiB. Use HANNES=1024 for 1 MiB.' \
+		'  make mouse1351-hannes-256k' \
 		'  make pcjoy-mouse HANNES=1024'
 
 PC_TARGETS := pcjoy-mouse pcjoy
 OTHER_TARGETS := joystick mouse1351 koalapad lightpen
 INPUT_TARGETS := $(OTHER_TARGETS) $(PC_TARGETS)
 HANNES_TARGETS := $(addsuffix -hannes,$(INPUT_TARGETS))
-.PHONY: $(INPUT_TARGETS) $(HANNES_TARGETS)
+HANNES_256K_TARGETS := $(addsuffix -256k,$(HANNES_TARGETS))
+.PHONY: $(INPUT_TARGETS) $(HANNES_TARGETS) $(HANNES_256K_TARGETS)
+$(HANNES_256K_TARGETS): %-256k: %
 $(HANNES_TARGETS): HANNES = 256
 HANNES ?= 0
 memory_0 = -ramsize 64 -memoryexphack 0
