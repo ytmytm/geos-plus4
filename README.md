@@ -18,6 +18,8 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 `make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and writes `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on TCBM2SD #8. Tests use a copy of geos_3_53-clean.d64 with DeskTop. Drive selection and mount error handling are pending.
 
+**DeskTop drive selection.** Hold **SHIFT + Commodore** and press **A, B, C or D** to select a configured drive and display its pair. The physical unit numbers stay unchanged.
+
 **Optional [Hannes RAM1541](docs/hannes.md#requesting-a-ram-disk).** To initialize a new empty RAM disk, enter `POKE 1536,82` in BASIC before pressing the GEOS function key. This replaces any previous RAM disk. Tested with VICE Hannes 256 KiB.
 
 **Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. The 1541 turbo driver reads, writes and verifies sectors. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 7936 bytes for the pending 1571, 1581 and shadow ports, leaving 710 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.

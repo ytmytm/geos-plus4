@@ -218,3 +218,40 @@ assert reset_path(high) == (0xc22c, [])
 for image in (original, high):
     assert reset_path(image, escape=True) == (0xce96, [])
 print("RAM RESET, original GEOS BOOT retry, EnterDeskTop and ToBASIC escape OK")
+
+
+class KeyMatrix(list):
+    def __getitem__(self, addr):
+        if addr == 0xff08:
+            return rows.get(self[0xfd30], 255)
+        return super().__getitem__(addr)
+
+
+for unit, (row, column) in enumerate([(1, 2), (3, 4), (2, 4), (2, 2)], 8):
+    rows = {0xfd: 0x7f, 0x7f: 0xdf}  # SHIFT and Commodore
+    rows[255 ^ (1 << row)] = rows.get(255 ^ (1 << row), 255) & ~(1 << column)
+    m = KeyMatrix([0]*65536)
+    m[0xbf40:0xfd00] = high[2:]
+    m[0x87eb:0x87fb] = [255]*16
+    m[0x87d9] = 255
+    cpu = MPU(memory=m)
+    for entry in (0xf859, 0xf859, 0xf9ef):
+        cpu.pc = entry
+        cpu.stPushWord(0x3fff)
+        for _ in range(2500):
+            if cpu.pc == 0x4000:
+                break
+            cpu.step()
+        assert cpu.pc == 0x4000
+    assert m[0x8504] == 0xc1+unit-8
+    m[0x1956:0x5b24] = Path("build/desktop-sparse.cvt").read_bytes()[762:762+len(record)]
+    # An empty slot must leave the current view intact.
+    cpu.pc = 0x5274
+    cpu.stPushWord(0x3fff)
+    for _ in range(40):
+        if cpu.pc == 0x4000:
+            break
+        assert cpu.pc not in (0x4086, 0xc2b0)
+        cpu.step()
+    assert cpu.pc == 0x4000
+print("GEOS keyboard matrix SHIFT + Commodore + A-D and empty slot guard OK")

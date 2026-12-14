@@ -15,7 +15,7 @@ run(["ld65", "-C", "src/iec-test.cfg", work/"transfer.o", "-o", fixture,
      "-Ln", work/"transfer.lbl"], check=True)
 done = (work/"transfer.lbl").read_text().split()[1]
 monitor = work/"boot.mon"
-for name in ("boot", "result", "loop", "reload"):
+for name in ("boot", "result", "loop", "reload", "return"):
     (work/f"{name}.bin").unlink(missing_ok=True)
 monitor.write_text(f"""break $d90a
 g
@@ -44,6 +44,10 @@ break $51a8
 g $c22c
 delete
 bsave "{work}/reload.bin" 0 $8140 $815c
+break $c2f6
+g
+delete
+bsave "{work}/return.bin" 0 $8489 $8495
 quit
 """)
 with (work/"vice.log").open("w") as log:
@@ -51,7 +55,7 @@ with (work/"vice.log").open("w") as log:
          "+sound", "-warp", "-ramsize", "256", "-memoryexphack", "2",
          "-c1", "build/geos.bin", "+trapdevice8", "-drive8type", "1541",
          "-drive8truedrive", "-8", disk.resolve(), "-drive9type", "0", "+trapdevice9",
-         "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "130000000"],
+         "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "260000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
 for name in ("boot", "loop"):
     state = (work/f"{name}.bin").read_bytes()
@@ -68,4 +72,6 @@ for t, n in enumerate([21]*17+[19]*7+[18]*6+[17]*5, 1):
         bits &= ~7
     assert bam[t*4:t*4+4] == bytes([bits.bit_count()])+bits.to_bytes(3, "little"), t
 assert (work/"reload.bin").read_bytes()[11:] == b"\xa8\x51DeskTop P/4 V2.0"
+state = (work/"return.bin").read_bytes()
+assert state[0] == 9 and state[4:9] == bytes([2, 1, 0x81, 0, 0]), state
 print("Hannes 256 KiB RAM1541 BAM, verify, B/A/B readback and EnterDeskTop OK")

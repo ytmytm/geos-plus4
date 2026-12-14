@@ -123,7 +123,47 @@ original $38e4, $4819
 .else
 original $4819, $4829
 .endif
-original $4829, $5374
+original $4829, $527c
+.ifdef SPARSE
+    jmp driveKey
+original $527f, $5374
+
+; Preserve the two original dispatch addresses, including the drop path.
+    lda #8
+    .byte $2c
+    lda #9
+    jmp choose
+driveKey:
+    lda keyData
+    cmp #$c1
+    bcc normalKey
+    cmp #$c5
+    bcs normalKey
+    sec
+    sbc #$c1-8
+choose:
+    tay
+    lda _driveType,y
+    beq ignored
+    tya
+    pha
+    jsr $4086               ; close the current view before changing pairs
+    pla
+    jsr SetDevice
+    bnex ignored
+    jsr $3b4b
+    jmp $51a8               ; redraw through the original initialization path
+ignored:
+    rts
+normalKey:
+    jmp $527f
+model:
+    lda _driveType,y
+    and #$0f
+    rts
+    .res $5417-$1956-(*-main), $ea
+.else
+original $527c, $5374
 
 ; Original physical renumbering via #11. Replace before enabling mixed drives.
 swapA:
@@ -198,16 +238,20 @@ moved:
     rts
 slotLow:  .byte $00,$80,$00,$80
 slotHigh: .byte $83,$90,$9e,$ab
-original $5417, $5a48
+.endif
+original $5417, $5a43
 .ifdef SPARSE
-    ; The original CMP #3 / BCS rejects RAM1541 ($81) as a partner.
+    ; Compare models in both directions. $81 must not trigger the original
+    ; disk driver load when returning to DeskTop on the RAM disk.
+    jsr model
+    sta r5L
     tya
     eor #1
     tay
-    lda _driveType,y
-    and #$0f
+    jsr model
+    .res 2,$ea
 .else
-original $5a48, $5a51
+original $5a43, $5a51
 .endif
 original $5a51, $5b24
 

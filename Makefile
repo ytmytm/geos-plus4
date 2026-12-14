@@ -49,7 +49,7 @@ desktop-rebuild:
 	ld65 -C src/desktop-record0.cfg build/desktop-record0.o -o build/desktop-rebuilt.cvt -m build/desktop-record0.map -Ln build/desktop-record0.lbl
 	cmp build/desktop.cvt build/desktop-rebuilt.cvt
 
-desktop-test: cart desktop-rebuild
+desktop-test: pair
 	python3 tools/desktop-test.py
 
 .PHONY: pair
