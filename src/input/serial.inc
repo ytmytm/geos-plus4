@@ -1,5 +1,5 @@
 ; Microsoft 7N1 packets. The ACIA delivers bytes faster than the TED IRQ.
-; Keep all changing state outside the code fingerprint.
+; Use the shared driver state area.
 phase = inputState+4
 sumX = phase+1
 sumY = phase+2

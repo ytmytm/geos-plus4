@@ -2,7 +2,8 @@
 inputBase = $fb80
 inputLength = $0170
 joystickLength = $017d       ; original code and tables through $FCFC
-inputState = inputBase+10
+inputId = inputBase+9
+inputState = inputId+1
 inputCode = inputState+14
 limits = inputState+4
 inputCount = 6

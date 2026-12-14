@@ -13,7 +13,13 @@ work.mkdir(exist_ok=True)
 
 def exercise(model, choice, switches):
     disk = work/f"boot.d{model%100}"
-    disk.write_bytes(Path(f"build/GEOS.D{model%100}").read_bytes())
+    data = bytearray(Path(f"build/GEOS.D{model%100}").read_bytes())
+    if choice == 5:
+        # A compatible SERIAL revision with different final padding.
+        tail = Path("build/input/SERIAL.cvt").read_bytes()[508+254:]
+        assert data.count(tail) == 1 and data.index(tail) % 256 == 2
+        data[data.index(tail)+len(tail)-1] ^= 0x55
+    disk.write_bytes(data)
     commands = ["break $d90a", "g", "delete", "> $ae 08", "> $055d 08 12",
                 f'break ${labels["setupWait"]:04x}', "g", "delete",
                 f'> ${labels["inputChoice"]:04x} {choice:02x}', setup_return(),
@@ -39,6 +45,8 @@ def exercise(model, choice, switches):
     for path, index in checks:
         image = path.read_bytes()
         code = Path(f"build/input/{names[index]}.cvt").read_bytes()[508:]
+        if choice == index == 5:
+            code = code[:-1]+bytes([code[-1] ^ 0x55])
         assert image[:9] == code[:9] and image[24:len(code)] == code[24:], (path, image[:10])
         assert (image[-2:] == b"\xe2\xf7") == (index != 5), (path, image[-2:])
         print(model, names[index], "DeskTop" if path != checks[0][0] else "startup", "OK")

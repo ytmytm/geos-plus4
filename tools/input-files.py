@@ -22,15 +22,6 @@ def compile_driver(index):
          "-o", stem.with_suffix(".bin")], check=True)
     code = stem.with_suffix(".bin").read_bytes()
     assert len(code) == 368 and code[9] == index and code[:9:3] == b"LLL"
-    return code
-
-
-def fingerprint(code):
-    a = b = 0
-    for v in code[:10]+code[24:]:
-        a = (a+v) & 255
-        b = (b+a) & 255
-    return bytes([a, b])
 
 
 def icon(name):
@@ -86,8 +77,8 @@ def install(path):
 if sys.argv[1] == "compile":
     rows = []
     for index, (name, _) in enumerate(drivers[1:], 1):
-        a, b = fingerprint(compile_driver(index))
-        rows.append(f'    .byte {a},{b},"{name}",0')
+        compile_driver(index)
+        rows.append(f'    .byte "{name}",0')
     (out/"names.inc").write_text("\n".join(rows)+"\n")
 else:
     joy, mouse, pc = icon("joystick"), icon("1351"), icon("pc-joy")

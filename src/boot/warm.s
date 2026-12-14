@@ -7,7 +7,7 @@ resume:
     cld
     sta $ff3f
     ; Save a candidate before restoring the built-in joystick. Only a
-    ; matching preference and driver fingerprint may reuse these bytes.
+    ; matching preference, device ID and JMP table allow reuse.
     ldx #0
 :   lda inputBase,x
     sta $1800,x

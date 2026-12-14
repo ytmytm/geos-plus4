@@ -18,19 +18,10 @@ pcBoot:
     lda diskBlkBuf          ; the 368-byte driver must have a second sector
     beq pcError
 
-    ; Match the resident vectors, device ID and code. Leave both link
-    ; bytes and all other on-disk state untouched, including on warm boot.
-    ldx #253
-check:
-    lda data,x
-    cmp inputBase,x
+    ; Allow a different PC JOY revision with the same calibration layout.
+    lda data+(inputId-inputBase)
+    cmp #3
     bne pcError
-    dex
-    cpx #inputCode-inputBase-1
-    bne :+
-    ldx #inputState-inputBase-1
-:   cpx #$ff
-    bne check
     ldx #7
 :   lda limits,x
     sta profile,x

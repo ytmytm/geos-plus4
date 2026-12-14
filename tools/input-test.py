@@ -112,7 +112,7 @@ assert sample(0, 0) == before and m[0x8505] == 128
 print("NST counter wrap, serial IRQ recovery and release on a partial packet OK")
 
 
-def startup(selected, saved, corrupt=False):
+def startup(selected, saved, corrupt=None):
     # Run the actual preference reader and loader. Simulate a missing file
     # at FindFile so a wrong reuse or partial installation is observable.
     machine = MPU()
@@ -129,8 +129,9 @@ def startup(selected, saved, corrupt=False):
     driver = Path(f"build/input/{saved}.bin").read_bytes()
     ram[0x1800:0x1970] = driver
     ram[0x180a] ^= 0x55  # volatile state
-    if corrupt:
-        ram[0x1820] ^= 1
+    ram[0x196f] ^= 0x55  # compatible revision with different padding
+    if corrupt is not None:
+        ram[0x1800+corrupt] ^= 1
     original = Path("build/high.prg").read_bytes()[-384:]
     ram[base:0xfd00] = original
     reads = 0
@@ -150,18 +151,20 @@ def startup(selected, saved, corrupt=False):
             else:
                 machine.step()
         assert machine.pc == 0x4000
-    reuse = selected == saved and not corrupt
+    reuse = selected == saved and corrupt is None
     assert reads == int(bool(selected) and not reuse)
     assert ram[labels["inputChoice"]] == (selected if reuse else 0)
     if reuse:
-        assert bytes(ram[base+24:base+368]) == driver[24:]
+        assert bytes(ram[base+24:base+367]) == driver[24:-1]
+        assert ram[base+367] == driver[-1] ^ 0x55
     else:
         assert bytes(ram[base:0xfd00]) == original
 
 
 for index in range(1, 6):
     startup(index, index)
-    startup(index, index, corrupt=True)
+    for offset in (0, 3, 6, 9):
+        startup(index, index, corrupt=offset)
     startup(index % 5 + 1, index)
     startup(0, index)
-print("Resident input reuse, code corruption, changed device and missing-file fallback OK")
+print("Resident input reuse, invalid JMP or ID, changed device and missing-file fallback OK")

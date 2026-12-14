@@ -17,8 +17,6 @@ select:
 next:
     dey
     beq selected
-    inx
-    inx
 :   lda names,x
     inx
     cmp #0
@@ -78,9 +76,9 @@ inputReady:
 locate:
     lda row
     clc
-    adc #<(names+2)
+    adc #<names
     sta r6L
-    lda #>(names+2)
+    lda #>names
     adc #0
     sta r6H
     jsr FindFile
@@ -103,40 +101,21 @@ locate:
 return:
     rts
 
-; Two running sums over vectors, device ID and immutable code.
+; Identify a compatible driver without tying the ROM to its code bytes.
 validate:
-    lda #0
-    sta r0L
-    sta r0H
-    ldx #0
-firstPage:
-    lda buffer,x
-    jsr accumulate
-    inx
-    cpx #inputState-inputBase
-    bne :+
-    ldx #inputCode-inputBase
-:   cpx #0
-    bne firstPage
-:   lda buffer+256,x
-    jsr accumulate
-    inx
-    cpx #<inputLength
-    bne :-
-    ldx row
-    lda r0L
-    cmp names,x
-    bne :+
-    lda r0H
-    cmp names+1,x
-:   rts
-accumulate:
-    clc
-    adc r0L
-    sta r0L
-    clc
-    adc r0H
-    sta r0H
+    lda buffer+(inputId-inputBase)
+    cmp inputChoice
+    bne done
+    ldx #6
+:   lda buffer,x
+    cmp #$4c                ; JMP absolute
+    bne done
+    dex
+    dex
+    dex
+    bpl :-
+    ldx #0                  ; Z set
+done:
     rts
 expected:
     .byte $80 | USR, INPUT_DEVICE, 0

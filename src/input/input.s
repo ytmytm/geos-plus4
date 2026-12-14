@@ -7,6 +7,7 @@
     jmp init
     jmp slow
     jmp sample
+    .assert * = inputId, lderror, "input device ID"
 mode: .byte DEVICE
 lastX: .byte 0
 lastY: .byte 0
@@ -16,7 +17,7 @@ dy: .byte 0
     .byte 122,122,134,134
 divisors: .byte 16,16,16,16
     .res 2,0
-    .assert * = inputCode, lderror, "input checksum range"
+    .assert * = inputCode, lderror, "input code offset"
 init:
     LoadW mouseXPos, 8
     LoadB mouseYPos, 8
