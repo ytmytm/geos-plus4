@@ -46,22 +46,13 @@ The name `inputVector` is easy to misread. At $F792 the event dispatcher checks 
 | Commodore 1351 in proportional mode | A card exposing SID POTX/POTY and button lines, such as NST Audio Extension. The release notes flag right-click uncertainty on other cards. | Start with one known card. Check both axes, wraparound and the actual button mapping. Test with both TCBM addresses active. |
 | Amiga mouse or compatible USB adapter | NST Audio Extension. The author tested a TIKUS adapter in Amiga mode. Atari mode is listed as tentative. | Verify card-specific counters and button reads separately from the 1351 path. |
 
-### Would two more drivers fit?
+### Amiga and serial mouse drivers
 
-I linked two independent ca65 size probes at $FB80 with a hard $017A limit. Each includes the three GEOS entries, writable state, left-button transitions and the 320 × 200 bounds logic from [input.s](../src/input/input.s). These are feasibility measurements for separately loaded drivers. These were the first size probes. The [disk builds](#keyboard-only-startup) below include the shared layout and device ID.
+The [input driver builds](#keyboard-only-startup) share the same 368-byte slot. I checked the device interfaces with synthetic input in py65 and then tested the installed drivers in [patched xplus4](#private-xplus4-for-sid-input).
 
-| Probe | Last byte | Bytes | Free |
-|---|---|---:|---:|
-| Amiga mouse on a native NST card | $FC38 | 185 | 193 |
-| Microsoft serial mouse on the Plus/4 ACIA | $FCDF | 352 | 26 |
+**Amiga.** The [NAE/CAE register manual](https://bsz.amigaspirit.hu/nae/CAE_NAE_SIDcard-20210926-En.pdf#page=12) describes wrapping eight-bit counters at $FD82 and $FD83. The driver assumes Amiga mode, reads the left button at $FD81 bit 4 and subtracts successive samples with Y increasing downwards. In synthetic py65 tests both counters crossed zero and left-button transitions reached mouseData.
 
-**Amiga.** The [NAE/CAE register manual](https://bsz.amigaspirit.hu/nae/CAE_NAE_SIDcard-20210926-En.pdf#page=12) describes wrapping eight-bit counters at $FD82 and $FD83. The probe assumes Amiga mode, reads the left button at $FD81 bit 4 and subtracts successive samples with Y increasing downwards. In synthetic py65 tests both counters crossed zero and left-button transitions reached mouseData.
-
-There is a cheaper first hardware test. On a confirmed native card with firmware 1.2 or newer, digital Amiga mode ($A1 to $FD8D) maps the counters to POTX/POTY, inverts Y and maps the left button to $FD80 bit 4. Try the existing 1351 profile with the card already configured. Its counter mask and scaling differ from direct eight-bit sampling. Avoid blind configuration writes on unknown cards. The manual warns that other joystick interfaces can drive the port pins on writes.
-
-**Serial.** The probe uses $FD00–$FD03 with control $38 and command $01, as observed in the [Mouse Extension](https://plus4world.com/software/Mouse_Extension) 1.0p PRG at file offsets $0423–$0431. At 1200 baud with 7N1 a byte takes 7.5 ms. An IRQ handler accumulates signed deltas from three-byte Microsoft packets between GEOS samples. It chains other interrupts to $F7E2 and includes a stop routine. Synthetic py65 tests delivered individual bytes, injected an overrun and checked resynchronization, signed motion and button state.
-
-The 26-byte margin excludes integration outside the slot. DeskTop must disable ACIA interrupts and restore the IRQ vector before overwriting a live serial driver. Check ToBASIC, reset and failed loads too. Measure lost packets while disk routines mask interrupts and while system ROM hides the RAM vector. The initial probes did not test hardware timing or file loading.
+**Serial.** The driver uses $FD00–$FD03 with control $38 and command $01, as observed in the [Mouse Extension](https://plus4world.com/software/Mouse_Extension) 1.0p PRG at file offsets $0423–$0431. At 1200 baud with 7N1 a byte takes 7.5 ms. An IRQ handler accumulates signed deltas from three-byte Microsoft packets between GEOS samples. It chains other interrupts to $F7E2. DeskTop disables ACIA reception before replacing the driver. Synthetic py65 tests delivered individual bytes, injected an overrun and checked resynchronization, signed motion and button state.
 
 ## Three uses of POTX and POTY
 
@@ -90,7 +81,7 @@ done
 wc -c build/input/*.bin
 ```
 
-All three need a verified card mapping for the axes and buttons. Shared registers alone cannot identify the device. Start with a manually selected card and device. Replace C64 banking and CIA accesses, check SID sampling time, and relocate internal absolute references. In particular, KoalaPad calls hard-coded $FFxx addresses and writes to $FE8E. Changing the link address alone leaves these accesses intact. Test contact, lift, all corners, menu tracking and both buttons on hardware.
+The Plus/4 drivers use the SID cartridge mapping described [below](#sid-cartridge-prototype). The C64 KoalaPad driver calls hard-coded $FFxx addresses and writes to $FE8E, so relocating the C64 binary alone cannot adapt it to the Plus/4.
 
 ## Keyboard-only startup
 
@@ -105,7 +96,7 @@ The ROM contains the joystick and [calibrator](#plus4-calibration). Press **I** 
 | AMIGA | 195 | 128 COMM 1351 | Native NST counters in Amiga mode |
 | SERIAL | 351 | 128 COMM 1351 | Microsoft serial mouse on the ACIA |
 
-Setup displays ROM choices in cyan and disk choices in green. On both Magic Carts all six choices use ROM. The three mouse labels include MOUSE in setup and the graphical summary. Their short filenames are unchanged. The shared 128 COMM 1351 bitmap retains the original mouse and border with the lower-right P removed. The other five [builds](../src/input/input.s) occupy $FB80–$FCEF including padding. The boot code first initializes the joystick, opens the selected volume and calls [the loader](../src/input/load.s) before drawing the summary. For a disk load it checks the directory entry, info block, address range and successful read of all 368 bytes. The device ID at $FB89 must match the selection and the three entry points at $FB80, $FB83 and $FB86 must start with JMP absolute. Installation runs with interrupts masked. On failure the summary shows Joystick.
+Setup displays ROM choices in cyan and disk choices in green. On both Magic Carts all six choices use ROM. The three mouse labels include MOUSE in setup and, on the standard ROM and Magic64, in the graphical summary. Their short filenames are unchanged. The shared 128 COMM 1351 bitmap retains the original mouse and border with the lower-right P removed. The other five [builds](../src/input/input.s) occupy $FB80–$FCEF including padding. The boot code first initializes the joystick, opens the selected volume and calls [the loader](../src/input/load.s) before enabling TED. For a disk load it checks the directory entry, info block, address range and successful read of all 368 bytes. The device ID at $FB89 must match the selection and the three entry points at $FB80, $FB83 and $FB86 must start with JMP absolute. Installation runs with interrupts masked. If the disk load fails, the built-in joystick stays active.
 
 After reset, valid [preferences](reset.md#relaunch-from-basic) and an unchanged selection allow reuse of the saved 368 bytes if the same ID and JMP checks pass. Otherwise the standard ROM reads the file again and Magic Cart copies the requested driver from bank 3. The loader cannot detect damage to the code behind the entry points. When reusing PC JOY, the loader keeps its current calibration even if you select a different boot disk.
 
@@ -119,7 +110,7 @@ After reset, valid [preferences](reset.md#relaunch-from-basic) and an unchanged 
 
 On **Magic64 and Magic128**, a fresh PC JOY install takes the executable from ROM and only the eight calibration bytes from the first data sector of a valid `PC JOY` file. With no usable file, the ROM assumes center (128, 128) and travel from 0 to 255. The two-count idle margin gives limits 126 and 130 on each axis and four divisors of 15. A newly measured calibration takes priority. If the file is absent the save reports a warning and leaves the calibration in RAM. To persist it, put the driver file on the selected writable disk and calibrate again.
 
-Maciej Witkowiak's `pcanalog.s` dates the driver to 1997, with a 1999 rewrite and a 2021 ca65 adaptation. The C64 binary already contains a ten-byte calibration table at payload offsets $0A–$13, immediately after the three jumps and the previous fire state.
+I wrote the original PC joystick driver in 1997, rewrote it in 1999 and adapted it to ca65 in 2021 as `pcanalog.s`. The C64 binary already contains a ten-byte calibration table at payload offsets $0A–$13, immediately after the three jumps and the previous fire state.
 
 | Axis | Low threshold | Center | High threshold | Negative divisor | Positive divisor |
 |---|---:|---:|---:|---:|---:|
@@ -128,7 +119,7 @@ Maciej Witkowiak's `pcanalog.s` dates the driver to 1997, with a 1999 rewrite an
 
 ### The original PCJ Calibrator
 
-The archive is in `~/Maciejdev/beamracer-geos/pcjoystick/`. It contains `PCjoy.d64`, the TASM applications `pcjc64ap.tas` and `pcjc128.tas`, drivers `pcj64drv.tas` and `pjdrv128.tas`, and the adapter notes in `pcjoystick.txt`. The latter describe the C64 paddle connection with two buttons on LEFT and RIGHT. Check the card's button wiring separately on Plus/4.
+I keep the original sources in `~/Maciejdev/beamracer-geos/pcjoystick/`. It contains `PCjoy.d64`, the TASM applications `pcjc64ap.tas` and `pcjc128.tas`, drivers `pcj64drv.tas` and `pjdrv128.tas`, and the adapter notes in `pcjoystick.txt`. The latter describe the C64 paddle connection with two buttons on LEFT and RIGHT. Check the card's button wiring separately on Plus/4.
 
 The original program asks the user to connect the stick and press Return. It takes one center reading per axis, then prompts for full up, down, left and right in that order. Each extreme needs Return. It measures four independent spans. It does **not** sample idle noise. It sets fixed thresholds at center ±6 on X and ±5 on Y.
 
@@ -154,7 +145,7 @@ Run [`make pcjoy-test`](../tools/pcjoy-test.py) with py65. The test runs both ap
 
 Use a passive analog PC gameport stick with a **SID cartridge that exposes a nine-pin paddle port**. Plug the adapter into that port. The native Plus/4 joystick sockets lack the SID potentiometer inputs. The PC connector has two rows of pins (DA-15, often called DB15). Use the pin numbers moulded into the connectors. The solder side mirrors the mating face.
 
-This is Maciej “YTM/Elysium” Witkowiak’s C64/128 adapter from `beamracer-geos/pcjoystick/pcjoystick.txt` (11 June 1999, revised 24 September 2001), wired for joystick A.
+I wired my C64/128 adapter for joystick A. I documented the connections in `beamracer-geos/pcjoystick/pcjoystick.txt` on 11 June 1999 and revised the notes on 24 September 2001.
 
 | SID port end, DE-9 female | PC stick end, DA-15 female | Function |
 |---|---|---|

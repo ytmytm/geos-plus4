@@ -6,7 +6,7 @@ For the history behind these changes, see [The disk inside DeskTop](archaeology.
 
 ## DeskTop in Magic128
 
-The GEOS 2000 +60K build kept DeskTop records in expanded RAM. See also the [GEOS RAM expansion routines](https://github.com/mist64/geos/blob/617efdc7191eda14eaf699d317e66d5bda68c039/kernal/ramexp/ramexp1.s#L131). [Magic128](rom.md#magic-cart) keeps the six records in ROM. Only the embedded copy changes the record loader at $542F. It uses the active record number at $7E and rejoins the existing bookkeeping at $5477. Applications still use the standard VLIR routines. The disk CVT retains the disk loader.
+In my GEOS 2000 +60K build I kept DeskTop records in expanded RAM. See also the [GEOS RAM expansion routines](https://github.com/mist64/geos/blob/617efdc7191eda14eaf699d317e66d5bda68c039/kernal/ramexp/ramexp1.s#L131). [Magic128](rom.md#magic-cart) keeps the six records in ROM. Only the embedded copy changes the record loader at $542F. It uses the active record number at $7E and rejoins the existing bookkeeping at $5477. Applications still use the standard VLIR routines. The disk CVT retains the disk loader.
 
 ## Local workflow
 
@@ -66,7 +66,7 @@ The Plus/4 record 0 icon table at $377C–$3793 contains three eight-byte descri
 
 ### Historical implementation
 
-Maciej “YTM/Elysium” Witkowiak's [desktoppatch.tas](https://github.com/ytmytm/c64-geos-ramdrives/blob/454d7a8f8465e015a45db6db027973570a6e7baa/desktoppatch.tas), dated 1997-12-10, targets DeskTop128 2.0. The repository also contains RAM drive auto-exec installers. The patch itself assembles as a code fragment. The examined 128 desk B3 V2.0 CVT loads record 0 at $0D02. The A entry at $4FFE retains LDA #8 and BIT. The patch starts at $5001 (B entry), offset $42FF within the record, $45F9 in this CVT. ACME produces 138 bytes plus the two-byte PRG header. See the upstream GPL v2 notice before redistribution.
+I wrote [desktoppatch.tas](https://github.com/ytmytm/c64-geos-ramdrives/blob/454d7a8f8465e015a45db6db027973570a6e7baa/desktoppatch.tas) for DeskTop128 2.0 on 10 December 1997. I also included RAM drive auto-exec installers in that repository. The patch itself assembles as a code fragment. The examined 128 desk B3 V2.0 CVT loads record 0 at $0D02. The A entry at $4FFE retains LDA #8 and BIT. The patch starts at $5001 (B entry), offset $42FF within the record, $45F9 in this CVT. ACME produces 138 bytes plus the two-byte PRG header. See the upstream GPL v2 notice before redistribution.
 
 For three drives the original uses #11 as temporary storage. With four it saves the bytes aliased by driveType and turboFlags at index 16−8, then performs four ChangeDiskDevice operations. For target A these are #8 → #16, #10 → #8, #11 → #10 and #16 → #11. It restores the aliased bytes afterwards. The source requires extended SetDevice checks and tests sysRAMFlg bit 6. This is different from [Area6510 InstallDriveD](https://bitbucket.org/mkgit64/area6510/src/master/releases/geos-instdrvd/), whose README warns that stock DeskTop V2 cannot swap with D occupied.
 
@@ -82,9 +82,9 @@ Letters in the table identify the original devices. The first three columns afte
 | C onto A again | A | B | C | D |
 | C onto B | A | C | D | B |
 
-With three devices, exchange the target and C directly. With four, C replaces the target, the hidden device takes C and the displaced device becomes hidden. The other working position stays fixed. The [ca65 prototype](../src/experiments/carousel.s) permutes four device identities. Treat the result as a proposed slot table. [Resolve the transport](devices.md#mapping-geos-numbers-to-hardware) and physically renumber only moving IEC drives before publishing the new table. The prototype itself makes no ChangeDiskDevice calls. Keep the driver, turbo state, BAM and shadow identity with each drive.
+With three devices, exchange the target and C directly. With four, C replaces the target, the hidden device takes C and the displaced device becomes hidden. The other working position stays fixed. The [ca65 prototype](../src/experiments/carousel.s) permutes four device identities. It tests the permutation alone. The [runtime implementation](devices.md#mapping-geos-numbers-to-hardware) also renumbers the IEC drives that move.
 
-Run `make carousel-test` with ACME, ca65, ld65, py65, `../../atari-geos/c64-geos-ramdrives` and `../../c128-geos-256k/geos/128_desktop.cvt`. The [test](../tools/carousel-test.py) executes the assembled historical patch with stubbed selection, renumbering and UI calls. Distinct type bytes track drive identities. It compares all 6 three-drive and 24 four-drive permutations for both targets, plus missing-icon guards on Plus/4. ACME warns about old binary literal widths and the implicit CBM output format.
+Run `make carousel-test` with ACME, ca65 and ld65. The [original patch and CVT](../reference/tests/carousel/) and py65 are included. The [test](../tools/carousel-test.py) executes the assembled historical patch with stubbed selection, renumbering and UI calls. Distinct type bytes track drive identities. It compares all 6 three-drive and 24 four-drive permutations for both targets, plus missing-icon guards on Plus/4. ACME warns about old binary literal widths and the implicit CBM output format.
 
 The [test layout](../src/experiments/carousel.cfg) fits within the existing 163-byte swap region. In build/carousel/carousel.map the code occupies $5374–$539C (41 bytes), leaving 118 bytes through $5412. The four-byte table occupies $5413–$5416. The raw test binary starts at offset zero for $5374 and the table is at offset $9F. Neither the boot disk nor the reference rebuild installs it.
 
@@ -125,16 +125,7 @@ When A, B and C are configured, the new test enables descriptor $16. DeskTop ope
 
 With a missing A/B/C, the low bit picks one of two icons and the inverse combines it with the current pair at $8489. **SHIFT + Commodore + A/B/C/D** selects a configured drive without moving it. Empty targets leave the view intact.
 
-A replacement disk containing the unmodified DeskTop can reproduce the corruption on D. Every [release disk](release.md#desktop-on-release-disks) carries the patched DeskTop. Use that version on any additional return volume.
-
-## A dedicated D icon in a future rebuild
-
-A fourth visible icon could keep A–D directly selectable without moving a drive just to reach it. This requires rebuilding more of record 0. Keep the current paired image unchanged until the following paths are covered.
-
-* Relocate the two three-byte pointer tables at $36C1 and $36C4 together. The code at $36C7 immediately follows them. The three eight-byte descriptors at $377C–$3793 also end immediately before executable code. Add a fourth descriptor with its own screen position and selection handler.
-* Audit the icon count and storage together. In the original code $478A clears 46 bytes starting at $03C4, $4794 loads the count $17, and $47B2 stops the loop before icon $17. The pointer writer at $4829 doubles the icon index. D would write to $03F2–$03F3, just beyond the cleared array. Establish ownership of those bytes or relocate the array before increasing the count.
-* Give D a separate name buffer. The original lookup at $38C1 maps both C and D to $0236. Check the surrounding workspace before allocating another 18 bytes. The kernel already has separate names at $88DC and $88EE.
-* Exercise click, keyboard selection, drag and drop, disk copy and return to DeskTop for every populated slot mask. Check both unit-to-icon conversions, physical device numbers, distinct volume names and the bytes at $BF40–$C09C after redraw. Keep explicit drive swaps separate from icon selection.
+On the standard ROM and Magic64, loading an unmodified DeskTop from a replacement disk can reproduce the corruption on D. Every [release disk](release.md#desktop-on-release-disks) carries the patched DeskTop. Use that version on any additional return volume.
 
 ### Four configured devices and three visible names
 

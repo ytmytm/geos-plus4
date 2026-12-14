@@ -1,6 +1,6 @@
 # GEOS Plus/4
 
-Write documentation and code comments in English. Use Polish for reports unless requested otherwise. Read README.md and the relevant file in docs/ first. Separate code findings, test results and hardware hypotheses. Before making changes, state assumptions, goals and verification steps. Ask about material ambiguities. Change only the files needed.
+Write documentation and code comments in English. In project documentation, describe my own work in the first person singular. Preserve original credits, quotations and attribution to other authors. Use Polish for reports unless requested otherwise. Read README.md and the relevant file in docs/ first. Separate code findings, test results and hardware hypotheses. Before making changes, state assumptions, goals and verification steps. Ask about material ambiguities. Change only the files needed.
 
 * Keep reference/geos/ from plus4-tcbm2sd reproducible byte for byte. Use ca65/ld65 for new 6502 GEOS code. Tests may use ACME and Python as in neighboring projects.
 * Run `make check` before and after a development stage. During the stage, use focused tests and small coherent commits suitable for git bisect. Run `make stage-check` (includes `make smoke` for ABI changes) and relevant VICE cases at milestones. Avoid rebuilding every backend after each edit. Never change checksums to hide a regression. Include an ld65 map and count free bytes for memory changes. Distinguish file offsets, load addresses and execution addresses.
