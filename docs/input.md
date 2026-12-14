@@ -111,7 +111,7 @@ After reset, valid [preferences](reset.md#relaunch-from-basic) and an unchanged 
 
 **Manual changes.** The [paired DeskTop](../src/desktop/desktop-record0.s) skips the original first-file lookup at $326F. Otherwise adding type-10 files could replace the starter selection on entry. The input menu still calls $3B6C. It stages the selected driver in the inactive BAM snapshot buffers at $7E00 and $7F00, checks its destination and size, disables ACIA reception, restores the GEOS IRQ vector and installs the driver. Use trusted Plus/4 files. This menu does not verify the build fingerprint or update the startup preference. Loading PC JOY here also loads the calibration stored in that copy.
 
-**Emulation.** `make input-disk-test` boots AMIGA on a 1581 and SERIAL on a 1571 with xplus4 3.10, C1 and disposable D81/D71 copies. The monitor supplies filenames at the return from the selector and checks the installed code and IRQ vector after each change, including SERIAL to JOYSTICK. Motion and button tests for these two devices use synthetic registers in py65. Real input delivery from NST or an RS-232 adapter, packet loss during disk transfers and physical hardware remain unverified.
+**Emulation.** `make input-disk-test` boots AMIGA on a 1581 and SERIAL on a 1571 with xplus4 3.10, C1 and disposable D81/D71 copies. The monitor supplies filenames at the return from the selector and checks the installed code and IRQ vector after each change, including SERIAL to JOYSTICK. In addition to synthetic py65 register tests, `make mouse-test` exercises both installed drivers in [patched xplus4](#private-xplus4-for-sid-input). Real input delivery from NST or an RS-232 adapter, packet loss during disk transfers and physical hardware remain unverified.
 
 ### PC joystick calibration on the boot disk
 
@@ -199,6 +199,8 @@ Run `make help` for a summary. Each launcher starts the patched GTK3 xplus4 in P
 |---|---|---|---|
 | `make joystick` | `make joystick-hannes-256k` | JOYSTICK | Numeric keypad on port 2, 0 fires |
 | `make mouse1351` | `make mouse1351-hannes-256k` | 1351 | Captured mouse |
+| `make amiga` | `make amiga-hannes-256k` | AMIGA | Captured mouse on the SIDCart port with NST counters |
+| `make serial` | `make serial-hannes-256k` | SERIAL | Captured Microsoft mouse on the ACIA, no SID required |
 | `make koalapad` | `make koalapad-hannes-256k` | KOALAPAD | Captured mouse |
 | `make pcjoy-mouse` | `make pcjoy-mouse-hannes-256k` | PC JOY | [Mouse as stick](#pc-joy-without-a-physical-controller), capture off |
 | `make pcjoy` | `make pcjoy-hannes-256k` | PC JOY | First analog controller on SID port 11 |
@@ -230,13 +232,21 @@ Replace the final option as needed. Use F2 for C1 and select the corresponding d
 | Patch | Options | GEOS selection and behavior |
 |---|---|---|
 | 1351.patch | `-sid1351` | 1351. SIDCart port 11 with capture. Even counter values reserve bit zero for SID conversion noise |
+| amiga.patch | `-sidcart -sidcartjoy -controlport11device amiga -mouse` | AMIGA. Select Mouse (Amiga) on SIDCart port 11 and enable capture |
+| serial.patch | `-acia -serialmouse` | SERIAL. Launch with this option to enable capture and the Microsoft packet source |
 | koalapad.patch | `-sidcart -sidcartjoy -controlport11device koala -mouse` | KOALAPAD. Adjusts range and vertical direction |
 | analog.patch | `-sidcart -sidcartjoy -controlport11device 2 -paddles1inputjoyaxis` | PC JOY and K for calibration. Assign the host joystick axes to port 11 |
 | pcjoy-mouse.patch | `-sidcart -sidcartjoy -controlport11device pcjoy` | PC JOY with the mouse as a virtual analog stick |
 
+**AMIGA.** Stock VICE 3.10 mirrors the SIDCart digital port at $FD80–$FD8F. The patch exposes wrapping X and Y counts at $FD82 and $FD83 only when the port holds an Amiga mouse. It uses one count per two VICE motion units, with Y increasing downwards. The driver reads the left button from bit 4 at $FD81. This models only the registers needed by GEOS.
+
+**SERIAL.** Start a new session with `make serial`. Selecting a SIDCart device cannot enable serial packets. The patch treats the mouse as independently powered and allows reception with DTR asserted and RTS inactive (GEOS command $01). It samples displacement before quadrature interpolation, encodes three-byte Microsoft packets and feeds one byte per ACIA receive alarm at control $38 (1200 baud, 7N1). VICE handles the receive register, overrun and IRQ. This mode takes over the ACIA and bypasses the host RS-232 connection.
+
+`make mouse-test` boots C1 on disposable true-drive 1541 D64 copies in patched GTK3 xplus4 3.10. The test injects motion and left button events into VICE with the WSLg capture path enabled. It checks DeskTop coordinates and mouseData after each event. Moving by (+32,+32) produced (+16,+16) on AMIGA and (+32,+32) on SERIAL. Both pointers returned to their starting positions after the full sequence. The test bypasses actual Windows event delivery.
+
 Setup checks all rows for 1024 consecutive released samples after I, K, R or S. The py65 test interleaves short gaps with repeated key contacts. PC calibration uses a separate save flag.
 
-Under WSLg, [wslg-motion.patch](../vice/wslg-motion.patch) changes GTK capture to use consecutive window coordinates and skips recentering. The first event after grabbing establishes the origin. This avoids feeding synthetic XWarpPointer events back into the emulated mouse. Movement stops at the window edge. Release capture and reposition if necessary. This patch is independent of the four device patches. Without WSL_DISTRO_NAME the normal GTK behavior remains.
+Under WSLg, [wslg-motion.patch](../vice/wslg-motion.patch) changes GTK capture to use consecutive window coordinates and skips recentering. The first event after grabbing establishes the origin. This avoids feeding synthetic XWarpPointer events back into the emulated mouse. Movement stops at the window edge. Release capture and reposition if necessary. This patch is independent of the device patches. Without WSL_DISTRO_NAME the normal GTK behavior remains.
 
 With the patched VICE 3.10 and a disposable GEOS D64 on 1541, injected host deltas of (+20,+8) advanced DeskTop by (+10,+4) after settling. Three such moves produced (+30,+12). The test binary also feeds absolute coordinates through the patched GTK capture and motion functions, including an unchanged position. Only SID bit zero varied at rest. The test bypasses delivery of real Windows pointer events through WSLg.
 

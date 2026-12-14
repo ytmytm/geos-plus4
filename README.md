@@ -90,6 +90,7 @@ Use focused tests while editing. At a milestone, `make stage-check stage-vice` b
 | `make icon-copy-test` | Drag DESK TOP from a 1541 to a 1551, 1571 and 1581. Compare the header and six VLIR records. |
 | `make input-vice` | Build [private Linux xplus4](docs/input.md#private-xplus4-for-sid-input) with four independent SID input patches. |
 | `make input-disk-test` | Check boot and manual driver replacement on D71 and D81 in xplus4. |
+| `make mouse-test` | Check AMIGA and SERIAL movement and left clicks in DeskTop using patched xplus4. |
 | `make input-cart-test` | Check movement and buttons through the SID cartridge registers with injected host events. |
 | `make pc-input-test` | Check in-place calibration and reload on disposable 1541 and 1551 disks, plus recalibration, write protection and warm restart on 1541. |
 | `make swap-test` | Check three icons, keyboard and drop handlers, drive identities and 1541 addresses. |
