@@ -1,0 +1,30 @@
+--- a/src/plus4/cart/plus4-sidcart.c
++++ b/src/plus4/cart/plus4-sidcart.c
+@@ -320,8 +320,27 @@
+ 
+ /* ------------------------------------------------------------------------- */
+ 
++#ifdef HAVE_MOUSE
++static int sidcart_1351(const char *param, void *extra)
++{
++    (void)param;
++    (void)extra;
++    if (resources_set_int("SidAddress", 0xfd40) < 0 ||
++        resources_set_int("SidCart", 1) < 0 ||
++        resources_set_int("SIDCartJoy", 1) < 0 ||
++        resources_set_int("JoyPort11Device", JOYPORT_ID_MOUSE_1351) < 0) {
++        return -1;
++    }
++    return resources_set_int("Mouse", 1);
++}
++#endif
++
+ static const cmdline_option_t sidcart_cmdline_options[] =
+ {
++#ifdef HAVE_MOUSE
++    { "-sid1351", CALL_FUNCTION, CMDLINE_ATTRIB_NONE,
++      sidcart_1351, NULL, NULL, NULL, NULL, "Enable the 1351 on the Plus/4 SID cartridge at $FD40" },
++#endif
+     { "-sidcart", SET_RESOURCE, CMDLINE_ATTRIB_NONE,
+       NULL, NULL, "SidCart", (resource_value_t)1,
+       NULL, "Enable the SID cartridge" },
