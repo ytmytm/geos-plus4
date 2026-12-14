@@ -201,3 +201,25 @@ The [ROM map](rom.md#memory-map-and-reservations) includes a 55-byte 1571 instal
 | 1581 | $6DED (vectors), $65BD (shared transport), $6E39 (filesystem) | 1 | $724E | $7306–$74C7 | $0300–$04C1 |
 
 See [BAM handling](bam.md#implemented-file-operations) for the independent GEOS file tests.
+
+## SD2IEC compatibility
+
+**Stock SD2IEC cannot run this ROM’s IEC turbo protocol.** This is a source comparison against the [official firmware archive](https://www.sd2iec.de/sd2iec-current-sources.tar.gz), version `1.0.0atentdead0-57-ge2dd332`, SHA-256 `3ed91d11a7d157dab08a2634f7fb0beb878993c38a9a1e00d6652a6f567d8263`. The archive URL tracks the current release. No physical SD2IEC was tested.
+
+1. **Detection.** The [ROM probe](../src/boot/cart.s) matches three CBM banners exactly. The normal SD2IEC version string in `src/errormsg.c` fails that test. File-backed M-R emulation helps the original GEOS Configure identify a drive. Our probe reads channel 15.
+2. **Upload.** In firmware `src/doscmd.c`, handle_memwrite checks the cumulative CRC after each M-W packet. On M-E, run_loader requires both a recognized loader and the corresponding entry address. The GEOS 1541 entries use $03DC or $03E2, the 1571 uses $03FF and the 1581 uses $040F. All three [Plus/4 servers](../src/drivers/iec1541.inc) start at $0300. For an unmatched upload the firmware reports error 98.
+3. **Protocol.** Firmware `src/fl-geos.c` receives length-prefixed command blocks with two-byte routine addresses. Its AVR and LPC implementations sample pairs of bits at fixed intervals. The [Plus/4 link](../src/drivers/iec-wire.inc) acknowledges each bit on the opposite line to tolerate TED delays. It uses single-byte commands, including $02 to read a sector. Adding CRC entries alone would still leave incompatible signaling and commands.
+
+### Upload comparison
+
+After `make pair`, use the bytes of each `build/drive*.bin` server in upload order. Set byte offset 3 to $00 with cache off or $80–$83 for the original slot A–D with cache on, following uploadAll. Start CRC-16 at $FFFF, XOR in each payload byte and shift right eight times, XORing $A001 on each outgoing one bit. Exclude the six M-W header bytes. No intermediate or final CRC at a [25-byte packet boundary](../src/boot/upload.s) matched fl_crc_table in this revision.
+
+| Server | Bytes | Cache off | A | B | C | D |
+|---|---:|---|---|---|---|---|
+| 1541 | 950 | $23B5 | $00AE | $1668 | $2D22 | $3BE4 |
+| 1571 | 350 | $E049 | $925F | $4FBA | $6996 | $B473 |
+| 1581 | 450 | $D603 | $5F24 | $6AB6 | $3400 | $0192 |
+
+### Possible implementation
+
+To keep the Plus/4 turbo link, add a dedicated firmware handler and a ROM probe for that capability. Use a stable protocol identifier independent of the drive code and slot byte. Start with a mounted D64, cache off, and verify boot, sector reads, write verification on a disposable image, IEC renumbering and return to DOS. Enable caching only after the handler reports image changes reliably. Stock firmware would require a separate host transport. Its README documents U1/U2 for mounted D64 images.

@@ -35,6 +35,8 @@ Setup remembers the last accepted choices in RAM. Without a usable saved selecti
 | 1551 or Pi1551 in 1551 mode | 35-track disk or D64 | TCBM #8 or #9 |
 | TCBM2SD protocol | `GEOS.D64` in the startup directory | TCBM #8 or #9 |
 
+Standard SD2IEC firmware does not support the [Plus/4 turbo protocol](drivers.md#sd2iec-compatibility).
+
 The ROM supplies the turbo code, including TDISK for the 1551. Both parallel ports are detected independently. Two drives may use the same protocol or different ones. On a TCBM2SD mount error, check the DOS status, then press **Return** to retry or choose another drive.
 
 GEOS has four slots, A–D (#8–11). DeskTop has three icons. With A, B and C present, drag C onto A or B, or press **Shift + Commodore + A** or **B**. With three drives this exchanges the two. With four, the fourth drive moves into C and the displaced drive goes to D. For example, dragging C onto A changes ABCD to CBDA. Keep IEC #16 free for the temporary address. TCBM devices keep their physical ports. If A, B or C is missing, **Shift + Commodore + A–D** selects a populated slot directly. See [DeskTop drive selection](desktop.md#restoring-the-lower-c-icon).
