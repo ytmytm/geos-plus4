@@ -98,8 +98,11 @@ The first run downloads [pinned sources](sources.md#optional-emulators) as neede
 
 These targets run separately from the two suites.
 
+For `make jiffy-test`, supply [JiffyDOS drive ROMs](drivers.md#jiffydos-drive-roms) named `1541.bin`, `1571.bin` and `1581.bin` in `build/jiffy/` or set `JIFFYDOS_DIR` to their directory.
+
 | Target | Coverage |
 |---|---|
+| `jiffy-test` | Check drive detection, turbo upload and application round trips in C0, C1 and C2 |
 | `magic-test` | [Both Magic Cart sizes](rom.md#magic-cart-tests), including Magic128 with a blank D64 |
 | `magic-pc-test` | PC JOY calibration on both cartridges with and without a driver file |
 | `magic-tcbm-test` | Magic128 with Pi1551 browser and 1551 in both orders |

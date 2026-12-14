@@ -81,7 +81,7 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 |---|---|
 | BASIC appears after reset | This is normal. Look for the GEOS function key announcement. If missing, check the ROM slot and that both halves of the 32 KiB image are mapped. |
 | TCBM2SD reports a mount error | Check the filename `GEOS.D64` and current directory. **Return** retries. **A–D** selects another drive. |
-| A drive is missing | Enable true drive emulation in VICE. Check the [drive and image combinations](docs/release.md#drives-and-desktop). A responding TCBM port takes priority over IEC at the same number. |
+| A drive is missing | Enable true drive emulation in VICE. For JiffyDOS, check the [tested drive ROMs](docs/drivers.md#jiffydos-drive-roms). Check the [drive and image combinations](docs/release.md#drives-and-desktop). A responding TCBM port takes priority over IEC at the same number. |
 | VICE exits when enabling Hannes | I reproduced this in console mode with xplus4 3.8 SVN r44935. Use the [project launcher](#vice-drive-profiles) for Hannes or try the 64 KiB setup above. |
 | No RAM disk slot | With all four drives occupied, use Hannes for caching. The RAM disk needs a free B, C or D. |
 | The mouse does not move | Select the matching GEOS driver with **I**. The [patched emulator](docs/input.md#launching-input-drivers) supplies the corresponding interface. |

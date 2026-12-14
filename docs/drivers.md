@@ -140,6 +140,22 @@ A separate NO_SYNC occurred after DeskTop had already loaded from A and opened B
 
 OpenDisk retries the NewDisk and GetDirHead sequence once on X=$21. It saves driveType on the stack and reuses the $8200 pointer set by GetDirHead. The replacement occupies exactly $93F3–$943A (72 bytes, no spare bytes) in build/1551-open.map. The reference build and its checksum are unchanged. The py65 smoke test injects success, persistent errors and an error change. The VICE test checks the actual partner open at $5A75, an active A at $31F2 just after OpenDisk and GEOS volume recognition at MainLoop. A VICE trace after adding a space to the BASIC greeting showed a successful return at $31F2 (X=0), then another visit to B and ExitTurbo before MainLoop. Both servers can therefore be resident but idle ($80/$80) at $C2F6. The test checks A active again after reading A → B → A.
 
+## JiffyDOS drive ROMs
+
+Startup compares the complete channel 15 reply before uploading code. These replies select the same drive profiles and GEOS turbo protocol as the corresponding Commodore ROMs. The Plus/4 runs its standard KERNAL. This test does not exercise the JiffyDOS host protocol.
+
+| Private file | Channel 15 reply | SHA-256 |
+|---|---|---|
+| `1541.bin` | `73,JIFFYDOS 5.0 1541,00,00` | `2de4d06b4aa2a1b1129cc641a01cbac7e631de362dbd6fe2129eec7336afad53` |
+| `1571.bin` | `73,JIFFYDOS 6.0 1571,00,00` | `4c0277542ec3d4cc93ece8a5c5dcc2a3fedafd3521a3be06f5d2d9ffbde85355` |
+| `1581.bin` | `73,(C) 1989 JIFFYDOS 6.0 1581,00,00` | `ed5fd5b75b204c7134b6294584b80cd2b68611393549f68d0b21c5b9d1818525` |
+
+Run `make jiffy-test JIFFYDOS_DIR=/path/to/roms` with your own files. The [test](../tools/jiffy-test.py) prints hashes for comparison. GEOS only checks the replies.
+
+I tested the 32 KiB cartridge in C0, C1 and C2 with PAL xplus4 3.10, 64 KiB RAM, IEC traps disabled and one true drive at #8. C0 uses two 16 KiB halves. C1 and C2 use the whole image. All nine boots passed with read-only copies of D64, D71 and D81 respectively. The monitor checked the active profile and compared drive RAM at $0300 with the assembled server before starting it. It then traced DeskTop, GetFile for GeoWrite, EnterDeskTop and the return to BASIC.
+
+I used the 1541-II firmware in the 1541 model and repeated all three boots separately with the 1541-II model. Separate tests with disposable writable images passed write, verify and turbo restart on all three drive families, plus media changes on 1571 and 1581. Physical drives remain untested.
+
 ## IEC 1541 turbo
 
 After probing both TCBM ports, the loader waits about 2.6 million CPU cycles for drive reset. In VICE, an immediate LISTEN after reset could stall before the first secondary address. The delay is empirical. Startup scans #8–11. It skips parallel ports with register readback. Every matching channel 15 banner triggers an upload (`73,CBM DOS V2.6 1541,00,00`, with U9 attempted after 00). Among all recognized drives the loader prefers the saved BASIC unit ($AE), falling back to the lowest ready number. It does not search for a bootable volume across multiple drives. Unsupported DOS variants and bus timeouts need separate handling.

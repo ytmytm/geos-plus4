@@ -3,7 +3,7 @@
 ## What’s new since the original Plus/4 release
 
 * **Four mixed drives on 64 KiB.** The original supported up to two 1551 drives on TCBM. GEOS now handles up to four drives across IEC and TCBM without a RAM expansion.
-* **IEC drives.** Use a 1541, 1571 or 1581 with the Plus/4 turbo drivers. A 64 KiB machine can now run GEOS without a 1551.
+* **IEC drives.** Use a 1541, 1571 or 1581 with the Plus/4 turbo drivers. I also tested [JiffyDOS drive ROMs](drivers.md#jiffydos-drive-roms) for all three models in xplus4 with the 32 KiB cartridge in C0, C1 and C2.
 * **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with stock GEOS fastloader support and optional Hannes caching.
 * **TCBM drives.** Keep the original 1551, use a Pi1551 in 1551 or compatible browser mode, or connect a TCBM2SD. Mix either protocol on the two parallel ports.
 * **Boot from A, B, C or D.** Choose any detected boot drive from #8 through #11, even with no drive at #8. DeskTop handles four drives with three icons.

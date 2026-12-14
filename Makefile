@@ -196,6 +196,11 @@ dual-build: vice-build
 dual-test: pair
 	python3 tools/dual-test.py
 
+JIFFYDOS_DIR ?= build/jiffy
+.PHONY: jiffy-test
+jiffy-test: pair $(XPLUS4)
+	python3 tools/jiffy-test.py "$(XPLUS4)" "$(JIFFYDOS_DIR)"
+
 .PHONY: probe-test
 probe-test: cart
 	python3 tools/probe-test.py
@@ -426,6 +431,7 @@ help:
 		'  check         Check the reference build (default)' \
 		'  stage-check   Run host and CPU tests' \
 		'  stage-vice    Run the VICE integration suite' \
+		'  jiffy-test    Boot C0/C1/C2 with private drive ROMs in JIFFYDOS_DIR' \
 		'  sd2iec-test   Test simavr and xplus4 (add MAGIC=1 for Magic Cart)' \
 		'  max-cache-test Trace GeoWrite and DeskTop after two B/C swaps' \
 		'  input-disk-test  Boot D71/D81 and switch input files in DeskTop' \
