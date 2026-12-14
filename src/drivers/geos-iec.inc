@@ -135,11 +135,11 @@ cache:
     beq ready
     cmp #SHADOW_FILL
     beq dispatch
+    cmp #TURBO_WRITE
+    beq byOwner
     ldx ACTIVE_KIND
     cpx #PROFILE_SD2IEC
-    bcs imageCache
-    cmp #TURBO_WRITE
-    beq ready
+    bcs byOwner
     lda #2
     jsr length
     lda #$87
@@ -147,14 +147,14 @@ cache:
     jsr lastByte
     jmp cacheReply
 ; Use the original slot as the cache owner after a DeskTop drive swap.
-; SD2IEC has no sensor in GEOS mode. A write drops this owner's pages.
-imageCache:
+; Invalidate before any write, even if the transfer later fails.
+byOwner:
     ldy curDrive
     cmp #TURBO_WRITE
-    lda SD_OWNER,y
-    and #$83
+    lda CACHE_OWNER,y
+    and #$9b
     bcs :+
-    ora #(SHADOW_IMAGE-SHADOW_RESET)
+    eor #(SHADOW_IMAGE ^ SHADOW_DROP)
 :
 dispatch:
     jmp SHADOW_CALL

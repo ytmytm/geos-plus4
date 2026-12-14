@@ -428,6 +428,9 @@ initDrives:
     sta NUMDRV
     sta driveType           ; undo the booter's default A
 nextProfile:
+    txa
+    ora #SHADOW_DROP
+    sta CACHE_OWNER+8,x
     lda BANK_SAVE+1,x
     beq skipTurbo
     inc NUMDRV
@@ -436,9 +439,6 @@ nextProfile:
     bcc :+
     sbc #PROFILE_SD2IEC-DRV_1541
     sta driveType,x
-    txa
-    ora #SHADOW_RESET
-    sta SD_OWNER+8,x
     bne markTurbo
 :
     cmp #PROFILE_RAM71
@@ -1020,8 +1020,7 @@ minPage:
     sta Cache::freePages
     ldx #0
     lda #0
-:   sta Cache::counts,x
-    sta Cache::tracks,x
+:   sta Cache::tracks,x
     inx
     bne :-
     inc cacheBank

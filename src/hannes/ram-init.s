@@ -7,7 +7,7 @@ RAM_BAM = $1000 + (17*21-PAGES_PER_BANK)*256
 .export ramUnit
 ramUnit: .byte 0
 retainedRAM: .byte 0
-ramMarker = $f6aa           ; bank $7E, between the manager and track counts
+ramMarker = $f8fe           ; bank $7E, unused tags above the last data page
 initRAM:
     ldx ramUnit
     bne allocate

@@ -2,8 +2,10 @@
 ; two sector bits. The track is zero for a free page.
 .scope Cache
 .segment "CACHECODE"
-counts = $f6af             ; number of live sectors per track in this bank
+written = $f7f8            ; four drop flags each for 18/0 and 40/0
 tracks = $f700
+counts = tracks            ; pages $00..$0F are never in the LRU
+trackMask = $0f
 tags = $f800
 prevPage = $f900
 prevBank = $fa00
@@ -53,6 +55,7 @@ insert:
     stx checkPage
     sta request
     and #3
+    sta slot
     lsr
     ror
     ror
@@ -63,6 +66,10 @@ insert:
     cmp #SHADOW_LOOKUP
     bcs lookup
 reset:
+    ldx slot
+    lda #0
+    sta written,x
+    sta written+4,x
     lda key
     and #$c0
     sta owner
@@ -82,8 +89,6 @@ resetPage:
     cmp owner
     bne skip
     jsr discard
-    lda #0
-    sta tracks,x
 skip:
     inx
     bne resetPage
@@ -100,7 +105,9 @@ lookup:
     ldy firstBank
 searchBank:
     sty HANNES_REG
-    ldx r1L
+    lda r1L
+    and #trackMask
+    tax
     lda counts,x
     beq next
     lda key
@@ -120,14 +127,46 @@ next:
     iny
     cpy #control+1
     bne searchBank
-    lda r4L
-    ora r1H
+sectorMissing:
+    lda r1H
+    bne miss
+    ; A D81 may also write 18/0 as ordinary data. Keep separate flags
+    ; so that this does not hide a preceding write to its 40/0 header.
+    ldx slot
+    lda r1L
+    cmp #18
+    beq :+
+    cmp #40
+    bne miss
+    txa
+    ora #4
+    tax
+:   lda request
+    cmp #SHADOW_DROP
+    bcc readMiss
+    sta written,x
+    bne miss
+readMiss:
+    lda written,x
+    beq :+
+    lda #0
+    sta written,x
+    beq miss
+:   lda r4L
     bne miss
     lda r4H
-    cmp #>curDirHead        ; an evicted reference cannot certify old sectors
-    beq reset
+    cmp #>curDirHead
     bne miss
+    jmp reset
 found:
+    lda request
+    cmp #SHADOW_DROP
+    bcc readHit
+    jsr discard
+    lda #control
+    sta HANNES_REG
+    bne sectorMissing
+readHit:
     ; Read the GEOS header into $8200 from disk even on a hit. D81
     ; streams the two BAM pages through $8900 instead of keeping both.
     lda r4L
@@ -172,10 +211,12 @@ full:
     jsr discard
 vacant:
     dec freePages
-    txa
-    ldx r1L
-    inc counts,x
+    stx page
+    lda r1L
+    and #trackMask
     tax
+    inc counts,x
+    ldx page
     lda r1L
     sta tracks,x
     lda key
@@ -253,9 +294,12 @@ discard:
     inc freePages
     stx page
     lda tracks,x
+    and #trackMask
     tax
     dec counts,x
     ldx page
+    lda #0
+    sta tracks,x
 ; Splice X in bank Y out of a circular list. Return in the same bank.
 unlink:
     stx page
@@ -370,12 +414,14 @@ dataPage = operation+2
 checkPage = tracks+$f4
 checkBank = tracks+$f5
 pending   = tracks+$f6
+slot      = tags+$f9
 appStart  = tracks+$f7
-appEnd    = tracks+$f8
-direction = tracks+$f9
+appEnd    = tags+$f7
+direction = tags+$f8
 freePages = tags+$f4
 firstBank = tags+$f5
 firstPage = tags+$f6
+    .out .sprintf("cache spare: %d", $300-(*-route))
     .assert * <= counts, lderror, "cache code overlaps index"
     .export firstBank, firstPage
 .endscope

@@ -85,7 +85,7 @@ sector:
     lda cmd+1
     cmp #5
     bne exit
-    jsr invalidate
+    jsr sense
     jsr Drv_RecvWord
 .ifdef D81
     bit $4000

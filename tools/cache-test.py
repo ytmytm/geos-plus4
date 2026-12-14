@@ -126,6 +126,20 @@ put(2, 0, 75)
 get(2, 0, 75)
 get(0, 0, 1)
 get(3, 1, 23)
+# Drop a middle-bank entry twice, as on a failed write and retry.
+# The drop never transfers data or frees the same page twice.
+for _ in range(2):
+    assert not access(0, 350, 0x98)
+    assert mem.home[0x5000:0x5100] == bytes([23])*256
+    assert sum(b[0xf8f4] for b in mem.banks.values()) == 1
+    assert sum(sum(b[0xf700:0xf710]) for b in mem.banks.values()) == 683
+get(0, 351, 351 % 255 + 1)
+put(0, 350, 42)
+get(0, 350, 42)
+assert not access(0, 0, 0x98)
+get(2, 0, 75)
+get(3, 0, 4)
+put(0, 0, 1)
 accessory(4)
 get(0, 0, 1)
 assert not access(0, 0, 0x80)
@@ -160,3 +174,28 @@ for track, sector, dest in ((18, 0, 0x8200), (40, 0, 0x8200),
             put(1, 0, 23)
         previous = version
 print("Physical D64/D71 header and D81 header/BAM comparisons, scoped reset and reseed OK")
+
+# Only an intentional header drop may skip the missing-reference reset.
+for track in (18, 40):
+    for written in (True, False):
+        mem = Memory(3)
+        call(labels["installCache"])
+        mem.visible = False
+        header = (track - 1) * 40
+        put(3, header, 5)
+        for sector in range(1, 220):
+            put(3, sector, 7)
+        if written:
+            assert not access(3, header, 0x98)
+            assert not access(3, (58 - track - 1) * 40, 0x98)
+        put(2, 1, 9)  # evicts the header unless it was already dropped
+        get(3, 1, 7)
+        mem.home[4:6] = bytes([track, 0])
+        mem.home[10:12] = bytes([0, 0x82])
+        assert not call(0xcf6c, 0x97)
+        mem.home[0x8200:0x8300] = bytes([6])*256
+        assert not call(0xcf6c, 0xa0)
+        get(3, header, 6)
+        assert access(3, 1) == written
+        get(2, 1, 9)
+print("Sector drop, retry, owner isolation, header write and ordinary LRU eviction OK")

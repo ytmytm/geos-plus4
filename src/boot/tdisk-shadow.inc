@@ -27,11 +27,6 @@ poll:
     cmp #14
     beq query
     bcs idle
-    cmp #12                ; write, not ExitTurbo
-    bne dispatch
-    ldx #SHADOW_RESET
-    stx state
-dispatch:
     jmp $0410
 query:
     sei

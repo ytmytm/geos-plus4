@@ -66,12 +66,27 @@ run(["ld65", "-C", ref/"drv1551-disasm/drv1551.cfg", out/"1551-open.o",
      "-o", out/"1551-open.bin", "-m", out/"1551-open.map"], check=True)
 runtime = (out/"1551-open.bin").read_bytes()
 # The ROM replaces the TDISK fallback, ReadBlock and OpenDisk.
-assert runtime[:0xf9] == original[:0xf9]
+# Only the internal CheckErrors destination moves in the jump table.
+assert runtime[:0x46] == original[:0x46]
+assert runtime[0x46:0x48] == bytes.fromhex("c9 93")
+assert runtime[0x48:0xf9] == original[0x48:0xf9]
 assert runtime[0xf9:0xfc] == bytes.fromhex("4c dc 90")
 assert runtime[0xfc:0x27c] == original[0xfc:0x27c]
-assert runtime[0x2b0:0x2fc] == original[0x2b0:0x2fc]
-assert runtime[0x327:0x3f3] == original[0x327:0x3f3]
-assert runtime[0x43b:0x7e4] == original[0x43b:0x7e4]
+assert runtime[0x2b0:0x2d5] == original[0x2b0:0x2d5]
+assert runtime[0x2d5:0x2d7] == bytes.fromhex("c9 93")
+assert runtime[0x2d7:0x2fc] == original[0x2d7:0x2fc]
+# Send T/S directly from r1. The transfer loops move down ten bytes.
+assert runtime[0x327:0x329] == original[0x327:0x329]
+assert runtime[0x329:0x331] == bytes.fromhex("a0 00 84 8c a0 04 84 8b")
+wire = bytearray(original[0x33b:0x3c1])
+for offset in (0x352, 0x384, 0x389):
+    wire[offset-0x33b] -= 10
+assert runtime[0x331:0x3b7] == wire
+assert runtime[0x43b:0x67b] == original[0x43b:0x67b]
+assert runtime[0x67b:0x681] == bytes.fromhex("20 de 93 20 29 93")
+assert runtime[0x690:0x6ad] == original[0x690:0x6ad]
+assert runtime[0x6ad:0x6af] == bytes.fromhex("c9 93")
+assert runtime[0x6af:0x7e4] == original[0x6af:0x7e4]
 assert original[0x7e4:0x7ef] == b"&0:TDISK*,U"
 assert runtime[0x7e4:0x7ef] == bytes.fromhex("9d d0 fd a2 cc ec 1d ff d0 fb 60")
 assert runtime[0x7ef:] == original[0x7ef:]

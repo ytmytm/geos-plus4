@@ -400,10 +400,7 @@ cacheRead:
         php
         sei
         lda #$87
-        jsr _SendTSBytes
-        LoadW z8b, errStore
-        jsr Hst_RecvByte
-        lda errStore
+        jsr queryStatus
         jsr SHADOW_CALL
         bne cached
         jsr physicalRead
@@ -414,6 +411,11 @@ cached:
         plp
         txa
         rts
+DOSErrTab:
+	.byte $01, $05, $02, $08
+	.byte $08, $01, $05, $01
+	.byte $05, $05, $05
+
         .res $34-(*-cacheRead+3), $ea
 EntTur0:
 	and #%01000000
@@ -470,7 +472,7 @@ RdBlock0:
         dey
         bne RdBlock1
         lda     (r4),y                          ; 9318
-        jsr     L93D4                           ; 931A	; XXX GetDError?
+        jsr     decodeStatus
 	inc errCount
 	cpy errCount
 	beq RdBlock1
@@ -483,15 +485,12 @@ GetBlk0:
 
 ; ----------------------------------------------------------------------------
 _SendTSBytes:
-		; send t&s from r1
-        ldy     r1H                             ; 9329
-        sty     L96D0+1                         ; 932B
-        ldy     r1                              ; 932E
-        sty     L96D0                           ; 9330
-	ldy #>L96D0
-	sty z8b+1
-	ldy #<L96D0
-	sty z8b
+        ; The packet sender only reads the two bytes of r1, in reverse.
+        ldy #>r1
+        sty z8b+1
+        ldy #<r1
+        sty z8b
+        ; Addresses in the transfer loop comments refer to the 2024 listing.
         ldy     #$02                            ; 933B
         jsr     GetTCBMPortOffs                           ; 933D
         sta     TriportA,x                      ; 9340
@@ -568,34 +567,41 @@ Hst_RecvBytes:
         rts                                     ; 93C0
 
 ; ----------------------------------------------------------------------------
+queryStatus:
+        jsr _SendTSBytes
+        LoadW z8b, errStore
+        jsr Hst_RecvByte
+        lda errStore
+        rts
 _CheckErrors:
-        lda     #$85                            ; ; GEOS protocol ReadStatus command?
-        jsr     _SendTSBytes                    ; 93C3
-	LoadW z8b, errStore
-        jsr     Hst_RecvByte                           ; 93CE	; Hst_RecvByte?
-	lda errStore
-L93D4:
-	pha
-	tay
-	lda DOSErrTab-1,y
-	tay
-	pla
-	cmp #1
-	beq GetDErr1
-	addv $1e
-	bne GetDErr2
-GetDErr1:
-	lda #0
-GetDErr2:
-	tax
-	rts
+        lda #$85
+        jsr queryStatus
+decodeStatus:
+        tax
+        tay
+        lda DOSErrTab-1,y
+        tay
+        txa
+        dex
+        beq :+
+        clc
+        adc #$1e
+        tax
+:       txa
+        rts
 
-DOSErrTab:
-	.byte $01, $05, $02, $08
-	.byte $08, $01, $05, $01
-	.byte $05, $05, $05
-
-; ----------------------------------------------------------------------------
+startWrite:
+        lda SHADOW_MODE
+        beq :+
+        php
+        sei
+        ldy curDrive
+        lda CACHE_OWNER,y
+        jsr SHADOW_CALL
+        plp
+:       lda #$86
+        rts
+        nop
 .assert * = $93F3, error, "OpenDisk entry moved"
 __OpenDisk:
 	ldy curDrive
@@ -933,10 +939,10 @@ __WriteBlock:
 	jsr CheckParams_1
 	bcc :++
 :
-	lda #$86							; ; GEOS protocol WriteBlock command
-	jsr _SendTSBytes
-	MoveW r4, z8b
-	ldy #0
+        jsr startWrite
+        jsr _SendTSBytes        ; returns Y=0 for the 256-byte data phase
+        MoveW r4, z8b
+        nop
 	jsr Hst_SendBytes                           ; 968A ; XXX Hst_SendByte
 	jsr _CheckErrors
 	beq :+
@@ -973,8 +979,7 @@ __VerWriteBlock:
 
 ; ----------------------------------------------------------------------------
 
-	; temporary buffer for r1 (t&s) for GEOS protocol
-L96D0:
+	; Retain the original two-byte tail for overlay compatibility.
 	.byte $12	; track
 	.byte 0		; sector
 

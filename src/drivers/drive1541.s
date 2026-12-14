@@ -16,13 +16,7 @@ enableShadow: .byte 0       ; set by the loader after the Hannes probe
 start:
     php
     sei
-    ; DOS IRQ $F9A2 latches write-protect transitions while turbo is off.
-    lda enableShadow
-    beq :+
-    lsr $1c
-    bcc :+
-    jsr invalidate
-:   PushB $49
+    PushB $49
     lda $180f
     and #$df
     sta $180f
@@ -39,7 +33,14 @@ start:
 :   bit via
     beq :-
 DriveLoop:
-    jsr D_DUNK8
+    ; DOS IRQ $F9A2 also runs during sector jobs. Consume its latch
+    ; before polling so a later M-E cannot report the same change.
+    lda enableShadow
+    beq :+
+    lsr $1c
+    bcc :+
+    jsr changed
+:   jsr D_DUNK8
     LoadB $1805, $c0
 idle:
     jsr sense
@@ -62,7 +63,7 @@ command:
     beq exitTurbo
     jsr recv
     cmp #$87                 ; private sensor query, no disk job
-    bne :+
+    bne otherCommand
     jsr sense
     lda state
     ora enableShadow
@@ -70,7 +71,8 @@ command:
     lda #SHADOW_LOOKUP
     sta state
     jmp DriveLoop
-:   cmp #$20
+otherCommand:
+    cmp #$20
     beq exitTurbo
     cmp #$39
     bne block
@@ -107,7 +109,7 @@ read:
     jsr busy
     bne status              ; busy returns X=2
 write:
-    jsr invalidate
+    jsr sense                ; latch only a real transition before writing
     jsr Drv_WriteSec
 status:
     lda #1
@@ -422,12 +424,15 @@ D_DUNK12_3:
 	rts
 
 state: .byte SHADOW_RESET
+cmd: .word 0
+DDatas: .word 0
 sense:
     lda $1c00
     and #$10
     cmp $1e                 ; compare with the last DOS sensor sample
     sta $1e
     beq sensed
+changed:
     lda #0
     sta $22
 invalidate:
@@ -444,7 +449,5 @@ readRetry:
     bne :+
     jmp Drv_ReadSec
 :   rts
-cmd: .word 0
-DDatas: .word 0
     ; Round up to a whole number of the loader's M-W packets.
     .res (25-((*-DriveStart) .mod 25)) .mod 25, 0
