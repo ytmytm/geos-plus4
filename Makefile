@@ -161,6 +161,22 @@ iec-driver: check
 	ca65 -g src/drivers/sd2iec.s -o build/sd2iec.o
 	ld65 -C src/drivers/iec1541.cfg build/sd2iec.o -o build/sd2iec.overlay -m build/sd2iec.map -Ln build/sd2iec.lbl
 
+# Optional firmware co-simulation. Also accept locally extracted Ubuntu
+# libsimavr packages so the integration suite needs no system install.
+SD2IEC_SRC ?= build/sd2iec-review
+SIMAVR_USR = $(abspath build/avr/usr)
+SIMAVR_LIB = $(SIMAVR_USR)/lib/$(shell cc -print-multiarch)
+.PHONY: sd2iec-test
+ifneq ($(wildcard build/avr/usr/include/simavr),)
+sd2iec-test: private export C_INCLUDE_PATH := $(SIMAVR_USR)/include
+sd2iec-test: private export LIBRARY_PATH := $(SIMAVR_LIB)
+sd2iec-test: private export LD_LIBRARY_PATH := $(SIMAVR_LIB)
+endif
+sd2iec-test: pair
+	python3 tools/sd2iec/build.py "$(SD2IEC_SRC)"
+	python3 tools/sd2iec/test.py
+	python3 tools/sd2iec/vice.py "$(VICE_BUILD)"
+
 .PHONY: iec-test
 iec-test: pair
 	python3 tools/iec-test.py "$(VICE_BUILD)/src/xplus4" 11
@@ -303,6 +319,7 @@ help:
 		'  check         Check the reference build (default)' \
 		'  stage-check   Run host and CPU tests' \
 		'  stage-vice    Run the VICE integration suite' \
+		'  sd2iec-test   Run GEOS against SD2IEC firmware in simavr and xplus4' \
 		'  pc-input-test Test SID input and PC JOY calibration on disk' \
 		'' \
 		'Launch xplus4 with C1. The default drive is a 1541 in A.' \
