@@ -8,6 +8,8 @@ Run commands from the repository root. Paths to other projects below record prov
 * `make pair` adds Exomizer, c1541 with GEOS file support and standard Unix utilities including sha256sum. The [Plus/4 inputs](../reference/plus4/) and [icon rows](../reference/icons/) are part of Git.
 * `make stage-check` uses the 6502 core and utilities from [py65 1.2.0](../tools/py65/LICENSE.txt). Keep Python assertions enabled. [Test fixtures](../reference/tests/) cover the standalone TCBM2SD reset build, PC-Joy, Configure 2.0, 2.1.1 and 2.41, GeoRAM and the original DeskTop128 carousel. The carousel comparison also uses ACME.
 
+The [dual ROM test](rom.md#geos-c1-with-parobek-via-c2) uses [Parobek VIA 2.1](../reference/tests/parobek-via.bin), a 32768-byte snapshot of `plus4-burstcart/src/bin/parobek-via.bin` from the local working tree on 2026-12-14. It includes local changes beyond c9f8c38. SHA-256 is `d0e53a7759b532143af61d1ecef8c219daaa72c5470d71baee6eb446a598d64b`.
+
 The private repository includes GEOS binaries, disk images and material from other authors. Review distribution rights before sharing it or its outputs.
 
 ## Optional emulators

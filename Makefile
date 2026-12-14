@@ -400,6 +400,9 @@ help:
 		'  pc-input-test Test SID input and PC JOY calibration on disk' \
 		'' \
 		'Launch xplus4 with C1. The default drive is a 1541 in A.' \
+		'  parobek       GEOS C1 + Parobek VIA C2. Press 1, then F2.' \
+		'  parobek-test  Check BASIC keys and boot GEOS with both ROMs' \
+		'  make mouse1351-hannes-256k DRIVES=max PAROBEK=1' \
 		'Press F2, then I to select the matching driver and Return to boot.' \
 		'  joystick      Joystick on port 2 (numpad, 0 fires)' \
 		'  mouse1351     1351 with mouse capture' \
@@ -470,9 +473,26 @@ profile-images:
 	@test -f build/GEOS.D64 && test -f build/GEOS.D71 && test -f build/GEOS.D81 || $(MAKE) pair
 endif
 
+parobek_flags = -cartcrt build/parobek.crt -burstcart 1
+.PHONY: parobek parobek-test
+parobek:
+	$(MAKE) joystick PAROBEK=1
+
+parobek-test: pair $(XPLUS4)
+	python3 tools/parobek-crt.py
+	python3 tools/parobek-test.py "$(XPLUS4)" $(parobek_flags)
+
+ifeq ($(PAROBEK),1)
+prepare_cart = python3 tools/parobek-crt.py
+cart_flags = $(parobek_flags)
+else
+cart_flags = -c1 build/geos.bin
+endif
+
 $(INPUT_TARGETS) $(HANNES_TARGETS): build/input-vice/xplus4
 	@test -f build/geos.bin || $(MAKE) cart
-	build/input-vice/xplus4 -default -directory "$(abspath $(VICE_DATA))" -pal -c1 build/geos.bin \
+	$(prepare_cart)
+	build/input-vice/xplus4 -default -directory "$(abspath $(VICE_DATA))" -pal $(cart_flags) \
 		$(drive_flags) \
 		$(or $(memory_$(HANNES)),$(error HANNES must be 0, 256 or 1024)) $(input_$(patsubst %-hannes,%,$@))
 

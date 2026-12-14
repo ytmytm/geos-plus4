@@ -10,11 +10,21 @@
 | C1, lower 32 KiB | F2 | SYS1578 | $0A |
 | C2, upper 32 KiB | F3 | SYS1546 | $0F |
 
-After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two bits of $FB distinguish slots. The installer writes a short RAM entry at $05F5, $062A or $060A and calls BASIC KEY ($FF49) via $FCFA. The definition includes SYS and Return. The installer prints a leading space followed by GEOS 3.53 ON KEY F1, F2 or F3 through CHROUT. An earlier build registered the key silently, leaving only the built-in 3-PLUS-1 announcement visible. `make phoenix-test` checks the BASIC screen and key after cold startup, soft reset and hard reset. Windows GTK3VICE 3.10 accepts the full 32 KiB C1 image with `-cart geos.bin`. Keep IRQs masked during ROM scanning. Enabling IRQs before Phoenix finished led to the BREAK monitor instead of BASIC. Addresses and keys follow Parobek conventions. Two simultaneous cartridges still need testing.
+After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two bits of $FB distinguish slots. The installer writes a short RAM entry at $05F5, $062A or $060A and calls BASIC KEY ($FF49) via $FCFA. The definition includes SYS and Return. The installer prints a leading space followed by GEOS 3.53 ON KEY F1, F2 or F3 through CHROUT. An earlier build registered the key silently, leaving only the built-in 3-PLUS-1 announcement visible. `make phoenix-test` checks the BASIC screen and key after cold startup, soft reset and hard reset. Windows GTK3VICE 3.10 accepts the full 32 KiB C1 image with `-cart geos.bin`. Keep IRQs masked during ROM scanning. Enabling IRQs before Phoenix finished led to the BREAK monitor instead of BASIC. Addresses and keys follow Parobek conventions.
 
 SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the first Exomizer SFX package to $1001. There is no planned return to the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. It sends CD:GEOS.D64 only for the selected TCBM2SD. The 1551 and IEC paths upload their respective drive code before the jump to $100D (SYS4109). A failed TCBM2SD mount returns to keyboard selection with the DOS status when available.
 
 The first SFX unpacks the booter to $0900, startup payload to $0B00, low KERNAL to $8C00 and common tail to $96D2. Even common.prg needs a PRG header. The [RAM check](reset.md#relaunch-from-basic) restores the input area and starts the second SFX only if the resident kernel fails verification. Both paths converge at $0700. The helper copies the selected overlay from ROM to $9000, restores system ROM and jumps to $0900. The linker limits startup code at $0700 to $0700–$07D8. The Plus/4 KERNAL copies 12 bytes from $CFB3 into $07D9–$07E4 at $F3AC. OPEN uses this code at $F030 to fetch filename bytes. Overwriting it hung the first two-port probe during command transmission in VICE. DeskTop clears $FB at $51B6. The bridge saves the selector to $CEDB under ROM. The runtime switch uses a temporary stack-page bridge.
+
+## GEOS C1 with Parobek VIA C2
+
+The primary target remains a single 32 KiB ROM for one half of the TCBM2SD ROM or the internal 3-PLUS-1 sockets. A future Magic Cart port would require at least four 16 KiB banks and explicit bank switching. The current image expects both halves to be visible together.
+
+Run `make parobek` or add `PAROBEK=1` to an input or drive profile, for example `make mouse1351-hannes-256k DRIVES=max PAROBEK=1`. Select **1. Normal reset** in Parobek, then press **F2** in BASIC for GEOS. F1 retains 3-PLUS-1 and F3 selects Parobek.
+
+The pinned xplus4 detaches the first cartridge when given separate `-c1` and `-c2` images. [The CRT builder](../tools/parobek-crt.py) packages the unchanged 32 KiB images as two banks with two CHIP records each. Use `-cartcrt build/parobek.crt -burstcart 1` to enable both ROMs and the VIA. The CRT includes headers and is for VICE only.
+
+`make parobek-test` checks the three BASIC banners and key definitions in PAL xplus4 3.10, launches F2 and checks DeskTop entry and MainLoop on a disposable 1541 D64. This exercises normal reset with the VIA present. Parobek fastload, parallel transfers and physical hardware remain untested.
 
 ## What must run before the first disk read?
 
