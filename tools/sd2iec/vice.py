@@ -63,7 +63,7 @@ def test(kind, ext, model, bam, last, cache=True):
     stop(0x51a8,"reload",0x8140,0x815c,"g $c22c")
     if cache:
         commands.extend([f'bload "{work}/change.bin" 0 $2000', "> $0700 20 00 20"])
-        stop(0x0703, "samples", 0x5300, 0x5302, "g $0700")
+        stop(0x0703, "samples", 0x5300, 0x5305, "g $0700")
     commands.extend(["bank ram",f'bload "{work}/transfer.bin" 0 $2000',
                      f'bload "{work}/pattern.bin" 0 $5000',"bank default"])
     stop(0xfff6,"result",0x5100,0x5208,"g $2000")
@@ -93,8 +93,8 @@ def test(kind, ext, model, bam, last, cache=True):
     calls = re.findall(r"\.c:cf6c .*? a:(..)", trace.read_text().lower())
     if cache:
         changed = (work/"samples.bin").read_bytes()
-        assert changed == bytes([image[2], image[2]^255, image[2]]), changed
-        print(ext, "Next/Prev same-ID replacement and return OK")
+        assert changed == bytes([image[2], image[2]^255, image[2], 1, 0, 1]), changed
+        print(ext, "Next/Prev same-ID replacement, return and single-sector drop OK")
         assert calls.count("94")-calls.count("a0") >= 60 and calls.count("a0") == (3 if kind == 4 else 1), calls
     else:
         assert not calls, calls

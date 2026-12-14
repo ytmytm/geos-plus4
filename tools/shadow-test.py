@@ -50,8 +50,10 @@ if switch:
     commands += ["trace exec $cf6c"]
 for stage in ("first", "second", "done"):
     (work/f"{stage}.bin").unlink(missing_ok=True)
+    if stage == "done":
+        commands += ["trace exec $cf6c"]
     commands += [f"break ${symbols[stage]:04x}", "g $2000" if stage == "first" else "g",
-                 "delete", f'bsave "{work}/{stage}.bin" 0 $5000 $520e']
+                 "delete", f'bsave "{work}/{stage}.bin" 0 $5000 $53ff']
     if stage == "first":
         commands += [f'attach "{work}/2.{ext}" 8']
 if ram == "1024":
@@ -81,22 +83,25 @@ if ext == "d64" and not switch:
         assert calls[:2] == ["90", "a0"], calls  # OpenDisk verifies 18/0
         assert calls.count("a0") == (8 if i == 0 else 1), calls
         print(model, "page", "2121"[i], "lookups", calls.count("90"), "header check + fills", calls.count("a0")-1)
+calls = re.findall(r"\.c:cf6c .*? a:(..)", trace.read_text().lower())
+assert calls.count("98") == 1, calls
 if switch:
-    calls = re.findall(r"\.c:cf6c .*? a:(..)", trace.read_text().lower())
     assert calls.count("80") == 1, calls   # only the synthetic reset
 assert (work/"mode.bin").read_bytes() == bytes([1])
 for n, stage in enumerate(("first", "second", "done"), 1):
     result = (work/f"{stage}.bin").read_bytes()
     image[2] = n
-    assert result[512:514] == bytes(2), (stage, result[512:])
+    assert result[512:514] == bytes(2), (stage, result[512:529])
     if switch:
-        assert result[519:523] == bytes(4), (stage, result[512:])
-        assert result[523:527] == bytes([0, 0, 1, 0]), (stage, result[512:])
-    assert result[516:518] == bytes([int(switch and stage == "first"), 1]), (stage, result[512:])
+        assert result[519:523] == bytes(4), (stage, result[512:529])
+        assert result[523:527] == bytes([0, 0, 1, 0]), (stage, result[512:529])
+    assert result[516:518] == bytes([int(switch and stage == "first"), 1]), (stage, result[512:529])
     assert result[:512] == image[:256]*2, (stage, result[2], result[258])
 if ram == "1024":
     assert (work/"passes.bin").read_bytes() == bytes([2])
     print("Hannes 1 MiB, 3200 distinct 256-byte patterns through the GEOS ROM bridge OK")
+assert result[527:529] == bytes([0, 1]), ("neighbor missed", result[512:529])
+assert result[768:] == image[256:512]
 assert result[514:516] == bytes(2) and result[518] == 0
 assert (work/f"2.{ext}").read_bytes() == image
-print(model, ram, "A/B/A retention and inactive" if switch else "active", "same-ID replacement, write, verify and refill OK")
+print(model, ram, "A/B/A retention and inactive" if switch else "active", "same-ID replacement, write, neighbor hit, verify and refill OK")

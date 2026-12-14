@@ -33,7 +33,7 @@
 .endif
 first:
     ; Let the emulated write-protect sensor settle after monitor attachment.
-    ldy #6
+    ldy #8                  ; cover the last 1541 transition after 2.4M drive cycles
 :   ldx #0
 :   dex
     bne :-
@@ -46,6 +46,9 @@ first:
 .endif
     jsr readTwice
 second:
+    jsr neighbor
+    LoadW r1, 1
+    LoadW r4, $5100
     inc $5102
     jsr WriteBlock
     stx $5202
@@ -54,9 +57,16 @@ second:
     jsr PurgeTurbo
     jsr EnterTurbo
     stx $5206
+    jsr neighbor
+    stx $520f
+    MoveB SHADOW_HIT, $5210
     jsr readTwice
 done:
     jmp done
+neighbor:
+    LoadW r1, $0101
+    LoadW r4, $5300
+    jmp ReadBlock
 counter: .byte 0
 readTwice:
     LoadW r1, $0001

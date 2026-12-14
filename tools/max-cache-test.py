@@ -49,6 +49,9 @@ def launch(x, y, entry):
     commands.extend(["break $c2f6", "g", "delete"])
 
 
+owners = work/"owners.bin"
+owners.unlink(missing_ok=True)
+commands.append(f'bsave "{owners}" 0 $88c7 $88ca')
 click(291, 36)  # A
 click(50, 98)   # select GeoWrite
 click(50, 98)   # pick up
@@ -87,6 +90,7 @@ def measure(cycle, name, section):
         assert data > 0, (name, calls, checks)
 
 
+assert owners.read_bytes() == bytes.fromhex("98 9b 99 9a")
 phases = trace.read_text().lower().split("trace: 1 ")[1:]
 assert len(phases) == 6
 for i in range(3):
