@@ -1,130 +1,126 @@
-; Boot-only code. The loader hooks the first OpenDisk only for PC input.
-.segment "CONFIG"
+; Ordinary CBM PRG on the selected boot disk, before any turbo upload.
+; Secondary address zero loads at our scratch buffer above the 1581 image.
+.segment "MENU"
 .scope Config
-header = $5800
-data = diskBlkBuf+2
 .export pcBoot, pcSuccess, pcError
+record = $7800
+values = record+4
+checkByte = values+8
+endRecord = checkByte+1
+
 pcBoot:
-    jsr OpenDisk
-    beqx :+
+    lda inputChoice
+    cmp #3
+    bne done
+    lda #0
+    sta haveCalibration
+    jsr $ff90               ; suppress BASIC LOAD and SAVE messages
+    jsr load
+    bcs missing
+    jsr validate
+    bcs pcError
+    lda saveCalibration
+    bne replace
+    ldx #7
+:   lda values,x
+    sta calibration,x
+    dex
+    bpl :-
+    LoadB haveCalibration, 1
+pcSuccess:
+done:
     rts
-:   lda saveCalibration
-    beq readBack
+missing:
+    lda saveCalibration
+    beq done                 ; keep the driver's defaults
+    jsr selectFile           ; no replacement prefix on a failed LOAD
+    jmp write
+replace:
+    lda #endName-replaceName
+    ldx #<replaceName
+    ldy #>replaceName
+    jsr selectName
+write:
+    ldx #3
+:   lda signature,x
+    sta record,x
+    dex
+    bpl :-
     ldx #7
 :   lda calibration,x
-    sta Pointer::limits,x
     sta values,x
     dex
     bpl :-
     jsr checksum
     sta checkByte
-    jsr find
-    cpx #FILE_NOT_FOUND
-    beq create
-    cpx #0
-    beq :+
-    jmp pcError
-:
-    jsr readConfig
+    LoadW $02, record
+    lda #$02
+    ldx #<endRecord
+    ldy #>endRecord
+    jsr $ffd8               ; SAVE
+    sei
     bcs pcError
-    ldx #recordSize-1
-:   lda record,x
-    sta data,x
-    dex
-    bpl :-
-    jsr PutBlock
-    bnex pcError
-    beq readBack
-create:
-    ldy #0
-    tya
-:   sta header,y
-    iny
-    bne :-
-    LoadW header, name
-    LoadB header+O_GHCMDR_TYPE, $80 | USR
-    LoadB header+O_GHGEOS_TYPE, APPL_DATA
-    LoadW header+O_GHST_ADDR, record
-    LoadW header+O_GHEND_ADDR, record+recordSize
-    LoadW r9, header
-    LoadB r10L, 0
-    jsr SaveFile
-    bnex pcError
-readBack:
-    jsr find
-    bnex pcError
-    jsr readConfig
-    bcs pcError
-    ldx #7
-:   lda data+4,x
-    ldy saveCalibration
-    beq load
-    cmp calibration,x
+    MoveB bootUnit+1, unit+1
+    lda #0
+    jsr readStatus
+    lda $0800
+    cmp #'0'
     bne pcError
-load:
-    sta Pointer::limits,x
+    cmp $0801
+    beq pcSuccess
+pcError:
+    ; Preserve the measured profile for this session.
+    ldx #39
+:   lda warning,x
+    and #$3f
+    sta screen+40*20,x
     dex
     bpl :-
-pcSuccess:
-    ldx #0
-    rts
-pcError:
-    ; The current calibration or the built-in defaults remain usable.
-    jsr UseSystemFont
-    jsr i_PutString
-    .word 10
-    .byte 40,"PC-JOY config error. RETURN for session only.",0
+    lda $ff06
+    ora #$10
+    sta $ff06
+    jsr waitRelease
 :   lda #$fe
-    sta $fd30
-    lda #$ff
-    sta $ff08
-    lda $ff08
+    jsr contacts
     and #2
     bne :-
-    LoadB $fd30, $ff
-    jmp pcSuccess
-find:
-    LoadW r6, name
-    jmp FindFile
+    jmp startBoot
 
-; Never replace an unrelated file. Require a closed, unlocked, sequential
-; GEOS data file with a single complete data sector and a valid signature.
-readConfig:
-    lda dirEntryBuf+OFF_CFILE_TYPE
-    cmp #$80 | USR
-    bne invalid
-    lda dirEntryBuf+OFF_GSTRUC_TYPE
-    bne invalid
-    lda dirEntryBuf+OFF_GFILE_TYPE
-    cmp #APPL_DATA
-    bne invalid
-    MoveW dirEntryBuf+OFF_DE_TR_SC, r1
-    LoadW r4, diskBlkBuf
-    jsr GetBlock
-    bnex invalid
-    lda diskBlkBuf
-    bne invalid
-    lda diskBlkBuf+1
-    cmp #recordSize+1
-    bne invalid
-    ldx #3
-:   lda data,x
-    cmp record,x
-    bne invalid
-    dex
-    bpl :-
-    ldx #7
+load:
+    jsr selectFile
     lda #0
-:   eor data+4,x
-    dex
-    bpl :-
-    cmp data+12
+    ldx #<record
+    ldy #>record
+    jsr $ffd5               ; LOAD
+    sei
+    rts
+selectFile:
+    lda #endName-fileName
+    ldx #<fileName
+    ldy #>fileName
+selectName:
+    jsr $ffbd
+    lda #1
+    ldx bootUnit+1
+    ldy #0
+    jmp $ffba
+
+validate:
+    cpx #<endRecord
+    bne invalid
+    cpy #>endRecord
     bne invalid
     ldx #3
-:   lda data+8,x
+:   lda record,x
+    cmp signature,x
+    bne invalid
+    lda values+4,x
     beq invalid
     dex
     bpl :-
+    jsr checksum
+    cmp checkByte
+    bne invalid
     clc
     rts
 invalid:
@@ -137,9 +133,10 @@ checksum:
     dex
     bpl :-
     rts
-name: .byte "PC-JOY CONFIG",0
-record: .byte "PCJ",1
-values: .res 8,0
-checkByte: .byte 0
-recordSize = *-record
+replaceName: .byte "@0:"
+fileName: .byte "PC-JOY CALIB"
+endName:
+signature: .byte "PCJ",1
+warning: .byte " PC-JOY CALIB ERROR   RETURN TO CONTINUE"
+    .assert *-warning = 40, error, "profile warning width"
 .endscope

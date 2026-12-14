@@ -5,7 +5,7 @@
 .import __BRIDGE_LOAD__, __BRIDGE_SIZE__
 .import __PROBE_LOAD__, __PROBE_SIZE__
 
-.import __MENU_LOAD__, __MENU_SIZE__, __INPUT_LOAD__, __INPUT_SIZE__
+.import __MENU_LOAD__, __MENU_RUN__, __MENU_SIZE__, __INPUT_LOAD__, __INPUT_SIZE__
     .include "input.s"
 .segment "START"
     jmp install
@@ -177,7 +177,7 @@ done:
 
 .segment "START"
 copySystem:
-    copy __MENU_LOAD__, setup, __MENU_SIZE__
+    copy __MENU_LOAD__, __MENU_RUN__, __MENU_SIZE__
     copy __PROBE_LOAD__, probe, __PROBE_SIZE__
     .assert systemEnd-system <= $4b06-$1001, error, "startup SFX overlaps staged 1571 code"
     copy drive1571, $4b06, (end1571-drive1571)
@@ -276,7 +276,7 @@ installSD:
 installPointer:
     ; SFX has already placed CONFIG and the input image in low RAM.
     lda inputChoice
-    beq :+
+    beq pointerReady
     copy __INPUT_LOAD__, $fb80, __INPUT_SIZE__
     lda inputChoice
     cmp #4                  ; the VICE light pen uses the SID tablet ABI
@@ -285,9 +285,18 @@ installPointer:
 noPen:
     sta Pointer::mode
     cmp #3
-    bne :+
-    LoadW $09a7, Config::pcBoot
-:   rts
+    bne pointerReady
+    lda saveCalibration
+    ora haveCalibration
+    beq pointerReady
+    ldx #7
+copyLimits:
+    lda calibration,x
+    sta Pointer::limits,x
+    dex
+    bpl copyLimits
+pointerReady:
+    rts
 .assert __INPUT_SIZE__ >= 256, lderror, "pointer copy size"
 
 .segment "BRIDGE"
@@ -375,6 +384,7 @@ cacheSize: .res 4,0
 summaryMemory: .byte 0
 saveCalibration: .byte 0
 calibration: .res 8,0
+haveCalibration: .byte 0
 
 .segment "PROBE"
     .include "probe.s"
@@ -491,6 +501,7 @@ mountMessage:
     .byte " ERR -- GEOS.D64  RETRY OR CHANGE DRIVE "
     .assert *-mountMessage = 40, error, "mount row width"
 launch:
+    jsr Config::pcBoot
     jsr uploadAll
     beq uploadOK
     ldx #39
