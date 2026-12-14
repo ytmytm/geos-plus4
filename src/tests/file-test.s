@@ -1,6 +1,6 @@
 ; Invoke the GEOS file API on a disposable disk selected at $4FFF.
 .setcpu "6502"
-.include "geos.inc"
+.include "../include/geos.inc"
 .export done
 .code
 .macro snapshot page

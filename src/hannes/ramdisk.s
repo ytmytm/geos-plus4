@@ -1,6 +1,6 @@
 ; RAM1541. Reuse the Plus/4 directory, BAM and file routines.
 .setcpu "6502"
-.include "geos.inc"
+.include "../include/geos.inc"
 .include "hannes.inc"
 .code
 base:

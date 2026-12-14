@@ -1,8 +1,8 @@
 ; DeskTop P/4 V2.0, VLIR record 0. See docs/desktop.md for C64 parallels.
 ; Keep the original CVT metadata, padding and other records verbatim.
 .setcpu "6502"
-.include "geos.inc"
-.include "device.inc"
+.include "../include/geos.inc"
+.include "../include/device.inc"
 .include "desktop-layout.inc"
 profiles = BANK_SAVE+1
 .segment "CVT"

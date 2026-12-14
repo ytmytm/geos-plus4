@@ -13,8 +13,8 @@ if ram:
     work = Path(f"build/files-ram{ram}")
 work.mkdir(exist_ok=True)
 fixture = work/"transfer.bin"
-run(["ca65", "src/file-test.s", "-o", work/"transfer.o"], check=True)
-run(["ld65", "-C", "src/iec-test.cfg", work/"transfer.o", "-o", fixture,
+run(["ca65", "src/tests/file-test.s", "-o", work/"transfer.o"], check=True)
+run(["ld65", "-C", "src/tests/iec-test.cfg", work/"transfer.o", "-o", fixture,
      "-Ln", work/"transfer.lbl"], check=True)
 done = (work/"transfer.lbl").read_text().split()[1]
 flags = []

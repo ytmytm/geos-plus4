@@ -116,7 +116,7 @@ Run [`make pcjoy-test`](../tools/pcjoy-test.py) with py65. The test runs both ap
 
 ### Plus/4 calibration
 
-Select PC JOY with **I** and press **K**. The [calibrator](../src/calibrate.s) displays live decimal POTX and POTY readings. Confirm center, full left, full right, full up and full down with either FIRE button. Release both between prompts. Return has no effect during sampling. The center measurement starts with the displayed pair and collects another 255 pairs, extending each idle range by two counts at each end. Each direction uses the displayed sample at confirmation.
+Select PC JOY with **I** and press **K**. The [calibrator](../src/input/calibrate.s) displays live decimal POTX and POTY readings. Confirm center, full left, full right, full up and full down with either FIRE button. Release both between prompts. Return has no effect during sampling. The center measurement starts with the displayed pair and collects another 255 pairs, extending each idle range by two counts at each end. Each direction uses the displayed sample at confirmation.
 
 The final press returns to setup with the countdown stopped. **Space** cancels the current attempt without replacing an earlier complete calibration. A bad range also leaves that calibration intact. You can still change drives and other settings. With PC JOY selected, **Return** in setup starts GEOS and saves the completed calibration on the final boot volume.
 
@@ -124,7 +124,7 @@ The original adapter drawing in `beamracer-geos/pcjoystick/pcjoystick.txt` conne
 
 Each direction requires at least eight counts of travel beyond its idle boundary. The divisor is floor(travel / 8). Motion is ceil(distance beyond the boundary / divisor), capped at eight pixels per update. Y increases downwards. The runtime pointer uses FIRE 1 on bit 2.
 
-[PC-JOY CALIB](../src/pc-config.s) is a one-block CBM PRG. The two-byte load address ($00 $78) precedes 13 bytes containing PCJ, version 1, minimum X/Y, maximum X/Y, left/up/right/down divisors and the XOR of those eight calibration bytes. There is no GEOS header, icon or timestamp. The loader ignores the former PC-JOY CONFIG file. Calibrate once with **K** to create the new file.
+[PC-JOY CALIB](../src/input/pc-config.s) is a one-block CBM PRG. The two-byte load address ($00 $78) precedes 13 bytes containing PCJ, version 1, minimum X/Y, maximum X/Y, left/up/right/down divisors and the XOR of those eight calibration bytes. There is no GEOS header, icon or timestamp. The loader ignores the former PC-JOY CONFIG file. Calibrate once with **K** to create the new file.
 
 With PC JOY selected, setup calls KERNAL LOAD ($FFD5, secondary address zero) on the selected boot disk after mounting and before drive code upload. Reserve this filename on trusted boot disks. LOAD writes from $7800 before the loader can check the end address ($780D), signature, version, divisors and checksum. Without a file the driver uses defaults. After calibration, KERNAL SAVE ($FFD8) creates the file or replaces a validated profile with the @0: prefix. A validation or save error displays a warning. Press **Return** to continue with the measured values or defaults. The input selection remains part of the [RAM preferences](reset.md#relaunch-from-basic).
 
@@ -136,7 +136,7 @@ Run `make archaeology`. The py65 test checks the menu and overlay pointers, star
 
 ## SID cartridge prototype
 
-Press **I** during keyboard setup to choose joystick, 1351, KoalaPad, PC analog input or a virtual SID light pen. The joystick remains the default. The other choices install [a shared input driver](../src/input.s) after SFX and before the original JSR $FB80. The mode at $FB89 selects wrapping relative counters or absolute coordinates with lift rejection. Holding the button generates a single transition. No device is detected automatically. The analog driver uses the calibration above.
+Press **I** during keyboard setup to choose joystick, 1351, KoalaPad, PC analog input or a virtual SID light pen. The joystick remains the default. The other choices install [a shared input driver](../src/input/input.s) after SFX and before the original JSR $FB80. The mode at $FB89 selects wrapping relative counters or absolute coordinates with lift rejection. Holding the button generates a single transition. No device is detected automatically. The analog driver uses the calibration above.
 
 The address assumption follows the local VICE 3.10 plus4/cart/plus4-sidcart.c configuration with SID at $FD40 and the extra joystick port at $FD80. POTX and POTY are $FD59 and $FD5A. The 1351 button uses active-low bit 4 and the tablet uses bit 2. Cards with different wiring need a different profile. Neither button mapping nor axis ranges have been verified on hardware.
 

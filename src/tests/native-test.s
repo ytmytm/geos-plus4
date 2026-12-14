@@ -1,6 +1,6 @@
 .setcpu "6502"
-.include "geos.inc"
-.include "device.inc"
+.include "../include/geos.inc"
+.include "../include/device.inc"
 .code
 .export done, loaded
     lda #10
@@ -96,5 +96,5 @@ write: jmp ($9010)
 verify: jmp ($9012)
 change: jmp ($900a)
 leave: jmp ($9004)
-.include "upload.s"
-.include "probe.s"
+.include "../boot/upload.s"
+.include "../boot/probe.s"

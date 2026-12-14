@@ -54,6 +54,21 @@ The design swaps code in RAM and stores configuration and slot state separately.
 
 The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switches 1746-byte overlays while retaining the 302-byte common tail. In VICE a test profile switches TCBM2SD → 1551 → TCBM2SD after DeskTop starts. A [separate test](docs/drivers.md#tcbm2sd-on-both-ports) reads A → B → A through two Pi1551 browser instances after replacing the boot image.
 
+## Source layout
+
+| Directory | Contents |
+|---|---|
+| [boot](src/boot/) | Cartridge layout, BASIC entry, detection, setup, warm start and boot summary |
+| [kernel](src/kernel/) | GEOS kernel patches including EnterDeskTop and the resident SetDevice switch |
+| [desktop](src/desktop/) | DESK TOP application, record 0 and its address definitions |
+| [drivers](src/drivers/) | 1551, TCBM2SD and IEC overlays, drive-side servers and native filesystem code |
+| [hannes](src/hannes/) | Expansion probe, bank transfers, RAM disks, cache and accessory storage |
+| [input](src/input/) | SID input, PC joystick calibration and profile I/O |
+| [include](src/include/) | Shared GEOS definitions and device constants |
+| [tests](src/tests/) and [experiments](src/experiments/) | Machine-code fixtures and isolated routing prototypes. Host tests live in [tools](tools/). |
+
+## Building and testing
+
 Use focused tests while editing. At a milestone, `make stage-check stage-vice` builds one pair for the shared tests. The browser and mixed Pi1551 backends are separate and only need rebuilding when their sources change. Run the relevant backend tests after a transport or startup change.
 
 | Command from the repository root | Result |

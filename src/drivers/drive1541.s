@@ -2,9 +2,9 @@
 ; (GEOS by Berkeley Softworks, disassembly by Maciej Witkowiak and Michael Steil).
 ; The GEOS head, GCR and job routines below use 1541 DOS 325302-01+901229-05.
 .setcpu "6502"
-.include "geos.inc"
+.include "../include/geos.inc"
 .include "iec1541.inc"
-.include "device.inc"
+.include "../include/device.inc"
 
 via = $1800
 buffer = $0700

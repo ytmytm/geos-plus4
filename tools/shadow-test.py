@@ -30,8 +30,8 @@ def labels(path):
 
 
 defines = ["-D", "SWITCH=40" if model == "1581" else "SWITCH=18"] if switch else []
-run(["ca65", *defines, "src/shadow-test.s", "-o", work/"test.o"], check=True)
-run(["ld65", "-C", "src/iec-test.cfg", work/"test.o", "-o", work/"test.bin",
+run(["ca65", *defines, "src/tests/shadow-test.s", "-o", work/"test.o"], check=True)
+run(["ld65", "-C", "src/tests/iec-test.cfg", work/"test.o", "-o", work/"test.bin",
      "-Ln", work/"test.lbl"], check=True)
 symbols = labels(work/"test.lbl")
 commands = ["break $d90a", "g", "delete", "> $055d $08 $12", setup_return("S"),
@@ -55,8 +55,8 @@ for stage in ("first", "second", "done"):
     if stage == "first":
         commands += [f'attach "{work}/2.{ext}" 8']
 if ram == "1024":
-    run(["ca65", "src/cache-full-test.s", "-o", work/"full.o"], check=True)
-    run(["ld65", "-C", "src/iec-test.cfg", work/"full.o", "-o", work/"full.bin",
+    run(["ca65", "src/tests/cache-full-test.s", "-o", work/"full.o"], check=True)
+    run(["ld65", "-C", "src/tests/iec-test.cfg", work/"full.o", "-o", work/"full.bin",
          "-Ln", work/"full.lbl"], check=True)
     done = labels(work/"full.lbl")["done"]
     (work/"passes.bin").unlink(missing_ok=True)

@@ -13,7 +13,7 @@ geos = Path("../kicad-tcbm2sd/Nowy folder/geos/bin")
 work = Path("build/vice").resolve()
 work.mkdir(exist_ok=True)
 run(["acme", "-f", "cbm", "-l", work/"labels", "-o", work/"test.prg",
-     "src/read-test.asm"], check=True)
+     "src/tests/read-test.asm"], check=True)
 labels = read_symbols(work/"labels")
 data = Path("/usr/local/share/vice")
 with TemporaryDirectory() as card:

@@ -1,12 +1,12 @@
 ; GEOS 3.53 boot test with one C0/C1/C2 image in VICE.
 .setcpu "6502"
-.include "geos.inc"
-.include "device.inc"
+.include "../include/geos.inc"
+.include "../include/device.inc"
 .import __BRIDGE_LOAD__, __BRIDGE_SIZE__
 .import __PROBE_LOAD__, __PROBE_SIZE__
 
 .import __MENU_LOAD__, __MENU_RUN__, __MENU_SIZE__, __INPUT_LOAD__, __INPUT_SIZE__
-    .include "input.s"
+    .include "../input/input.s"
 .segment "START"
     jmp install
     jmp start
@@ -262,7 +262,7 @@ native:
     cpy #9
     bne ready
 portB:
-    .include "../build/port9.inc"
+    .include "../../build/port9.inc"
 ready:
     rts
 installReal:
@@ -271,7 +271,7 @@ installSD:
     overlay tcbm
 
     .include "summary.s"
-    .include "pc-config.s"
+    .include "../input/pc-config.s"
 .segment "START"
 installPointer:
     ; SFX has already placed CONFIG and the input image in low RAM.
@@ -571,12 +571,12 @@ banner: .byte "73,CBM DOS V2.6 1541,00,00",0
 banner71: .byte "73,CBM DOS V3.0 1571,00,00",0
 banner81: .byte "73,COPYRIGHT CBM DOS V10 1581,00,00",0
 doubleSide: .byte "U0>M1"
-    .include "hannes-probe.s"
-    .include "ram-init.s"
+    .include "../hannes/hannes-probe.s"
+    .include "../hannes/ram-init.s"
     .segment "MENU"
     .include "setup.s"
     .include "preferences.s"
-    .include "calibrate.s"
+    .include "../input/calibrate.s"
     .include "upload.s"
     .include "tdisk-shadow.inc"
     .segment "MENU"
@@ -792,7 +792,7 @@ ramPartsEnd:
 .import __CACHECODE_LOAD__, __CACHECODE_SIZE__
 swapSave = $b0
 swapRestore = $c0
-    .include "shadow.s"
+    .include "../hannes/shadow.s"
 .segment "SHADOW"
 .export installCache
 installCache:

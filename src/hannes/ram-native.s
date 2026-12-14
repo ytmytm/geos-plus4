@@ -1,8 +1,8 @@
 ; Replace only the IEC transport. Keep native vectors, directory and BAM.
 .setcpu "6502"
-.include "geos.inc"
+.include "../include/geos.inc"
 .include "hannes.inc"
-.include "device.inc"
+.include "../include/device.inc"
 .code
 base:
 .macro at target

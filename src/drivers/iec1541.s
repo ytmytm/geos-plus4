@@ -1,10 +1,10 @@
 ; GEOS IEC overlays. D64 keeps the shared binary routines at fixed offsets.
 ; The native D71 and D81 builds link their own geometry after the transport.
 .setcpu "6502"
-.include "geos.inc"
+.include "../include/geos.inc"
 .include "iec1541.inc"
-.include "hannes.inc"
-.include "device.inc"
+.include "../hannes/hannes.inc"
+.include "../include/device.inc"
 ; Verify bypasses the sector cache.
 .ifndef NATIVE
 checkParams = $956c         ; shared D64 track check

@@ -1,8 +1,8 @@
 ; Exercise the real stack bridge and all 3200 D81 addresses without
 ; requiring 3200 physical sector transfers. Discard DeskTop after boot.
 .setcpu "6502"
-.include "geos.inc"
-.include "device.inc"
+.include "../include/geos.inc"
+.include "../include/device.inc"
 .code
 .export done
     sei

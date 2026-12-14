@@ -4,8 +4,8 @@ import os
 from subprocess import run, STDOUT
 
 work = Path("build/input-vice")
-run(["ca65", "src/input-cart-test.s", "-o", work/"test.o"], check=True)
-run(["ld65", "-C", "src/iec-test.cfg", work/"test.o", "-o", work/"test.bin",
+run(["ca65", "src/tests/input-cart-test.s", "-o", work/"test.o"], check=True)
+run(["ld65", "-C", "src/tests/iec-test.cfg", work/"test.o", "-o", work/"test.bin",
      "-Ln", work/"test.lbl"], check=True)
 done = (work/"test.lbl").read_text().split()[1]
 for mode, options in enumerate(["-sid1351",

@@ -61,7 +61,7 @@ def split(name, image):
 
 
 # The disassembly includes $9800. The PRG starts with a two-byte load address.
-run(["ca65", "src/1551.s", "-o", out/"1551-open.o"], check=True)
+run(["ca65", "src/drivers/1551.s", "-o", out/"1551-open.o"], check=True)
 run(["ld65", "-C", ref/"drv1551-disasm/drv1551.cfg", out/"1551-open.o",
      "-o", out/"1551-open.bin", "-m", out/"1551-open.map"], check=True)
 runtime = (out/"1551-open.bin").read_bytes()
@@ -102,7 +102,7 @@ def bounded(name, data):
     flags = ["-D", "PORT9"] if name == "tcbm2sd-9" else []
     obj = out/(name+"-read.o")
     target = obj.with_suffix(".bin")
-    run(["ca65", *flags, "src/sd.s", "-o", obj], check=True)
+    run(["ca65", *flags, "src/drivers/sd.s", "-o", obj], check=True)
     run(["ld65", "-C", ref/"drv1551.cfg", obj, "-o", target, "-m", obj.with_suffix(".map")], check=True)
     image = target.read_bytes()
     common = split(name, image[2:])

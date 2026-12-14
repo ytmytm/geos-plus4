@@ -6,9 +6,9 @@ For the history behind these changes, see [The disk inside DeskTop](archaeology.
 
 ## Local workflow
 
-Run `make desktop-rebuild` with c1541, ca65, ld65 and cmp. The target extracts `build/desktop.cvt` from the clean image, assembles [record 0 regions](../src/desktop-record0.s), links with [desktop-record0.cfg](../src/desktop-record0.cfg) and compares `build/desktop-rebuilt.cvt` with the entire extracted file. No network access or C64 files are required. The local 30727-byte CVT has SHA-256 `f77eb8ed8e27489ebe792a38c86c40e151c6157c19da1db356ffcab3daca3a4e`. Keep private binaries under build/.
+Run `make desktop-rebuild` with c1541, ca65, ld65 and cmp. The target extracts `build/desktop.cvt` from the clean image, assembles [record 0 regions](../src/desktop/desktop-record0.s), links with [desktop-record0.cfg](../src/desktop/desktop-record0.cfg) and compares `build/desktop-rebuilt.cvt` with the entire extracted file. No network access or C64 files are required. The local 30727-byte CVT has SHA-256 `f77eb8ed8e27489ebe792a38c86c40e151c6157c19da1db356ffcab3daca3a4e`. Keep private binaries under build/.
 
-The [layout include](../src/desktop-layout.inc) separates version-specific code boundaries and workspace addresses from instructions. It includes all remaining bytes from the original, including metadata, record padding and overlays. The original behavior is intentional in this reference target. Keep the comparison intact when adding a separate patched target. The test image still contains the original [TED conflict](bam.md) and [physical drive swap](devices.md#desktop-plus4).
+The [layout include](../src/desktop/desktop-layout.inc) separates version-specific code boundaries and workspace addresses from instructions. It includes all remaining bytes from the original, including metadata, record padding and overlays. The original behavior is intentional in this reference target. Keep the comparison intact when adding a separate patched target. The test image still contains the original [TED conflict](bam.md) and [physical drive swap](devices.md#desktop-plus4).
 
 The ld65 map and monitor labels are in build/desktop-record0.map and build/desktop-record0.lbl. CVT and OTHER are file-only segments. CODE starts at file offset $02FA and loads at $1956. Its $41CE bytes occupy $1956–$5B23. The application entry is $51A8. The 34 bytes before the overlay at $5B46 have no verified free-space status. This rebuild adds zero resident bytes and changes no ROM allocation.
 
@@ -78,11 +78,11 @@ Letters in the table identify the original devices. The first three columns afte
 | C onto A again | A | B | C | D |
 | C onto B | A | C | D | B |
 
-With three devices, exchange the target and C directly. With four, C replaces the target, the hidden device takes C and the displaced device becomes hidden. The other working position stays fixed. The [ca65 prototype](../src/carousel.s) permutes four device identities. Treat the result as a proposed slot table. [Resolve the transport](devices.md#mapping-geos-numbers-to-hardware) and physically renumber only moving IEC drives before publishing the new table. The prototype itself makes no ChangeDiskDevice calls. Keep the driver, turbo state, BAM and shadow identity with each drive.
+With three devices, exchange the target and C directly. With four, C replaces the target, the hidden device takes C and the displaced device becomes hidden. The other working position stays fixed. The [ca65 prototype](../src/experiments/carousel.s) permutes four device identities. Treat the result as a proposed slot table. [Resolve the transport](devices.md#mapping-geos-numbers-to-hardware) and physically renumber only moving IEC drives before publishing the new table. The prototype itself makes no ChangeDiskDevice calls. Keep the driver, turbo state, BAM and shadow identity with each drive.
 
 Run `make carousel-test` with ACME, ca65, ld65, py65, `../../atari-geos/c64-geos-ramdrives` and `../../c128-geos-256k/geos/128_desktop.cvt`. The [test](../tools/carousel-test.py) executes the assembled historical patch with stubbed selection, renumbering and UI calls. Distinct type bytes track drive identities. It compares all 6 three-drive and 24 four-drive permutations for both targets, plus missing-icon guards on Plus/4. ACME warns about old binary literal widths and the implicit CBM output format.
 
-The [test layout](../src/carousel.cfg) fits within the existing 163-byte swap region. In build/carousel/carousel.map the code occupies $5374–$539C (41 bytes), leaving 118 bytes through $5412. The four-byte table occupies $5413–$5416. The raw test binary starts at offset zero for $5374 and the table is at offset $9F. Neither the boot disk nor the reference rebuild installs it.
+The [test layout](../src/experiments/carousel.cfg) fits within the existing 163-byte swap region. In build/carousel/carousel.map the code occupies $5374–$539C (41 bytes), leaving 118 bytes through $5412. The four-byte table occupies $5413–$5416. The raw test binary starts at offset zero for $5374 and the table is at offset $9F. Neither the boot disk nor the reference rebuild installs it.
 
 **Integration work.** Initialize the mapping from active devices, using zero for an absent position. Validate all intermediate and final addresses, perform supported device changes and verify the resulting assignments before committing the rotation. Preserve the old view on failure. The experiment returns to its caller, while the original success path redraws through $3B4B and $51A8. Add that UI handling and preserve the map across redraws. Audit both directions of icon conversion ($4819/$481C and $4822), the current-drive comparison at $4F61, the EOR #1 partner lookup at $5A4B, drive names, copy destinations and the $88C3 expansion gate. Test mixed A/B operations with both TCBM orders before enabling the patch.
 
@@ -107,7 +107,7 @@ In an unmodified DeskTop P/4 V2.0, $4819 reads curDrive. The entry at $481C comp
 
 In xplus4 3.10 with an isolated 1541 at #11, a store watchpoint on $C060 stopped in the drawing path with the return from $3736 on the stack. A MainLoop dump contained $18 in the stack setup at $C060 and damaged instructions across $BF40 and the $C05D entry. A subsequent jump through $C22C failed before the search at $C06B. Reaching MainLoop alone had hidden the damage.
 
-The SPARSE variant of [record 0](../src/desktop-record0.s) chooses the view at $51A8. The record starts at CVT offset $02FA and runs at $1956–$5B23. Both variants occupy the original $41CE bytes (build/desktop-sparse.map). The normal rebuild remains byte-identical.
+The SPARSE variant of [record 0](../src/desktop/desktop-record0.s) chooses the view at $51A8. The record starts at CVT offset $02FA and runs at $1956–$5B23. Both variants occupy the original $41CE bytes (build/desktop-sparse.map). The normal rebuild remains byte-identical.
 
 ### Restoring the lower C icon
 
@@ -144,7 +144,7 @@ In VICE with IEC A and RAM B the kernel reported two slots, but DeskTop reduced 
 
 ## Why a mounted D81 had a blank name
 
-The four-drive carousel exposed a second assumption in DeskTop P/4. OpenDisk read the correct D81 header, but the icon used the D64 name at offset $90. The native D81 name starts at $04. The paired build routes the name copy ($3376), rename pointer ($33A0) and icon ($5A09) through volumeName. Site addresses live in [desktop-layout.inc](../src/desktop-layout.inc).
+The four-drive carousel exposed a second assumption in DeskTop P/4. OpenDisk read the correct D81 header, but the icon used the D64 name at offset $90. The native D81 name starts at $04. The paired build routes the name copy ($3376), rename pointer ($33A0) and icon ($5A09) through volumeName. Site addresses live in [desktop-layout.inc](../src/desktop/desktop-layout.inc).
 
 The xplus4 3.10 test with 1571, 1581 and two 1541 drives booted D and checked drive types, names and sector contents after both rotations. It does not exercise interactive renaming. The patch also skips legacy second-page operations at $9C80 to protect Plus/4 memory. Whole-disk copy, erase and format on native volumes remain unsupported.
 

@@ -1,7 +1,7 @@
 ; Replace DeskTop after boot. All operations use T1 S0 on disposable images.
 .setcpu "6502"
-.include "geos.inc"
-.include "device.inc"
+.include "../include/geos.inc"
+.include "../include/device.inc"
 .code
 .export first, second, done
     sei

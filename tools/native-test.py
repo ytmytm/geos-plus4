@@ -23,8 +23,8 @@ drive = Path(f"build/drive{model}.bin")
 fixture = work/"transfer.bin"
 last = (sectors-1)*256+tracks
 run(["ca65", *flags, "-D", f"PAYLOAD={drive.stat().st_size}", "-D", f"LAST={last}",
-     "src/native-test.s", "-o", work/"transfer.o"], check=True)
-run(["ld65", "-C", "src/native-test.cfg", work/"transfer.o", "-o", fixture,
+     "src/tests/native-test.s", "-o", work/"transfer.o"], check=True)
+run(["ld65", "-C", "src/tests/native-test.cfg", work/"transfer.o", "-o", fixture,
      "-Ln", work/"transfer.lbl"], check=True)
 labels = {name.lstrip("."): value for _, value, name in
           (line.split() for line in (work/"transfer.lbl").read_text().splitlines())}

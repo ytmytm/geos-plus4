@@ -1,6 +1,6 @@
 # BAM handling on a 64 KiB GEOS Plus/4
 
-The [native overlays](../src/native-fs.inc) keep the header at $8200 and one additional page at $8900 for the active medium. D71 fits entirely. D81 alternates two pages in this buffer. Hannes is optional. The GEOS file routines use this layout on 64 KiB. The design notes below also cover integration work that remains open.
+The [native overlays](../src/drivers/native-fs.inc) keep the header at $8200 and one additional page at $8900 for the active medium. D71 fits entirely. D81 alternates two pages in this buffer. Hannes is optional. The GEOS file routines use this layout on 64 KiB. The design notes below also cover integration work that remains open.
 
 ## Implemented file operations
 

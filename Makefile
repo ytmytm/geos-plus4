@@ -32,20 +32,20 @@ vice: check
 GEOS_BIN = ../kicad-tcbm2sd/Nowy folder/geos/bin
 cart: iec-driver native-drivers ram-driver tdisk
 	printf "%s  %s\n" bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195 "$(GEOS_BIN)/geoskernal.bf40-fcff.prg" | sha256sum -c -
-	ca65 --bin-include-dir "$(GEOS_BIN)" src/desktop.s -o build/desktop.o
-	ld65 -C src/desktop.cfg build/desktop.o -o build/high.prg -m build/desktop.map -Ln build/desktop.lbl
-	ca65 src/cart-boot.s -o build/cart-boot.o
+	ca65 --bin-include-dir "$(GEOS_BIN)" src/kernel/kernel.s -o build/desktop.o
+	ld65 -C src/kernel/kernel.cfg build/desktop.o -o build/high.prg -m build/desktop.map -Ln build/desktop.lbl
+	ca65 src/boot/cart-boot.s -o build/cart-boot.o
 	ld65 -C reference/geos/geosboot.cfg build/cart-boot.o -o build/cart-boot.bin -m build/cart-boot.map
 	python3 tools/kernel-image.py
 	exomizer sfx 0x0700 -t4 -Di_load_addr=8193 -n -q -o build/resident-sfx.prg build/resident.prg
 	# Resolve CACHECODE, INPUT and CONFIG at their RAM addresses before packing the SFX.
-	ca65 -D PRELINK src/cart.s -o build/prelink.o
-	ld65 -C src/cart.cfg build/prelink.o -o build/prelink.bin
+	ca65 -D PRELINK src/boot/cart.s -o build/prelink.o
+	ld65 -C src/boot/cart.cfg build/prelink.o -o build/prelink.bin
 	exomizer sfx 0x1360 -t4 -n -q -s "lda #0 sta 65286" -o build/system.prg \
 		build/cart-boot.bin "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
 		build/common.prg build/prelink.bin.boot.prg
-	ca65 src/cart.s -o build/cart.o
-	ld65 -C src/cart.cfg build/cart.o -o build/geos.bin -m build/cart.map -Ln build/cart.lbl
+	ca65 src/boot/cart.s -o build/cart.o
+	ld65 -C src/boot/cart.cfg build/cart.o -o build/geos.bin -m build/cart.map -Ln build/cart.lbl
 	cmp build/prelink.bin.boot.prg build/geos.bin.boot.prg
 
 .PHONY: cart-test vlir desktop-test desktop-rebuild
@@ -53,8 +53,8 @@ desktop-rebuild:
 	mkdir -p build
 	rm -f build/desktop.cvt
 	c1541 "$(GEOS_BIN)/geos_3_53-clean.d64" -geosread "DESK TOP" build/desktop.cvt
-	ca65 -g --bin-include-dir build src/desktop-record0.s -o build/desktop-record0.o
-	ld65 -C src/desktop-record0.cfg build/desktop-record0.o -o build/desktop-rebuilt.cvt -m build/desktop-record0.map -Ln build/desktop-record0.lbl
+	ca65 -g --bin-include-dir build src/desktop/desktop-record0.s -o build/desktop-record0.o
+	ld65 -C src/desktop/desktop-record0.cfg build/desktop-record0.o -o build/desktop-rebuilt.cvt -m build/desktop-record0.map -Ln build/desktop-record0.lbl
 	cmp build/desktop.cvt build/desktop-rebuilt.cvt
 
 desktop-test: pair
@@ -62,8 +62,8 @@ desktop-test: pair
 
 .PHONY: pair
 pair: cart desktop-rebuild
-	ca65 -D SPARSE --bin-include-dir build src/desktop-record0.s -o build/desktop-sparse.o
-	ld65 -C src/desktop-record0.cfg build/desktop-sparse.o -o build/desktop-sparse.cvt -m build/desktop-sparse.map
+	ca65 -D SPARSE --bin-include-dir build src/desktop/desktop-record0.s -o build/desktop-sparse.o
+	ld65 -C src/desktop/desktop-record0.cfg build/desktop-sparse.o -o build/desktop-sparse.cvt -m build/desktop-sparse.map
 	python3 tools/bootdisk.py "$(GEOS_BIN)/geos_3_53-clean.d64"
 	python3 tools/native-disks.py
 	sha256sum build/geos.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
@@ -82,8 +82,8 @@ geo-test: vlir
 carousel-test:
 	mkdir -p build/carousel
 	cd build/carousel && acme -I ../../../../atari-geos/c64-geos-ramdrives ../../../../atari-geos/c64-geos-ramdrives/desktoppatch.tas
-	ca65 -g src/carousel.s -o build/carousel/carousel.o
-	ld65 -C src/carousel.cfg build/carousel/carousel.o -o build/carousel/carousel.bin -m build/carousel/carousel.map
+	ca65 -g src/experiments/carousel.s -o build/carousel/carousel.o
+	ld65 -C src/experiments/carousel.cfg build/carousel/carousel.o -o build/carousel/carousel.bin -m build/carousel/carousel.map
 	python3 tools/carousel-test.py
 
 .PHONY: archaeology
@@ -108,8 +108,8 @@ renumber-test: check tdisk
 
 .PHONY: route-test
 route-test: carousel-test
-	ca65 src/route.s -o build/carousel/route.o
-	ld65 -C src/route.cfg build/carousel/route.o -o build/carousel/route.bin -m build/carousel/route.map -Ln build/carousel/route.lbl
+	ca65 src/experiments/route.s -o build/carousel/route.o
+	ld65 -C src/experiments/route.cfg build/carousel/route.o -o build/carousel/route.bin -m build/carousel/route.map -Ln build/carousel/route.lbl
 	python3 tools/route-test.py
 
 .PHONY: device-test
@@ -154,10 +154,10 @@ both-test: pair
 
 .PHONY: iec-driver
 iec-driver: check
-	ca65 -g src/drive1541.s -o build/drive1541.o
-	ld65 -C src/drive1541.cfg build/drive1541.o -o build/drive1541.bin -m build/drive1541.map -Ln build/drive1541.lbl
-	ca65 -g src/iec1541.s -o build/iec1541.o
-	ld65 -C src/iec1541.cfg build/iec1541.o -o build/iec1541.overlay -m build/iec1541.map -Ln build/iec1541.lbl
+	ca65 -g src/drivers/drive1541.s -o build/drive1541.o
+	ld65 -C src/drivers/drive1541.cfg build/drive1541.o -o build/drive1541.bin -m build/drive1541.map -Ln build/drive1541.lbl
+	ca65 -g src/drivers/iec1541.s -o build/iec1541.o
+	ld65 -C src/drivers/iec1541.cfg build/iec1541.o -o build/iec1541.overlay -m build/iec1541.map -Ln build/iec1541.lbl
 
 .PHONY: iec-test
 iec-test: pair
@@ -194,10 +194,10 @@ hannes-test: cart
 
 .PHONY: ram-driver
 ram-driver: check
-	ca65 -g src/ram-native.s -o build/ram-native.o
-	ld65 -C src/iec1541.cfg build/ram-native.o -o build/ram-native.bin -m build/ram-native.map
-	ca65 -g src/ramdisk.s -o build/ramdisk.o
-	ld65 -C src/iec1541.cfg build/ramdisk.o -o build/ramdisk.overlay -m build/ramdisk.map -Ln build/ramdisk.lbl
+	ca65 -g src/hannes/ram-native.s -o build/ram-native.o
+	ld65 -C src/drivers/iec1541.cfg build/ram-native.o -o build/ram-native.bin -m build/ram-native.map
+	ca65 -g src/hannes/ramdisk.s -o build/ramdisk.o
+	ld65 -C src/drivers/iec1541.cfg build/ramdisk.o -o build/ramdisk.overlay -m build/ramdisk.map -Ln build/ramdisk.lbl
 
 .PHONY: warm-test
 warm-test: pair
@@ -237,15 +237,15 @@ phoenix-test: cart
 
 .PHONY: native-drivers native-sector-test
 native-drivers: check
-	ca65 -g -D NATIVE src/iec1541.s -o build/iec1571.o
-	ld65 -C src/iec1541.cfg build/iec1571.o -o build/iec1571.overlay -m build/iec1571.map -Ln build/iec1571.lbl
-	ca65 -g -D NATIVE -D D81 src/iec1541.s -o build/iec1581.o
-	ld65 -C src/iec1541.cfg build/iec1581.o -o build/iec1581.overlay -m build/iec1581.map -Ln build/iec1581.lbl
+	ca65 -g -D NATIVE src/drivers/iec1541.s -o build/iec1571.o
+	ld65 -C src/drivers/iec1541.cfg build/iec1571.o -o build/iec1571.overlay -m build/iec1571.map -Ln build/iec1571.lbl
+	ca65 -g -D NATIVE -D D81 src/drivers/iec1541.s -o build/iec1581.o
+	ld65 -C src/drivers/iec1541.cfg build/iec1581.o -o build/iec1581.overlay -m build/iec1581.map -Ln build/iec1581.lbl
 	cmp -i 76 -n 625 build/iec1571.overlay build/iec1581.overlay
-	ca65 -g src/drive-native.s -o build/drive1571.o
-	ld65 -C src/drive1541.cfg build/drive1571.o -o build/drive1571.bin -m build/drive1571.map
-	ca65 -g -D D81 src/drive-native.s -o build/drive1581.o
-	ld65 -C src/drive1541.cfg build/drive1581.o -o build/drive1581.bin -m build/drive1581.map
+	ca65 -g src/drivers/drive-native.s -o build/drive1571.o
+	ld65 -C src/drivers/drive1541.cfg build/drive1571.o -o build/drive1571.bin -m build/drive1571.map
+	ca65 -g -D D81 src/drivers/drive-native.s -o build/drive1581.o
+	ld65 -C src/drivers/drive1541.cfg build/drive1581.o -o build/drive1581.bin -m build/drive1581.map
 
 native-sector-test: native-drivers
 	python3 tools/native-test.py "$(VICE_BUILD)/src/xplus4" 1571
@@ -276,8 +276,8 @@ ted-test: input-vice ted-vice pair
 yape-probe: ted-test
 	mkdir -p build/yape
 	for mode in home hannes rom; do \
-		ca65 -D "$$(echo $$mode | tr a-z A-Z)" src/ted-probe.s -o build/yape/$$mode.o && \
-		ld65 -C src/ted-probe.cfg build/yape/$$mode.o -o build/yape/$$mode.prg -m build/yape/$$mode.map || exit 1; \
+		ca65 -D "$$(echo $$mode | tr a-z A-Z)" src/tests/ted-probe.s -o build/yape/$$mode.o && \
+		ld65 -C src/tests/ted-probe.cfg build/yape/$$mode.o -o build/yape/$$mode.prg -m build/yape/$$mode.map || exit 1; \
 	done
 
 .PHONY: input-vice input-cart-test

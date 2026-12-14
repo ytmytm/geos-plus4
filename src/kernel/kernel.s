@@ -1,7 +1,7 @@
 ; GEOS 3.53 Plus/4. EnterDeskTop search and warm RESET path.
 .setcpu "6502"
-.include "geos.inc"
-.include "device.inc"
+.include "../include/geos.inc"
+.include "../include/device.inc"
 .segment "LOADADDR"
     .word $bf40
 .code

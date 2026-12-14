@@ -1,6 +1,6 @@
 ; Install a bounded first-ACK wait in the otherwise unchanged U0 overlay.
 .setcpu "6502"
-.include "geos.inc"
+.include "../include/geos.inc"
 .ifdef PORT9
 .define BASE_IMAGE "build/tcbm2sd-9.bin"
 .else

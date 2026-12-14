@@ -14,8 +14,8 @@ disk.write_bytes(Path("build/GEOS.D64").read_bytes())
 pattern = bytes((i*37+7) & 255 for i in range(256))
 (work/"pattern.bin").write_bytes(pattern)
 fixture = work/"transfer.bin"
-run(["ca65", "-D", f"LAST_SECTOR={last}", "src/ramdisk-test.s", "-o", work/"transfer.o"], check=True)
-run(["ld65", "-C", "src/iec-test.cfg", work/"transfer.o", "-o", fixture,
+run(["ca65", "-D", f"LAST_SECTOR={last}", "src/tests/ramdisk-test.s", "-o", work/"transfer.o"], check=True)
+run(["ld65", "-C", "src/tests/iec-test.cfg", work/"transfer.o", "-o", fixture,
      "-Ln", work/"transfer.lbl"], check=True)
 done = (work/"transfer.lbl").read_text().split()[1]
 monitor = work/"boot.mon"

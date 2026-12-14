@@ -1,6 +1,6 @@
 ; Replace DeskTop after its first trip through MainLoop.
 .setcpu "6502"
-.include "geos.inc"
+.include "../include/geos.inc"
 .code
     sei
 next:

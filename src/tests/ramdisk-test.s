@@ -1,6 +1,6 @@
 ; Run from DeskTop's application area in VICE.
 .setcpu "6502"
-.include "geos.inc"
+.include "../include/geos.inc"
 .export done
 .code
     sei

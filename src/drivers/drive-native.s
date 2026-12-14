@@ -3,7 +3,7 @@
 ; Maciej Witkowiak and Michael Steil (drv/drv1581.s).
 .setcpu "6502"
 .include "iec1541.inc"
-.include "device.inc"
+.include "../include/device.inc"
 .ifdef D81
 via = $4001
 buffer = $0600

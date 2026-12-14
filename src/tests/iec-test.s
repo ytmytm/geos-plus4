@@ -1,6 +1,6 @@
 ; Run only on a disposable disk after EnterDeskTop has reloaded record 0.
 .setcpu "6502"
-.include "geos.inc"
+.include "../include/geos.inc"
 .code
     jmp transfer
     jmp dos

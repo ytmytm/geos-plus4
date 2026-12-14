@@ -27,7 +27,7 @@ if 9 in real:
     flags.append("-DMIXED=1")
 data = Path("/usr/local/share/vice")
 run(["acme", *flags, "-f", "cbm", "-l", work/"labels", "-o", work/"test.prg",
-     "src/dual-test.asm"], check=True)
+     "src/tests/dual-test.asm"], check=True)
 done = next(line.split()[2] for line in (work/"labels").read_text().splitlines()
             if line.split()[0] == "done")
 result = work/"result.bin"

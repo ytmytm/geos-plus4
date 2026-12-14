@@ -34,8 +34,8 @@ stop(0x51a8, "reload", 0x8140, 0x815c, "g $c22c")
 pattern = bytes((i*47+53) & 255 for i in range(256))
 (work/"pattern.bin").write_bytes(pattern)
 fixture = work/"transfer.bin"
-run(["ca65", "-D", f"UNIT={unit}", "src/iec-test.s", "-o", work/"transfer.o"], check=True)
-run(["ld65", "-C", "src/iec-test.cfg", work/"transfer.o", "-o", fixture], check=True)
+run(["ca65", "-D", f"UNIT={unit}", "src/tests/iec-test.s", "-o", work/"transfer.o"], check=True)
+run(["ld65", "-C", "src/tests/iec-test.cfg", work/"transfer.o", "-o", fixture], check=True)
 commands.extend(["bank ram", f'bload "{fixture}" 0 $2000',
                  f'bload "{work}/pattern.bin" 0 $5000', "bank default"])
 stop(0xfff6, "transfer-result", 0x5100, 0x5207, "g $2000")

@@ -20,8 +20,8 @@ for number, kind in enumerate(types, 8):
     flags.extend([f"+trapdevice{number}", f"-drive{number}type", kind,
                   f"-drive{number}truedrive", f"-{number}", disk.resolve()])
 fixture = work/"transfer.bin"
-run(["ca65", "src/slots-test.s", "-o", work/"transfer.o"], check=True)
-run(["ld65", "-C", "src/iec-test.cfg", work/"transfer.o", "-o", fixture, "-Ln", work/"transfer.lbl"], check=True)
+run(["ca65", "src/tests/slots-test.s", "-o", work/"transfer.o"], check=True)
+run(["ld65", "-C", "src/tests/iec-test.cfg", work/"transfer.o", "-o", fixture, "-Ln", work/"transfer.lbl"], check=True)
 done = (work/"transfer.lbl").read_text().split()[1]
 monitor = work/"boot.mon"
 for name in ("boot", "result", "loop"):

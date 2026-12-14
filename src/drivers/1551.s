@@ -9,8 +9,8 @@
 ; and reference/LICENSE_CC_BY_SA_4.0.txt for the upstream license.
         .setcpu "6502"
 
-.include "geos.inc"
-.include "device.inc"
+.include "../include/geos.inc"
+.include "../include/device.inc"
 
 z8b := $8b
 

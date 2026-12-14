@@ -21,7 +21,7 @@ assert high == original[:0xf9a] + bytes.fromhex("4c 2c c2") + bytes(159) + origi
 
 # Stop the existing mount fixture immediately after CLOSE, before its ReadFile test.
 run(["acme", "-f", "cbm", "-l", work/"labels", "-o", work/"mount.prg",
-     "src/read-test.asm"], check=True)
+     "src/tests/read-test.asm"], check=True)
 labels = read_symbols(work/"labels")
 
 
