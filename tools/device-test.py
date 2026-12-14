@@ -1,9 +1,10 @@
 """Execute SetDevice with a banked GEOS cartridge and RAM writes under ROM."""
 from pathlib import Path
+from vice_cart import magic, symbols
 from py65.devices.mpu6502 import MPU
 
 out = Path("build")
-rom = (out/"geos.bin").read_bytes()
+rom = (out/("magic64.bin" if magic else "geos.bin")).read_bytes()
 high = (out/"high.prg").read_bytes()[2:]
 tail = (out/"common.bin").read_bytes()
 drivers = {unit: (out/f"{name}.overlay").read_bytes()
@@ -14,6 +15,8 @@ class Banks:
     def __init__(self, selector):
         self.selector = selector
         self.bank = 0
+        self.latch = 0
+        self.selections = []
         self.visible = False
         self.ram = bytearray(65536)
         self.writes = []
@@ -25,11 +28,18 @@ class Banks:
             return self.raster
         if self.visible and 0x8000 <= addr < 0xfc00:
             assert self.bank == self.selector
+            if magic:
+                assert addr < 0xc000
+                return rom[self.latch*0x4000+addr-0x8000]
             return rom[addr-0x8000]
         return self.ram[addr]
 
     def __setitem__(self, addr, value):
-        if 0xfdd0 <= addr <= 0xfddf:
+        if magic and addr == 0xfdfe:
+            assert self.visible and 0 <= value < 4
+            self.selections.append(value)
+            self.latch = value
+        elif 0xfdd0 <= addr <= 0xfddf:
             self.bank = addr & 15
         elif addr in (0xff3e, 0xff3f):
             self.visible = addr == 0xff3e
@@ -57,6 +67,7 @@ def test(selector, masked):
 
     def select(unit, error=0, entry=0xc2b0, ret=0x4000, sp=0xff):
         mem.writes.clear()
+        mem.selections.clear()
         mem.raster = 0xca
         before = bytes(m)
         cpu.sp = sp
@@ -77,7 +88,9 @@ def test(selector, masked):
         else:
             assert cpu.x == error
         assert cpu.p & cpu.INTERRUPT == masked
-        assert not mem.visible and mem.bank == 0
+        assert not mem.visible and mem.bank == mem.latch == 0
+        if magic:
+            assert mem.selections == ([2, 0] if mem.writes or entry == 0xc054 else [])
         assert m[0x100:0x11d] == before[0x100:0x11d]
         first = 4 if entry == 0xc054 else 2
         assert m[first:0x20] == before[first:0x20]
@@ -154,10 +167,45 @@ def test(selector, masked):
     select(8)
 
 
-for bank in (5, 10, 15):
+if magic:
+    # Exercise the actual C1LO data copies independently of the VICE image padding.
+    labels = {name.lstrip("."): int(value, 16) for _, value, name in
+              (line.split() for line in symbols.read_text().splitlines())}
+    mem = Banks(10)
+    mem.bank = 10
+    mem.visible = True
+    cpu = MPU(memory=mem)
+
+    def stage(entry, banks):
+        mem.selections.clear()
+        cpu.pc = labels[entry]
+        cpu.stPushWord(0x3fff)
+        for _ in range(150000):
+            if cpu.pc == 0x4000:
+                break
+            cpu.step()
+        assert cpu.pc == 0x4000 and mem.selections == banks
+
+    def check_payload(addr, name):
+        payload = (out/name).read_bytes()[2 if name.endswith(".prg") else 0:]
+        assert mem.ram[addr:addr+len(payload)] == payload, name
+
+    stage("copySystem", [3, 0]*4)
+    check_payload(0x1001, "system.prg")
+    check_payload(0x4b06, "drive1571.bin")
+    check_payload(0x7b06, "drive1581.bin")
+    check_payload(0x5306, "drive1541.bin")
+    check_payload(0x5c06, "tdisk-0400.bin")
+    # Staging the kernel overwrites the now disposable 1571 upload buffer.
+    stage("stageKernel", [1, 0])
+    check_payload(0x2001, "resident-sfx.prg")
+    print("Magic Cart 64 KiB, boot streams and four drive uploads OK")
+
+
+for bank in ((10,) if magic else (5, 10, 15)):
     for irq in (0, MPU.INTERRUPT):
         test(bank, irq)
-print("SetDevice A -> B -> A, C0/C1/C2, IRQ, stack, vectors and failure paths OK")
+print("Magic Cart C1" if magic else "C0/C1/C2", "SetDevice A -> B -> A, IRQ, stack, vectors and failure paths OK")
 
 # A dead peer leaves both IEC inputs high. Exercise the real polling loop.
 class SilentIEC(list):

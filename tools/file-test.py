@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from vice_cart import cartridge
 import re
 from setup_return import setup_return
 
@@ -73,7 +74,7 @@ trace.write_text("")
 with (work/"vice.log").open("w") as log:
     run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
          "+sound", "-warp", *memory,
-         "-c1", "build/geos.bin", *flags, "-initbreak", "reset",
+         *cartridge, *flags, "-initbreak", "reset",
          "-monlogname", trace.resolve(), "-monlog", "-moncommands", monitor.resolve(), "-limitcycles", "300000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=110)
 # Only the final write, after Summary::draw returns, can enable TED.

@@ -5,6 +5,7 @@ from subprocess import run, STDOUT
 from tempfile import TemporaryDirectory
 import os
 import argparse
+from vice_cart import cartridge
 
 parser = argparse.ArgumentParser(description=__doc__)
 modes = parser.add_mutually_exclusive_group()
@@ -102,7 +103,7 @@ with TemporaryDirectory() as card:
         run([vice, "-default", "-directory", data, "-console", "+sound", "-warp",
              "+trapdevice8", "-drive8type", "1551", "-drive8truedrive",
              "+trapdevice9", "-drive9type", "1551", "-drive9truedrive", *disk,
-             "-dos1551", data/"DRIVES/dos1551-318008-01.bin", "-c1", Path("build/geos.bin").resolve(),
+             "-dos1551", data/"DRIVES/dos1551-318008-01.bin", *cartridge,
              "-initbreak", "reset", "-moncommands", monitor, "-limitcycles", "90000000" if 8 in real else "40000000"],
             env=env, stdout=log, stderr=STDOUT, check=True, timeout=180)
 found = (work/"profiles.bin").read_bytes()

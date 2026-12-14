@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from vice_cart import cartridge
 
 work = Path("build/phoenix")
 work.mkdir(exist_ok=True)
@@ -10,7 +11,7 @@ lo, hi = work/"lo.bin", work/"hi.bin"
 lo.write_bytes(rom[:16384])
 hi.write_bytes(rom[16384:])
 for slot, args in enumerate((["-functionlo", lo, "-functionhi", hi],
-                             ["-c1", "build/geos.bin"], ["-c2", "build/geos.bin"])):
+                             cartridge, ["-c2", "build/geos.bin"])):
     commands = ["break $d90a"]
     dumps = []
     for mode in ("cold", "0", "1"):

@@ -237,6 +237,10 @@ sd2iec-test: private export C_INCLUDE_PATH := $(SIMAVR_USR)/include
 sd2iec-test: private export LIBRARY_PATH := $(SIMAVR_LIB)
 sd2iec-test: private export LD_LIBRARY_PATH := $(SIMAVR_LIB)
 endif
+ifeq ($(MAGIC),1)
+sd2iec-test: magiccart
+sd2iec-test: private export GEOS_TEST_MAGIC = 1
+endif
 sd2iec-test: pair $(SD2IEC_SRC)/.ready
 	python3 tools/sd2iec/build.py "$(SD2IEC_SRC)"
 	python3 tools/sd2iec/test.py
@@ -401,7 +405,7 @@ help:
 		'  check         Check the reference build (default)' \
 		'  stage-check   Run host and CPU tests' \
 		'  stage-vice    Run the VICE integration suite' \
-		'  sd2iec-test   Run GEOS against SD2IEC firmware in simavr and xplus4' \
+		'  sd2iec-test   Test simavr and xplus4 (add MAGIC=1 for Magic Cart)' \
 		'  max-cache-test Trace GeoWrite and DeskTop after two B/C swaps' \
 		'  input-disk-test  Boot D71/D81 and switch input files in DeskTop' \
 		'  mouse-test    Check AMIGA and SERIAL motion and clicks in DeskTop' \
@@ -411,6 +415,8 @@ help:
 		'  magiccart     Build 64 KiB and 128 KiB Magic Cart ROMs' \
 		'  magic         Start Magic Cart in C1. Press F2.' \
 		'  make mouse1351-hannes-256k DRIVES=max MAGIC=1' \
+		'  magic-test    Test Magic Cart banking, drives, cache and restart' \
+		'  magic-tcbm-test  Test Magic Cart with the Pi1551 browser' \
 		'  parobek       GEOS C1 + Parobek VIA C2. Press 1, then F2.' \
 		'  parobek-test  Check BASIC keys and boot GEOS with both ROMs' \
 		'  make mouse1351-hannes-256k DRIVES=max PAROBEK=1' \
@@ -484,9 +490,26 @@ profile-images:
 	@test -f build/GEOS.D64 && test -f build/GEOS.D71 && test -f build/GEOS.D81 || $(MAKE) pair
 endif
 
-.PHONY: magic
+.PHONY: magic magic-test magic-tcbm-test
 magic:
 	$(MAKE) joystick MAGIC=1
+
+magic-test magic-tcbm-test: export GEOS_TEST_MAGIC = 1
+magic-test: magiccart pair $(XPLUS4)
+	python3 tools/phoenix-test.py "$(XPLUS4)"
+	python3 tools/device-test.py
+	python3 tools/iec-test.py "$(XPLUS4)" 11
+	python3 tools/slots-test.py "$(XPLUS4)" 1571 1581 1541 1541
+	python3 tools/file-test.py "$(XPLUS4)" 9
+	python3 tools/file-test.py "$(XPLUS4)" ram3
+	python3 tools/ramdisk-test.py "$(XPLUS4)" 2
+	python3 tools/shadow-test.py "$(XPLUS4)" 1581 256 --switch
+	python3 tools/input-disk-test.py "$(XPLUS4)"
+	python3 tools/warm-test.py "$(XPLUS4)"
+
+magic-tcbm-test: magiccart pair vice-build
+	python3 tools/dual-test.py --native
+	python3 tools/dual-test.py --reverse
 
 parobek_flags = -cartcrt build/parobek.crt -burstcart 1
 .PHONY: parobek parobek-test

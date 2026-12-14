@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from vice_cart import cartridge
 
 vice = sys.argv[1]
 types = sys.argv[2:]
@@ -65,7 +66,7 @@ quit
 """)
 with (work/"vice.log").open("w") as log:
     run([vice, "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console", "+sound",
-         "-warp", "-c1", "build/geos.bin", *flags, "-initbreak", "reset",
+         "-warp", *cartridge, *flags, "-initbreak", "reset",
          "-moncommands", monitor.resolve(), "-limitcycles", "380000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
 boot = (work/"boot.bin").read_bytes()

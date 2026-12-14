@@ -6,6 +6,7 @@ import os
 import re
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from setup_return import setup_return
+from vice_cart import cartridge
 
 here = Path(__file__).resolve().parent
 work = Path("build/sd2iec").resolve()
@@ -72,7 +73,7 @@ def test(kind, ext, model, bam, last, cache=True):
     monitor.write_text("\n".join(commands+["quit",""]))
     with (work/"vice.log").open("w") as log:
         run([work/"xplus4", "-default","-directory",Path("build/emulation/vice/data").resolve(),
-             "-console","+sound","-warp","-c1","build/geos.bin","-trapdevice8",
+             "-console","+sound","-warp",*cartridge,"-trapdevice8",
              "+drive8truedrive","-drive8type",model,"-8",disk,
              "-monlogname",trace,"-monlog",
              *(["-ramsize","256","-memoryexphack","2"] if cache else []),

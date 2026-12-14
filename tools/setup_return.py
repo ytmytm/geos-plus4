@@ -1,10 +1,10 @@
 """Inject keyboard samples into the startup menu for drive integration tests."""
-from pathlib import Path
+from vice_cart import symbols
 
 
 def setup_return(keys=""):
     labels = {name.lstrip("."): int(value, 16) for _, value, name in
-              (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
+              (line.split() for line in symbols.read_text().splitlines())}
     commands = []
 
     def press(label, value, skip=0):

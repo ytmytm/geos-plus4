@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from vice_cart import cartridge
 from py65.devices.mpu6502 import MPU
 
 unit = int(sys.argv[2])
@@ -13,7 +14,8 @@ disk = work / "boot.d64"
 disk.write_bytes(image)
 slot = sys.argv[3] if len(sys.argv) > 3 else "c1"
 offset = {"c0": 0, "c1": 18, "c2": 24}[slot]
-cartridge = ["-"+slot, "build/geos.bin"]
+if slot != "c1":
+    cartridge = ["-"+slot, "build/geos.bin"]
 if slot == "c0":
     rom = Path("build/geos.bin").read_bytes()
     lo, hi = work/"lo.bin", work/"hi.bin"

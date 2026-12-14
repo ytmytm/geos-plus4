@@ -2,10 +2,11 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from vice_cart import cartridge, symbols
 from setup_return import setup_return
 
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
-          (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
+          (line.split() for line in symbols.read_text().splitlines())}
 names = ("JOYSTICK", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL")
 work = Path("build/input-disk")
 work.mkdir(exist_ok=True)
@@ -38,7 +39,7 @@ def exercise(model, choice, switches):
     monitor.write_text("\n".join(commands+["quit", ""]))
     with (work/f"{model}.log").open("w") as log:
         run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
-             "+sound", "-warp", "-c1", "build/geos.bin", "+trapdevice8", "+trapdevice9",
+             "+sound", "-warp", *cartridge, "+trapdevice8", "+trapdevice9",
              "-drive8type", str(model), "-drive8truedrive", "-8", disk.resolve(), "-drive9type", "0",
              "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "200000000"],
             stdout=log, stderr=STDOUT, check=True, timeout=120)

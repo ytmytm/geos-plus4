@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from py65.devices.mpu6502 import MPU
+from vice_cart import magic
 
 work = Path("build/sd2iec")
 avr = CDLL(str(work/"bus.so"))
@@ -17,14 +18,15 @@ class Bus(list):
     tape = 0
     visible = False
     bank = 0
-    rom = Path("build/geos.bin").read_bytes()
+    latch = 0
+    rom = Path("build/magic64.bin" if magic else "build/geos.bin").read_bytes()
 
     def clock(self):
         return 20000 + int((cpu.processorCycles+3)*8/0.886724)
 
     def __getitem__(self, addr):
         if self.visible and 0x8000 <= addr < 0xc000:
-            return self.rom[addr-0x8000]
+            return self.rom[self.latch*0x4000+addr-0x8000]
         if addr == 1:
             v = avr.bus(self.clock(), -1)
             return ((v&1)<<7) | ((v&2)<<5) | 8 | self.tape
@@ -33,6 +35,8 @@ class Bus(list):
         return super().__getitem__(addr)
 
     def __setitem__(self, addr, value):
+        if magic and addr == 0xfdfe:
+            self.latch = value
         if isinstance(addr, int) and 0xfdd0 <= addr < 0xfde0:
             self.bank = addr & 15
         if addr in (0xff3e,0xff3f):
@@ -87,7 +91,7 @@ def call(vector, a=0, expected=0):
         else:
             cpu.step()
     assert (cpu.pc, cpu.x, cpu.sp, m[0xff13]) == (0x5000, expected, 255, 0), hex(vector)
-    assert not m.visible and m.bank == 0
+    assert not m.visible and m.bank == m.latch == 0
     cpu.processorCycles += 500
     avr.bus(m.clock(), -1)
 

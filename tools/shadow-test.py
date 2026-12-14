@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from vice_cart import cartridge
 import re
 from setup_return import setup_return
 
@@ -68,7 +69,7 @@ monitor = work/"media.mon"
 monitor.write_text("\n".join(commands+["quit", ""]))
 with (work/"vice.log").open("w") as log:
     run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
-         "+sound", "-warp", "-c1", "build/geos.bin", "-ramsize", ram,
+         "+sound", "-warp", *cartridge, "-ramsize", ram,
          "-memoryexphack", "3" if ram == "1024" else "2", "+trapdevice8", "-drive8type", model,
          "-drive8truedrive", *partner, "-8", (work/f"1.{ext}").resolve(), "-initbreak", "reset",
          "-monlogname", trace.resolve(), "-monlog", "-moncommands", monitor.resolve(), "-limitcycles", "440000000"],

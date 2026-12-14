@@ -3,6 +3,7 @@ from setup_return import setup_return
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from vice_cart import cartridge, symbols
 
 kind = int(sys.argv[2]) if len(sys.argv)>2 else 1
 model = (1541,1571,1581)[kind-1]
@@ -22,7 +23,7 @@ monitor = work/"boot.mon"
 for name in ("pointer", "boot", "result", "loop", "reload", "return"):
     (work/f"{name}.bin").unlink(missing_ok=True)
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
-          (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
+          (line.split() for line in symbols.read_text().splitlines())}
 # Wait for TED to display setup. Inject R and RETURN at the keyboard sample.
 monitor.write_text(f"""break $d90a
 g
@@ -67,7 +68,7 @@ quit
 with (work/"vice.log").open("w") as log:
     run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
          "+sound", "-warp", "-ramsize", "256" if kind == 1 else "1024", "-memoryexphack", "2" if kind == 1 else "3",
-         "-c1", "build/geos.bin", "+trapdevice8", "-drive8type", "1541",
+         *cartridge, "+trapdevice8", "-drive8type", "1541",
          "-drive8truedrive", "-8", disk.resolve(), "-drive9type", "0", "+trapdevice9",
          "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "260000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)

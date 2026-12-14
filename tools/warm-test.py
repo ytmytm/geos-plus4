@@ -2,12 +2,13 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from vice_cart import cartridge, symbols
 from setup_return import setup_return
 
 work = Path("build/warm-test")
 work.mkdir(exist_ok=True)
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
-          (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
+          (line.split() for line in symbols.read_text().splitlines())}
 flags = []
 for unit, model in enumerate(("1541", "1551"), 8):
     disk = work/f"{unit}.d64"
@@ -44,7 +45,7 @@ trace = work/"warm.trace"
 trace.write_text("")
 with (work/"vice.log").open("w") as log:
     run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console", "+sound",
-         "-warp", "-c1", "build/geos.bin", "-ramsize", "1024", "-memoryexphack", "3",
+         "-warp", *cartridge, "-ramsize", "1024", "-memoryexphack", "3",
          *flags, "-initbreak", "reset", "-moncommands", monitor.resolve(),
          "-monlogname", trace.resolve(), "-monlog", "-limitcycles", "260000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=120)
