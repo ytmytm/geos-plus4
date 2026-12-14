@@ -105,7 +105,7 @@ The ROM contains the joystick and [calibrator](#plus4-calibration). Press **I** 
 | AMIGA | 195 | 128 COMM 1351 | Native NST counters in Amiga mode |
 | SERIAL | 354 | 128 COMM 1351 | Microsoft serial mouse on the ACIA |
 
-The joystick needs no file at startup. The other five [builds](../src/input/input.s) occupy $FB80–$FCEF including padding. The boot code first initializes the joystick, opens the selected volume and calls [the loader](../src/input/load.s) before drawing the summary. It checks the directory type, info block, address range, read length and two running sums before replacing the joystick with interrupts masked. On failure the summary shows Joystick. Use the paired files from the same build. The sums detect accidental changes and are not an authentication mechanism.
+Setup displays JOYSTICK in cyan because it needs no file at startup. Disk drivers appear in green. The three mouse labels include MOUSE in setup and the graphical summary. Their short filenames are unchanged. The shared 128 COMM 1351 bitmap retains the original mouse and border with the lower-right P removed. The other five [builds](../src/input/input.s) occupy $FB80–$FCEF including padding. The boot code first initializes the joystick, opens the selected volume and calls [the loader](../src/input/load.s) before drawing the summary. It checks the directory type, info block, address range, read length and two running sums before replacing the joystick with interrupts masked. On failure the summary shows Joystick. Use the paired files from the same build. The sums detect accidental changes and are not an authentication mechanism.
 
 After reset, valid [preferences](reset.md#relaunch-from-basic) and an unchanged selection allow reuse of the saved 368 bytes. The two sums cover the three JMP entries, the ID at $FB89 and the code from $FB98. They exclude the 14 bytes at $FB8A–$FB97 used for live state and calibration. The earlier 378-byte trial included $FCF9, which changed during a VICE soft restart. When reusing PC JOY, the loader keeps its current calibration even if you select a different boot disk.
 
@@ -198,9 +198,9 @@ Run `make help` for a summary. Each launcher starts the patched GTK3 xplus4 in P
 | 64 KiB | Hannes 256 KiB | GEOS driver | Host input |
 |---|---|---|---|
 | `make joystick` | `make joystick-hannes-256k` | JOYSTICK | Numeric keypad on port 2, 0 fires |
-| `make mouse1351` | `make mouse1351-hannes-256k` | 1351 | Captured mouse |
-| `make amiga` | `make amiga-hannes-256k` | AMIGA | Captured mouse on the SIDCart port with NST counters |
-| `make serial` | `make serial-hannes-256k` | SERIAL | Captured Microsoft mouse on the ACIA, no SID required |
+| `make mouse1351` | `make mouse1351-hannes-256k` | 1351 MOUSE | Captured mouse |
+| `make amiga` | `make amiga-hannes-256k` | AMIGA MOUSE | Captured mouse on the SIDCart port with NST counters |
+| `make serial` | `make serial-hannes-256k` | SERIAL MOUSE | Captured Microsoft mouse on the ACIA, no SID required |
 | `make koalapad` | `make koalapad-hannes-256k` | KOALAPAD | Captured mouse |
 | `make pcjoy-mouse` | `make pcjoy-mouse-hannes-256k` | PC JOY | [Mouse as stick](#pc-joy-without-a-physical-controller), capture off |
 | `make pcjoy` | `make pcjoy-hannes-256k` | PC JOY | First analog controller on SID port 11 |

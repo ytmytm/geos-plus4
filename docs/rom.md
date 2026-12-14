@@ -32,7 +32,7 @@ The loader saves FA before the first SETLFS. The bridge preserves the selected u
 
 With no keyboard input the selected configuration starts after ten seconds. Pressing any key clears the countdown permanently for this visit, including after a redraw. The first key also works as a command. **A–D** select a detected boot drive directly. **I** changes input. **R** cycles [RAM drive](hannes.md#requesting-a-ram-disk) types in the first free slot from B to D. **S** toggles [the shared cache](hannes.md#shared-shadow). The menu shows the verified Hannes capacity. Without Hannes it hides both RAM drive and Cache rows. **Return** accepts immediately. Completing [PC JOY calibration](input.md#plus4-calibration) returns to setup with a pending save. On a TCBM2SD mount error, setup waits for a retry or a different boot device without restarting the timer.
 
-The title sits on TED row 1 (zero-based). Yellow marks keys, green marks values and the selected drive arrow. PC JOY adds **K** on row 17, separated from INPUT and RETURN by one empty row each. Cache, RAM drive and input values start in column 20. The countdown uses row 21 and the centered credit uses row 23 in the title color. Fixed labels rely on the initial screen clear. Changing fields overwrite their full width and calibration clears the sample row before restoring RETURN.
+The title sits on TED row 1 (zero-based). Yellow marks keys, green marks values and the selected drive arrow. The built-in JOYSTICK appears in cyan like the title. Disk input drivers use green. PC JOY adds **K** on row 17, separated from INPUT and RETURN by one empty row each. Cache, RAM drive and input values start in column 20. The countdown uses row 21 and the centered credit uses row 23 in the title color. Fixed labels rely on the initial screen clear. Changing fields overwrite their full width and calibration clears the sample row before restoring RETURN.
 
 The timer polls all keyboard rows and counts TED raster wraps at $FF1C. Reaching line 288 identifies PAL. In xplus4 3.10, $FF07 read $08 for both standards. With C1 and a true-drive 1541 at #8, the monitor stopwatch from setupWait to mountSelected measured 17767169 cycles in PAL and 17916720 in NTSC. Both runs reached DeskTop without input.
 
@@ -69,16 +69,16 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 | $8000–$8414 | 1045 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
 | $8415–$84C7 | 179 | BRIDGE, runs at $0700–$07B2 |
 | $84C8–$8A9F | 1496 | PROBE, runs at $0A00–$0FD7 |
-| $8AA0–$94AE | 2575 | MENU, runs at $6800–$720E |
-| $94AF–$A24F | 3489 | Startup SFX excluding the PRG header |
-| $A250–$CF36 | 11495 | Resident kernel SFX excluding the PRG header |
-| $CF37–$DECE | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $DECF–$E634 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
-| $E635–$EF18 | 2276 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
-| $EF19–$F604 | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
-| $F605–$F9D1 | 973 | RAM disk installers, D64 and shared D71/D81 transport |
-| $F9D2–$FACB | 250 | SHADOW, bank installer and index initialization |
-| $FACC–$FBFF | **308** | Unallocated |
+| $8AA0–$94D5 | 2614 | MENU, runs at $6800–$7235 |
+| $94D6–$A288 | 3507 | Startup SFX excluding the PRG header |
+| $A289–$CF6F | 11495 | Resident kernel SFX excluding the PRG header |
+| $CF70–$DF07 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $DF08–$E66D | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
+| $E66E–$EF51 | 2276 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
+| $EF52–$F63D | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
+| $F63E–$FA0A | 973 | RAM disk installers, D64 and shared D71/D81 transport |
+| $FA0B–$FB04 | 250 | SHADOW, bank installer and index initialization |
+| $FB05–$FBFF | **251** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -98,11 +98,11 @@ The first ld65 pass omits the startup SFX and emits build/prelink.bin.boot.prg w
 | $0002–$0301 | $0B00–$0DFF | CACHECODE below the Hannes window, copied to $F400–$F6FF in each participating bank |
 | $0302–$0438 | $0E00–$0F36 | INPUTLOAD validates and installs an optional disk driver |
 | $0439–$0501 | $0F37–$0FFF | Padding to CONFIG |
-| $0502–$078C | $1000–$128A | CONFIG executes in place for the summary and calibration save |
-| $078D–$0861 | $128B–$135F | Padding to RESUME |
+| $0502–$07AB | $1000–$12A9 | CONFIG executes in place for the summary and calibration save |
+| $07AC–$0861 | $12AA–$135F | Padding to RESUME |
 | $0862–$0B2C | $1360–$162A | RESUME verifies the resident kernel and restores the input area |
 
-The booter ends at $0A24. BOOTCFG has 469 bytes free through $17FF. The startup SFX stages at $1001–$1DA1. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 1521 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
+The booter ends at $0A24. BOOTCFG has 469 bytes free through $17FF. The startup SFX stages at $1001–$1DB3. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 1482 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
 
 The sprite collision fix costs 48 ROM bytes compared with 637442b. Run `make vlir` to check the stored fragments and unused ROM tail. See build/cart.map and build/desktop.map for ROM and resident addresses.
 
@@ -112,8 +112,8 @@ An experiment put M-E startup code in RAM under ROM at $FF40. In xplus4 a store 
 
 ## If the code outgrows ROM
 
-1. The system package occupies 14984 bytes including both decompressors. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. The linker map above gives actual Plus/4 installer sizes.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. Moving both streams would free 14984 bytes for **15292 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires the bridge and the cartridge service that stages the second SFX. A disk version would need a separate loader for it. Disk loading is a fallback design.
+1. The system package occupies 15002 bytes including both decompressors. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. The linker map above gives actual Plus/4 installer sizes.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. Moving both streams would free 15002 bytes for **15253 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires the bridge and the cartridge service that stages the second SFX. A disk version would need a separate loader for it. Disk loading is a fallback design.
 3. Keep all runtime installers accessible after boot disk removal. The kernel searches active drives for DESK TOP. No other system file can be assumed present on a replacement volume.
 
 ## Verification
