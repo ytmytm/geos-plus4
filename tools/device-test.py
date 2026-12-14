@@ -81,6 +81,9 @@ def test(selector, masked):
                 if unit == 9 and m[0xcedd] == 3:
                     expected = (out/"tcbm2sd-9.overlay").read_bytes()
                 kind = m[0xcedc+unit-8]
+                if kind in (9, 10):
+                    model = 1571 if kind == 9 else 1581
+                    expected = (out/f"iec{model}.overlay").read_bytes()
                 if kind == 4:
                     expected = (out/"ramdisk.overlay").read_bytes()
                 if kind in (5, 6):
@@ -120,7 +123,7 @@ def test(selector, masked):
         m[0xcede:0xcee0] = bytes([kind, kind])
         select(10, 13)
         select(11, 13)
-    for kind in (5, 6, 7, 8):
+    for kind in (5, 6, 7, 8, 9, 10):
         m[0xcede] = kind
         select(10)
         select(8)

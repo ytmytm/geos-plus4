@@ -11,8 +11,8 @@ profiles = BANK_SAVE+1
 .code
 main:
 .macro original first, limit
-    .assert *-main = first-recordStart, error, "DeskTop record offset changed"
-    .incbin "desktop.cvt", recordOffset+first-recordStart, limit-first
+    .assert *-main = (first)-recordStart, error, "DeskTop record offset changed"
+    .incbin "desktop.cvt", recordOffset+(first)-recordStart, (limit)-(first)
 .endmacro
 
 original recordStart, swapDriverImages
@@ -72,11 +72,16 @@ clearMaps:
     bne :-
     beq cleared
 twoMaps:
+.ifdef SPARSE
+    ; D81 pages are selected by the driver. Never touch TED color RAM.
+    .res eraseMapsEnd-recordStart-(*-main), $ea
+.else
     ldy #$10
 :   sta bam2,y
     sta bam3,y
     iny
     bne :-
+.endif
 cleared:
 original eraseMapsEnd, saveMapsEntry
 
@@ -95,11 +100,15 @@ saveMaps:
     bne saved
     tya
     jsr selectDrive
+.ifdef SPARSE
+    .res saveMapsEnd-recordStart-(*-main), $ea
+.else
     ldy #0
 :   lda bam3,y
     sta savedBam3,y
     iny
     bne :-
+.endif
 saved:
 original saveMapsEnd, restoreMapsEntry
 
@@ -112,6 +121,9 @@ restoreMaps:
     sta bam2,y
     iny
     bne :-
+.ifdef SPARSE
+    .res restoreMapsEnd-recordStart-(*-main)-1, $ea
+.else
     ldy copyUnit
     lda _driveType,y
     and #$0f
@@ -122,9 +134,22 @@ restoreMaps:
     sta bam3,y
     iny
     bne :-
+.endif
 restored:
     rts
-original restoreMapsEnd, drawLetter
+original restoreMapsEnd, copyVolumeName
+.ifdef SPARSE
+    jsr volumeName
+    stx r0H
+    sta r0L
+    nop
+original copyVolumeName+8, renameVolume
+    jsr volumeName
+    nop
+.else
+original copyVolumeName, renameVolume+4
+.endif
+original renameVolume+4, drawLetter
 .ifdef SPARSE
     ; A is still on the stack at $3740. Use the actual descriptor Y.
     sec
@@ -354,7 +379,16 @@ moved:
 slotLow:  .byte $00,$80,$00,$80
 slotHigh: .byte $83,$90,$9e,$ab
 .endif
-original swapEnd, partnerCheck
+original swapEnd, iconVolumeName
+.ifdef SPARSE
+    jsr volumeName
+    stx r2H
+    sta r2L
+    nop
+.else
+original iconVolumeName, iconVolumeName+8
+.endif
+original iconVolumeName+8, partnerCheck
 .ifdef SPARSE
     ; Every configured slot has a ROM driver. No disk driver file is needed.
     tya
@@ -395,9 +429,11 @@ move:
     bnex failed
     ldy curDrive
     lda profiles-8,y
+    cmp #PROFILE_1571
+    bcs :+
     cmp #PROFILE_1541
     bne stop
-    lda destUnit
+:   lda destUnit
     jsr ChangeDiskDevice
     jmp stopped
 stop:
@@ -425,6 +461,20 @@ success:
     ldx #0
 failed:
     rts
+
+; DeskTop builds header pointers directly for the icon and rename dialog.
+; D81 stores its native volume name at offset 4 instead of $90.
+volumeName:
+    ldx curDrive
+    lda _driveType,x
+    and #$0f
+    cmp #DRV_1581
+    ldx #>curDirHead
+    ; LDX overwrites Z. Carry still distinguishes the native D81 type.
+    lda #OFF_DISK_NAME
+    bcc :+
+    lda #4
+:   rts
     .res recordEnd-recordStart-(*-main), $ea
 .else
 original partnerCheck, recordEnd

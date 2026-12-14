@@ -65,12 +65,13 @@ for name, image in (("IEC1541", "iec1541"), ("RAMDISK", "ramdisk")):
     if name == "IEC1541":
         packed += Path("build/drive1541.bin").read_bytes()
     assert rom[start:start+size].endswith(packed)
-reserved = 0
-for name in ("IEC1571", "IEC1581", "SHADOW"):
-    start, size = segment(name)
-    assert rom[start:start+size] == b"\xff"*size
-    reserved += size
-end = start+size
+for model in ("1571", "1581"):
+    start, size = segment("IEC"+model)
+    packed = Path(f"build/iec{model}.overlay").read_bytes()+Path(f"build/drive{model}.bin").read_bytes()
+    assert rom[start:start+size].endswith(packed)
+start, reserved = segment("SHADOW")
+assert rom[start:start+reserved] == b"\xff"*reserved
+end = start+reserved
 assert rom[end:] == b"\xff"*(32768-end)
 free = 0x7c00-end
 print("ROM: SFX", len(system)-2, "reserved", reserved, "free", free)

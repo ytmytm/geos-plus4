@@ -8,12 +8,14 @@ types = sys.argv[2:]
 assert len(types) == 4 and types[2:] == ["1541"]*2
 work = Path("build") / ("slots-" + "-".join(types))
 work.mkdir(exist_ok=True)
-image = bytearray(Path("build/GEOS.D64").read_bytes())
+models = bytes({"1541": 1, "1551": 1, "1571": 2, "1581": 3}[t] for t in types)
 flags = []
 for number, kind in enumerate(types, 8):
-    disk = work / f"{number}.d64"
+    ext = {"1571": "D71", "1581": "D81"}.get(kind, "D64")
+    image = bytearray(Path("build", "GEOS."+ext).read_bytes())
+    disk = work / f"{number}.{ext}"
     image[2] = number
-    image[357*256+0x90] = ord("A")+number-8
+    image[1560*256+4 if kind == "1581" else 357*256+0x90] = ord("A")+number-8
     disk.write_bytes(image)
     flags.extend([f"+trapdevice{number}", f"-drive{number}type", kind,
                   f"-drive{number}truedrive", f"-{number}", disk.resolve()])
@@ -67,7 +69,7 @@ with (work/"vice.log").open("w") as log:
          "-moncommands", monitor.resolve(), "-limitcycles", "380000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
 boot = (work/"boot.bin").read_bytes()
-assert boot[0] == 11 and boot[4:9] == bytes([4,1,1,1,1]), boot
+assert boot[0] == 11 and boot[4] == 4 and boot[5:9] == models, boot
 loop = (work/"loop.bin").read_bytes()
 # Boot D returns to the A/B view with C available for drag and drop.
 assert loop[0] == 8 and loop[4] == 2 and loop[5:9] == boot[5:9], loop
@@ -77,7 +79,9 @@ for number, selected, visible in [(8, 8, b"CBD"), (10, 8, b"CBD"),
     state = (work/f"key{number}.bin").read_bytes()
     names = (work/f"names{number}.bin").read_bytes()
     assert names[::18] == visible, names
-    assert state[0] == selected and state[4:9] == loop[4:9], state[:13]
+    order = b"CBDA" if selected == 8 else b"CDAB"
+    assert state[0] == selected and state[4] == 2, state[:13]
+    assert state[5:9] == bytes(models[c-65] for c in order), state[:13]
     assert state[0xbf40-0x8489:] == Path("build/high.prg").read_bytes()[2:2+0xc09d-0xbf40]
 result = (work/"result.bin").read_bytes()
 assert result[:8] == bytes([10,11,8,9,11,10,9,8]), result

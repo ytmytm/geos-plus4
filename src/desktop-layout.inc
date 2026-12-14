@@ -48,3 +48,6 @@ firstDriveIcon     = $14
 .assert >primaryName = >partnerName .and >primaryName = >thirdName, error, "drive names must share a page"
 swapDriverImages   = $1b1c
 swapImagesEnd      = $1b7c
+copyVolumeName     = $3376
+renameVolume       = $33a0
+iconVolumeName     = $5a09

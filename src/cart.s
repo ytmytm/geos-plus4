@@ -190,7 +190,9 @@ done:
 copySystem:
     copy __MENU_LOAD__, setup, __MENU_SIZE__
     copy __PROBE_LOAD__, probe, __PROBE_SIZE__
-    .assert systemEnd-system <= $5306-$1001, error, "SFX overlaps staged 1541 code"
+    .assert systemEnd-system <= $4b06-$1001, error, "SFX overlaps staged 1571 code"
+    copy drive1571, $4b06, (end1571-drive1571)
+    copy drive1581, $7306, (end1581-drive1581)
     copy drive1541, $5306, (driveEnd-drive1541)
     copy tdisk, $5c06, 500
     copy system, $1001, (systemEnd-system)
@@ -216,6 +218,13 @@ copySystem:
 .endmacro
 
 switchDriver:
+    cmp #PROFILE_1571
+    bne :+
+    jmp install1571
+:   cmp #PROFILE_1581
+    bne :+
+    jmp install1581
+:
     cmp #PROFILE_RAM
     bne :+
     jmp installRAM
@@ -306,7 +315,8 @@ initDrives:
     lda #0
     sta NUMDRV
     sta driveType           ; undo the booter's default A
-:   lda BANK_SAVE+1,x
+nextProfile:
+    lda BANK_SAVE+1,x
     beq skipTurbo
     inc NUMDRV
     inc driveType,x
@@ -318,22 +328,26 @@ initDrives:
 physical:
     cmp #PROFILE_SD
     beq skipTurbo
-    lda #$80                ; M-W succeeded, M-E pending
+    cmp #PROFILE_1571
+    bcc :+
+    sbc #PROFILE_1571-DRV_1571
+    sta driveType,x
+:   lda #$80                ; M-W succeeded, M-E pending
     sta turboFlags,x
 skipTurbo:
     dex
-    bpl :-
+    bpl nextProfile
     lda bootUnit+1
     sta curDrive
     jmp SetDevice
 .export profiles
 profiles: .res 4,0
-    .include "upload.s"
 .export inputChoice
 inputChoice: .byte 0
 
 .segment "PROBE"
     .include "probe.s"
+    .include "upload.s"
 mount:
     MoveB curDeviceP4, hint+1
     lda #0
@@ -364,18 +378,29 @@ mount:
     bne :+
     lda hannesBanks
     sta $5306+3              ; 1541 server flag, zero on a stock machine
-:   LoadB uploadPage+1, $53
-    LoadB uploadEnd+1, <(driveEnd-drive1541)
-    ldy #8
+:   ldy #8
 scanIEC:
     sty unit+1
     lda profiles-8,y
     bne advance
     jsr identifyIEC
+    beq advance
+    sta selectedProfile+1
+    cmp #PROFILE_1571
+    bne :+
+    lda #5
+    ldx #<doubleSide
+    ldy #>doubleSide
+    jsr openStatus
+    lda $0800
+    cmp #'0'
     bne advance
-    jsr upload
+    cmp $0801
+    bne advance
+:   jsr upload
     beq advance
     ldy unit+1
+selectedProfile:
     lda #PROFILE_1541
     sta profiles-8,y
 advance:
@@ -473,19 +498,31 @@ serialOnly:
     lda #2
     jsr readStatus
 matchIEC:
-    ldx #bannerEnd-banner-1
-:   lda $0800,x
-    cmp banner,x
-    bne noMatch
+.macro match signature, length, kind, source, payload
+    .local loop, next
+    ldx #length-1
+loop:
+    lda $0800,x
+    cmp signature,x
+    bne next
     dex
-    bpl :-
-    inx                     ; X wrapped to $FF, return Z set
+    bpl loop
+    LoadB uploadPage+1, source
+    LoadB uploadEnd+1, <(payload)
+    lda #kind
     rts
+next:
+.endmacro
+    match banner, banner71-banner, PROFILE_1541, $53, driveEnd-drive1541
+    match banner71, banner81-banner71, PROFILE_1571, $4b, end1571-drive1571
+    match banner81, doubleSide-banner81, PROFILE_1581, $73, end1581-drive1581
 noMatch:
-    ldx #1
+    lda #0
     rts
 banner: .byte "73,CBM DOS V2.6 1541,00,00",0
-bannerEnd:
+banner71: .byte "73,CBM DOS V3.0 1571,00,00",0
+banner81: .byte "73,COPYRIGHT CBM DOS V10 1581,00,00",0
+doubleSide: .byte "U0>M1"
     .include "hannes-probe.s"
     .include "ram-init.s"
     .segment "MENU"
@@ -496,7 +533,7 @@ bannerEnd:
 .segment "SYSTEM"
 system: .incbin "build/system.prg", 2
 systemEnd:
-.assert systemEnd-system < $7000, error, "SFX poza dolnym RAM"
+.assert systemEnd-system < $7000, error, "SFX exceeds low RAM"
 
 .segment "DRIVERS"
 tcbm:   .incbin "build/tcbm2sd.overlay"
@@ -537,9 +574,20 @@ drive1541: .incbin "build/drive1541.bin"
 driveEnd:
 .assert (driveEnd-drive1541) .mod 25 = 0, error, "partial M-W chunk"
 .segment "IEC1571"
-    .res $d80, $ff
+install1571:
+    overlay native71
+native71: .incbin "build/iec1571.overlay"
+drive1571: .incbin "build/drive1571.bin"
+end1571:
+.assert (end1571-drive1571) .mod 25 = 0, error, "partial 1571 M-W chunk"
 .segment "IEC1581"
-    .res $d80, $ff
+install1581:
+    overlay native81
+native81: .incbin "build/iec1581.overlay"
+drive1581: .incbin "build/drive1581.bin"
+end1581:
+.assert (end1581-drive1581) .mod 25 = 0, error, "partial 1581 M-W chunk"
+.assert __MENU_SIZE__ <= $7306-$6800, lderror, "menu overlaps staged 1581 code"
 .segment "RAMDISK"
 installRAM:
     d64Overlay "build/ramdisk.overlay"

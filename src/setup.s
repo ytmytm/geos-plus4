@@ -36,7 +36,10 @@ slot:
     txa
     pha
     lda profiles,x
-    asl
+    cmp #PROFILE_1571
+    bcc :+
+    sbc #PROFILE_1571-4
+:   asl
     asl
     asl
     tay
@@ -185,7 +188,7 @@ ramOption: .byte "   R    NEW RAM1541                     "
     .assert *-title = 160, error, "setup row width"
 inputOption: .byte "   I    INPUT                           "
 inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD"
-models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD"
+models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
 states:    .byte "N/AOFFON "
 .repeat 26,i
     .charmap $41+i,$41+i

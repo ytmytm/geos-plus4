@@ -1,26 +1,50 @@
-"""Create, read and delete a multi-sector sequential GEOS file on three transports."""
+"""Create, read and delete a multi-sector GEOS file on disposable images."""
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
 
-work = Path("build/files")
+native = len(sys.argv) > 2
+boot = int(sys.argv[2]) if native else 8
+work = Path("build") / (f"files-{boot}" if native else "files")
 work.mkdir(exist_ok=True)
 fixture = work/"transfer.bin"
 run(["ca65", "src/file-test.s", "-o", work/"transfer.o"], check=True)
 run(["ld65", "-C", "src/iec-test.cfg", work/"transfer.o", "-o", fixture,
      "-Ln", work/"transfer.lbl"], check=True)
 done = (work/"transfer.lbl").read_text().split()[1]
-image = Path("build/GEOS.D64").read_bytes()
 flags = []
-for number, kind in enumerate(("1551", "1541", "0", "0"), 8):
+kinds = ("1571", "1581") if native else ("1551", "1541")
+units = (9, 8) if native else (10, 9, 8)
+before = {}
+disks = {}
+for number, kind in enumerate((*kinds, "0", "0"), 8):
     flags.extend([f"+trapdevice{number}", f"-drive{number}type", kind])
-    if kind != "0":
-        disk = work/f"{number}.d64"
-        disk.write_bytes(image)
-        flags.extend([f"-drive{number}truedrive", f"-{number}", disk.resolve()])
-commands = ["break $d90a", "g", "delete", "> $0600 $52", "> $055d $08 $12",
-            "break $c2f6", "g", "delete", f'bload "{fixture}" 0 $2000']
-for unit in (10, 9, 8):
+    if kind == "0":
+        continue
+    ext = "D"+kind[2:] if native else "D64"
+    disk = work/f"{number}.{ext}"
+    image = bytearray(Path("build", "GEOS."+ext).read_bytes())
+    if native and boot == 9:
+        # Force file allocation past T35 on D71 and T40 on D81.
+        if number == 8:
+            for t in range(1, 36):
+                if t != 18:
+                    i = 357*256+4*t
+                    image[i:i+4] = bytes(4)
+        else:
+            image[1561*256+16:1561*256+250] = bytes(234)
+    before[number] = image
+    disks[number] = disk
+    disk.write_bytes(image)
+    flags.extend([f"-drive{number}truedrive", f"-{number}", disk.resolve()])
+commands = ["break $d90a", "g", "delete", f"> $ae ${boot:02x}"]
+if not native:
+    commands.append("> $0600 $52")
+(work/"boot.bin").unlink(missing_ok=True)
+commands += ["> $055d $08 $12", "break $09a9", "g", "delete",
+             f'bsave "{work}/boot.bin" 0 $8489 $8491',
+             "break $c2f6", "g", "delete", f'bload "{fixture}" 0 $2000']
+for unit in units:
     (work/f"{unit}.bin").unlink(missing_ok=True)
     pattern = bytes((i*37+unit) & 255 for i in range(509))
     src = work/f"data{unit}.bin"
@@ -31,17 +55,33 @@ for unit in (10, 9, 8):
                      f'bsave "{work}/{unit}.bin" 0 $5300 $5808', "bank default"])
 monitor = work/"files.mon"
 monitor.write_text("\n".join(commands+["quit", ""]))
+memory = ["-ramsize", "64"] if native else ["-ramsize", "256", "-memoryexphack", "2"]
 with (work/"vice.log").open("w") as log:
     run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice", "-console",
-         "+sound", "-warp", "-ramsize", "256", "-memoryexphack", "2",
+         "+sound", "-warp", *memory,
          "-c1", "build/geos.bin", *flags, "-initbreak", "reset",
          "-moncommands", monitor.resolve(), "-limitcycles", "300000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=110)
-for unit in (10, 9, 8):
+state = (work/"boot.bin").read_bytes()
+assert state[0] == boot
+if native:
+    assert state[5:9] == bytes([2, 3, 0, 0])
+for unit in units:
     data = (work/f"{unit}.bin").read_bytes()
     assert data[1280:] == bytes(8)+b"\x05", (unit, data[1280:])
     assert data[768:1277] == (work/f"data{unit}.bin").read_bytes(), unit
     assert data[1277:1280] == b"\xff"*3
+    if native:
+        original = before[unit]
+        after = disks[unit].read_bytes()
+        sectors = (357, 1040) if unit == 8 else (1560, 1561, 1562)
+        for block in sectors:
+            i = block*256
+            assert original[i:i+256] == after[i:i+256], (unit, block)
+        first = 0 if boot == 8 else (683 if unit == 8 else 1600)
+        assert original[first*256:first*256+256] != after[first*256:first*256+256]
+        print(kinds[unit-8], "boot", boot, "SaveFile, ReadFile, DeleteFile and both BAM sectors OK")
+        continue
     assert data[4:144] == data[516:656], unit
     assert sum(data[4:144:4])-sum(data[260:400:4]) == 4, unit
     print(f"#{unit} GEOS 509-byte SaveFile, FindFile, ReadFile, DeleteFile and BAM restored OK")

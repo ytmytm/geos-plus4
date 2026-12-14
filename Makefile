@@ -30,7 +30,7 @@ vice: check
 
 .PHONY: cart
 GEOS_BIN = ../kicad-tcbm2sd/Nowy folder/geos/bin
-cart: iec-driver ram-driver tdisk
+cart: iec-driver native-drivers ram-driver tdisk
 	printf "%s  %s\n" bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195 "$(GEOS_BIN)/geoskernal.bf40-fcff.prg" | sha256sum -c -
 	ca65 --bin-include-dir "$(GEOS_BIN)" src/desktop.s -o build/desktop.o
 	ld65 -C src/desktop.cfg build/desktop.o -o build/high.prg -m build/desktop.map -Ln build/desktop.lbl
@@ -57,7 +57,8 @@ pair: cart desktop-rebuild
 	ca65 -D SPARSE --bin-include-dir build src/desktop-record0.s -o build/desktop-sparse.o
 	ld65 -C src/desktop-record0.cfg build/desktop-sparse.o -o build/desktop-sparse.cvt -m build/desktop-sparse.map
 	python3 tools/bootdisk.py "$(GEOS_BIN)/geos_3_53-clean.d64"
-	sha256sum build/geos.bin build/GEOS.D64 > build/pair.sha256
+	python3 tools/native-disks.py
+	sha256sum build/geos.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
 
 cart-test: pair
 	python3 tools/cart-test.py
@@ -166,6 +167,7 @@ swap-test: pair
 slots-test: pair
 	python3 tools/slots-test.py "$(VICE_BUILD)/src/xplus4" 1541 1541 1541 1541
 	python3 tools/slots-test.py "$(VICE_BUILD)/src/xplus4" 1551 1541 1541 1541
+	python3 tools/slots-test.py "$(VICE_BUILD)/src/xplus4" 1571 1581 1541 1541
 
 .PHONY: hannes-test
 hannes-test: cart
@@ -196,8 +198,8 @@ boot-b-test: pair
 
 # One build of the shared prerequisites per invocation.
 .PHONY: stage-check stage-vice
-stage-check: smoke desktop-test probe-test setup-test device-test hannes-test
-stage-vice: phoenix-test both-test iec-test slots-test swap-test shadow-test ramdisk-test file-test
+stage-check: bam-test smoke desktop-test probe-test setup-test device-test hannes-test
+stage-vice: native-sector-test native-file-test phoenix-test both-test iec-test slots-test swap-test shadow-test ramdisk-test file-test
 
 .PHONY: phoenix-test
 phoenix-test: cart
@@ -217,3 +219,12 @@ native-drivers: check
 native-sector-test: native-drivers
 	python3 tools/native-test.py "$(VICE_BUILD)/src/xplus4" 1571
 	python3 tools/native-test.py "$(VICE_BUILD)/src/xplus4" 1581
+
+.PHONY: bam-test
+bam-test: pair
+	python3 tools/bam-test.py
+
+.PHONY: native-file-test
+native-file-test: pair
+	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" 8
+	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" 9

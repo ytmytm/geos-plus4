@@ -255,3 +255,24 @@ for unit, (row, column) in enumerate([(1, 2), (3, 4), (2, 4), (2, 2)], 8):
         cpu.step()
     assert cpu.pc == 0x4000
 print("GEOS keyboard matrix SHIFT + Commodore + A-D and empty slot guard OK")
+
+# The paired build must never treat TED color memory as a third BAM.
+patched = Path("build/desktop-sparse.cvt").read_bytes()[762:762+len(record)]
+for entry, stop in ((0x1e05, 0x1e2d), (0x22f3, 0x231e), (0x2350, 0x4000)):
+    cpu = MPU(pc=entry)
+    m = cpu.memory
+    m[0x1956:0x1956+len(record)] = patched
+    m[0x0520] = m[0x848e] = 3
+    m[0x70] = 8
+    m[0x1af1] = m[0x232c] = 0x60
+    m[0x9c80:0x9d80] = list(range(256))
+    m[0x7f00:0x8000] = [0x55]*256
+    cpu.stPushWord(0x3fff)
+    for _ in range(3000):
+        if cpu.pc == stop:
+            break
+        cpu.step()
+    assert cpu.pc == stop
+    assert m[0x9c80:0x9d80] == list(range(256))
+    assert m[0x7f00:0x8000] == [0x55]*256
+print("Paired DeskTop 1581 map routines preserve TED color RAM and legacy scratch OK")
