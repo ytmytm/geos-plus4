@@ -32,6 +32,14 @@ for stage in ("first", "second", "done"):
                  "delete", f'bsave "{work}/{stage}.bin" 0 $5000 $5205']
     if stage == "first":
         commands += [f'attach "{work}/2.{ext}" 8']
+if ram == "1024":
+    run(["ca65", "src/cache-full-test.s", "-o", work/"full.o"], check=True)
+    run(["ld65", "-C", "src/iec-test.cfg", work/"full.o", "-o", work/"full.bin",
+         "-Ln", work/"full.lbl"], check=True)
+    done = labels(work/"full.lbl")["done"]
+    (work/"passes.bin").unlink(missing_ok=True)
+    commands += [f'bload "{work}/full.bin" 0 $2000', f"break ${done:04x}", "g $2000",
+                 f'bsave "{work}/passes.bin" 0 $5200 $5200']
 monitor = work/"media.mon"
 monitor.write_text("\n".join(commands+["quit", ""]))
 with (work/"vice.log").open("w") as log:
@@ -39,7 +47,7 @@ with (work/"vice.log").open("w") as log:
          "+sound", "-warp", "-c1", "build/geos.bin", "-ramsize", ram,
          "-memoryexphack", "3" if ram == "1024" else "2", "+trapdevice8", "-drive8type", model,
          "-drive8truedrive", "-8", (work/f"1.{ext}").resolve(), "-initbreak", "reset",
-         "-moncommands", monitor.resolve(), "-limitcycles", "180000000"],
+         "-moncommands", monitor.resolve(), "-limitcycles", "440000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
 assert (work/"mode.bin").read_bytes() == bytes([15 if ram == "1024" else 3])
 for n, stage in enumerate(("first", "second", "done"), 1):
@@ -52,6 +60,9 @@ for n, stage in enumerate(("first", "second", "done"), 1):
         tags = (b"\0\1",)
     assert result[516:] in tags, (stage, result[512:])
     assert result[:512] == image[:256]*2, (stage, result[2], result[258])
+if ram == "1024":
+    assert (work/"passes.bin").read_bytes() == bytes([2])
+    print("Hannes 1 MiB, 3200 distinct 256-byte patterns through the GEOS ROM bridge OK")
 assert result[514:516] == bytes(2)
 assert (work/f"2.{ext}").read_bytes() == image
 print(model, ram, "Hannes shadow miss/hit, same-ID replacement without OpenDisk, write, verify and refill OK")

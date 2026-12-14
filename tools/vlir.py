@@ -69,12 +69,20 @@ for model in ("1571", "1581"):
     start, size = segment("IEC"+model)
     packed = Path(f"build/iec{model}.overlay").read_bytes()+Path(f"build/drive{model}.bin").read_bytes()
     assert rom[start:start+size].endswith(packed)
-start, reserved = segment("SHADOW")
-assert rom[start:start+reserved] == b"\xff"*reserved
-end = start+reserved
+start, shadow = segment("SHADOW")
+end = start+shadow
+labels = {name.lstrip("."): int(value, 16) for _, value, name in
+          (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
+for name in ("CACHECODE", "CONFIG"):
+    # The segment list reports run addresses for relocated code.
+    assert labels[f"__{name}_LOAD__"] == end+0x8000
+    size = segment(name)[1]
+    assert size > 0 and rom[end:end+size] != b"\xff"*size
+    end += size
+assert end <= 0x7c00
 assert rom[end:] == b"\xff"*(32768-end)
 free = 0x7c00-end
-print("ROM: SFX", len(system)-2, "reserved", reserved, "free", free)
+print("ROM: SFX", len(system)-2, "shadow and config", end-start, "free", free)
 print("Disk SFX: before adding LOAD", free + len(system)-2)
 # Compress each driver separately for independent retrieval.
 for i in range(7):
