@@ -710,8 +710,38 @@ end1571:
 .assert (end1571-drive1571) .mod 25 = 0, error, "partial 1571 M-W chunk"
 .segment "IEC1581"
 install1581:
-    overlay native81
-native81: .incbin "build/iec1581.overlay"
+    ; Share the native IEC transport ($904C..$92BC) with the 1571.
+    ; Each destination byte is still written exactly once under ROM.
+    ldx #0
+:   .repeat 2, page
+        lda native71+$4c+page*$100,x
+        sta $904c+page*$100,x
+    .endrepeat
+    .repeat 4, page
+        lda fs81+page*$100,x
+        sta $92bd+page*$100,x
+    .endrepeat
+    inx
+    bne :-
+:   lda native71+$24c,x
+    sta $924c,x
+    inx
+    cpx #$71
+    bne :-
+    ldx #$4c-1
+:   lda vectors81,x
+    sta DISK_BASE,x
+    dex
+    bpl :-
+    ldx #$15-1
+:   lda fs81+$400,x
+    sta $96bd,x
+    dex
+    bpl :-
+    inx
+    rts
+vectors81: .incbin "build/iec1581.overlay", 0, $4c
+fs81: .incbin "build/iec1581.overlay", $2bd
 drive1581: .incbin "build/drive1581.bin"
 end1581:
 .assert (end1581-drive1581) .mod 25 = 0, error, "partial 1581 M-W chunk"

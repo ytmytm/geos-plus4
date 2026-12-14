@@ -72,7 +72,10 @@ for name, image in (("IEC1541", "iec1541"), ("RAMDISK", "ramdisk")):
         assert section.endswith(packed)
 for model in ("1571", "1581"):
     start, size = segment("IEC"+model)
-    packed = Path(f"build/iec{model}.overlay").read_bytes()+Path(f"build/drive{model}.bin").read_bytes()
+    packed = Path(f"build/iec{model}.overlay").read_bytes()
+    if model == "1581":
+        packed = packed[:0x4c]+packed[0x2bd:]
+    packed += Path(f"build/drive{model}.bin").read_bytes()
     assert rom[start:start+size].endswith(packed)
 start, shadow = segment("SHADOW")
 end = start+shadow
