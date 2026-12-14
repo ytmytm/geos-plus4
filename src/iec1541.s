@@ -16,7 +16,7 @@ base:
     .res target-DISK_BASE-(*-base), $ea
 .endmacro
     keep DISK_BASE, $9004
-    .word leave, leave, enter, reject, newDisk
+    .word leave, leave, enter, changeUnit, newDisk
     keep $900e, $9012
     .word verify
     keep $9014, $904d
@@ -53,9 +53,6 @@ execute:
     rts
 command: .byte "M-E"
     .word TURBO_ENTRY
-reject:
-    ldx #DEV_NOT_FOUND
-    rts
     pad $90d2
     jmp newDisk
     keep $90d5, $923e
@@ -76,6 +73,9 @@ op: .byte 0
 bits: .byte 0
 savedSP: .byte 0
 ticks: .word 0
+renumber:
+    ora #TURBO_LISTEN
+    jmp request
     pad $925e
     keep $925e, $9270
     lda #TURBO_READ
@@ -165,6 +165,15 @@ received:
     bne nextInput
     lda bits
     rts
+changeUnit:
+    cmp #8
+    bcc reject
+    cmp #12
+    bcs reject
+    jmp renumber
+reject:
+    ldx #DEV_NOT_FOUND
+    rts
     pad $9331
     keep $9331, $957a
 
@@ -204,6 +213,8 @@ active:
 :   jsr send
     lda op
     beq stop
+    cmp #TURBO_LISTEN
+    bcs stop
     cmp #TURBO_INIT
     beq status
     lda r1L
@@ -223,6 +234,8 @@ status:
     jmp result
 stop:
     jsr receive
+    cmp #1
+    bne failed
     ldy curDrive
     lda #$80
     sta _turboFlags,y

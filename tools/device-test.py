@@ -80,8 +80,14 @@ def test(selector, masked):
                 expected = drivers[unit]
                 if unit == 9 and m[0xcedd] == 3:
                     expected = (out/"tcbm2sd-9.overlay").read_bytes()
-                if m[0xcedc+unit-8] == 4:
+                kind = m[0xcedc+unit-8]
+                if kind == 4:
                     expected = (out/"ramdisk.overlay").read_bytes()
+                if kind in (5, 6):
+                    expected = bytearray(drivers[9])
+                    expected[0xac:0xaf] = [0xa2, 0x30 if kind == 5 else 0, 0x60]
+                if kind in (7, 8):
+                    expected = (out/("tcbm2sd.overlay" if kind == 7 else "tcbm2sd-9.overlay")).read_bytes()
                 assert m[0x9000:0x96d2] == expected
             else:
                 assert not mem.writes
@@ -114,6 +120,10 @@ def test(selector, masked):
         m[0xcede:0xcee0] = bytes([kind, kind])
         select(10, 13)
         select(11, 13)
+    for kind in (5, 6, 7, 8):
+        m[0xcede] = kind
+        select(10)
+        select(8)
     m[0xcede:0xcee0] = bytes([1, 1])
     select(11)
     select(10)

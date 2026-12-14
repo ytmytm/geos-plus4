@@ -221,15 +221,42 @@ switchDriver:
     bne :+
     jmp installIEC
 :
-    cmp #PROFILE_1551
+    cmp #PROFILE_1551_A
+    bcc native
+    cmp #PROFILE_SD_A
+    bcs fixedSD
+    ; A migrated 1551 must never index the two-byte $97F8 table with C.
+    ldx #$30
+    cmp #PROFILE_1551_A
     beq :+
+    ldx #0
+:   txa
+    pha
+    jsr installReal
+    pla
+    sta $90ad
+    LoadB $90ac, $a2         ; GetTCBMPortOffs becomes LDX #port / RTS
+    LoadB $90ae, $60
+    rts
+fixedSD:
+    pha
     jsr installSD
-    cpy #9                  ; fixed A/B profile until physical routing is installed
+    pla
+    cmp #PROFILE_SD_B
+    beq portB
+    rts
+native:
+    cmp #PROFILE_1551
+    beq installReal
+    jsr installSD
+    cpy #9
     bne ready
+portB:
     .include "../build/port9.inc"
 ready:
     rts
-:   overlay real
+installReal:
+    overlay real
 installSD:
     overlay tcbm
 

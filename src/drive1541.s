@@ -43,7 +43,13 @@ command:
     pha
     jsr D_DUNK8_1
     pla
-    cmp #TURBO_INIT
+    cmp #TURBO_LISTEN
+    bcc :+
+    sta $77                 ; DOS LISTEN and TALK addresses
+    eor #$60
+    sta $78
+    jmp exitTurbo
+:   cmp #TURBO_INIT
     bne block
     jsr Drv_NewDisk
     jmp status

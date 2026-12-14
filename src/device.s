@@ -9,25 +9,26 @@ profile:    .byte PROFILE_SD, 0, 0, 0
 activeKind: .byte PROFILE_SD
 
 other:
+    tya
     jmp originalSetDevice               ; original path for printers and other non-disk units
 missing:
     ldx #DEV_NOT_FOUND
     rts
 setDevice:
-    cmp #8
-    bcc other
-    cmp #12
-    bcs other
     tay
+    and #$fc
+    cmp #8
+    bne other
     ldx _driveType,y
     beq missing
     lda profile-8,y
     cmp #PROFILE_1541
     bcc missing
     beq supported
-    cmp #PROFILE_RAM
-    beq supported
+    cmp #PROFILE_SD_B+1
     bcs missing
+    cmp #PROFILE_RAM
+    bcs supported
     cpy #10
     bcs missing
 supported:
