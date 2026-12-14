@@ -156,6 +156,16 @@ The native overlays now agree on four bytes at $96CE–$96D1 immediately before 
 
 `make icon-copy-test` uses xplus4 3.10, C1, Hannes 256 KiB and shadow enabled. It replaces joystick polling with decoded pointer edges in the GEOS event loop. Click DESK TOP, wait past the double-click interval, click it again to pick it up, then click B. The test checks $71 transitions from $80 to $C0 to zero, saves screenshots and extracts the result with c1541 after exit. The original D64 on 1541 A remains byte-identical. On 1551, 1571 and 1581 B the header and all six VLIR records match. Directory links relocate and padding after a record's EOF can contain old buffer bytes. Only the logical payload counts toward the comparison.
 
+### Why dragging an icon could crash IEC
+
+The Plus/4 sprite engine stores the background under the pointer and the dragged icon. The address table at $8F7B gives $FF40 and $FF94 for sprites 0 and 1. Each can save 21 rows of four bytes. A VICE store trace caught the self-modifying STA at $8E1C writing the second background through $FFE7. The restore path uses ORA at $8EA9. A boot trace with only the pointer visible missed this conflict.
+
+In 637442b a GeoWrite drag from B (1551) to A (1571) replaced the IEC routine at $FF94, the pair tables and the saved startup profile. The monitor reached the panic handler at $CD9E. The opposite direction also failed when dropping DESK TOP from a 1541 onto a 1571.
+
+The [kernel](../src/kernel/kernel.s) now keeps the timed IEC code and tables in the old missing-DeskTop dialog area. Once EnterDeskTop exhausts both search passes, the [ROM](../src/boot/cart.s) copies the original 77-byte dialog from file offset $03C8 to $0400–$044C, relocating its text pointer to $040A. The old application is no longer running. In xplus4 a forced lookup failure reached DoDlgBox with r0 = $0400 and the original text present.
+
+The reverse case in `make icon-copy-test` boots the paired D71 at #8, opens the paired D64 at #9 and drops GeoWrite onto A. It selects LIGHTPEN and Hannes 256 KiB with cache enabled, then injects decoded pointer events. It checks the saved profile, source image, directory, header and all nine logical VLIR records. This exercises the sprite engine independently of host pointer sampling.
+
 ### Options → BASIC on mixed drives
 
 The menu entry at $5552 calls DoPreviousMenu. At $5555 the original program prepares a load of VLIR record 4 and jumps through $5B55 to $5FE5. With at least two drives the handler selects the partner and issues I:0 using private 1551 calls at $9074, $907E, $9083 and $906E. With one drive it skips this sequence.
