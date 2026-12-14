@@ -358,7 +358,6 @@ installSD:
     overlay tcbm
 
     .include "summary.s"
-    .include "../input/pc-config.s"
 .segment "START"
 ; Only EnterDeskTop requests the dialog, after the application has exited.
 ; Relocate the text pointer inside the original dialog to the application area.
@@ -462,7 +461,6 @@ cacheSize: .res 4,0
 summaryMemory: .byte 0
 saveCalibration: .byte 0
 calibration: .res 8,0
-haveCalibration: .byte 0
 rememberedInput: .byte 0
 
 .segment "PROBE"
@@ -580,7 +578,6 @@ mountMessage:
     .byte " ERR -- GEOS.D64  RETRY OR CHANGE DRIVE "
     .assert *-mountMessage = 40, error, "mount row width"
 launch:
-    jsr Config::pcBoot
     jsr uploadAll
     beq uploadOK
     ldx #39

@@ -1,8 +1,7 @@
 """Calibrate with real xplus4 SID conversions and reboot the same GEOS disk."""
 from pathlib import Path
-from functools import reduce
-from operator import xor
 import re
+from setup_return import setup_return
 from subprocess import run, STDOUT
 
 work = Path("build/input-vice")
@@ -12,28 +11,26 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
 
 
-def check_prg(image, values):
-    # Follow the D64 directory and verify the actual linked sector, since
-    # a DOS replacement can leave the old data in a free block.
-    def sector(track, index):
-        start = (sum(([21]*17+[19]*7+[18]*6+[17]*5)[:track-1])+index)*256
-        return image[start:start+256]
+def profile_offset(image):
+    def offset(track, sector):
+        return (sum(([21]*17+[19]*7+[18]*6+[17]*5)[:track-1])+sector)*256
 
-    block = sector(18, 1)
-    entries = []
+    block = offset(18, 1)
     while True:
-        for i in range(2, 256, 32):
-            if block[i] and block[i+3:i+19].rstrip(b"\xa0") == b"PC-JOY CALIB":
-                entries.append(block[i:i+30])
-        if not block[0]:
-            break
-        block = sector(*block[:2])
-    entry, = entries
-    assert entry[0] == 0x82 and entry[19:] == bytes(9)+b"\x01\0", entry
-    assert sector(*entry[1:3])[:17] == b"\0\x10\0\x78PCJ\x01"+values+bytes([reduce(xor, values)])
+        for i in range(block+2, block+256, 32):
+            if image[i] and image[i+3:i+19].rstrip(b"\xa0") == b"PC JOY":
+                assert image[i+21:i+23] == bytes([0, 10])
+                first = offset(*image[i+1:i+3])
+                assert image[first] and image[first+2:first+12] == Path("build/input/3.bin").read_bytes()[:10]
+                return first+2+labels["limits"]-0xfb80
+        assert image[block], "PC JOY missing"
+        block = offset(*image[block:block+2])
 
 
-def boot(name, motions, unit=8):
+def boot(name, motions, unit=8, protected=False):
+    before = disk.read_bytes()
+    offset = profile_offset(before)
+
     def stop(label):
         return [f'break ${labels[label]:04x}', 'g', 'delete']
 
@@ -57,11 +54,24 @@ def boot(name, motions, unit=8):
     lo = labels["limits"]
     result = work/f"{name}.bin"
     result.unlink(missing_ok=True)
-    cmds += [*stop("pcBoot"), "trace store $ff06", 'trace exec $ffd5', 'trace exec $ffd8',
-             f'trace exec ${labels["pcSuccess"]:04x}', f'break ${labels["pcError"]:04x}',
-             'break $0900', 'g', 'delete', 'break $09e8', 'g', 'delete', 'bank ram',
+    cmds += [*stop("launch"), "trace store $ff06", "trace exec $ffd5", "trace exec $ffd8",
+             "break $0900", "g", "delete", "trace store $ff06",
+             f'trace exec ${labels["pcBoot"]:04x}', f'trace exec ${labels["pcError"]:04x}',
+             "trace exec $c1e7", "break $09e8", "g", "delete", "bank ram",
              f'bsave "{result}" 0 ${lo:04x} ${lo+7:04x}', 'bank default',
-             'break $c2f6', 'g', 'delete', 'quit']
+             'break $c2f6', 'g', 'delete']
+    if protected:
+        # The disk still contains the previous calibration. A soft restart
+        # must retain the new RAM values without reading or writing PC JOY.
+        warm = work/"warm.bin"
+        warm.unlink(missing_ok=True)
+        cmds += ["break $d90a", "reset 0", "g", "delete", "> $055d 08 12",
+                 setup_return(), "break $0900", "g", "delete",
+                 f'trace exec ${labels["readInput"]:04x}', "trace exec $c1e7",
+                 "break $09e8", "g", "delete", "bank ram",
+                 f'bsave "{warm}" 0 ${lo:04x} ${lo+7:04x}', "bank default",
+                 "break $c2f6", "g", "delete"]
+    cmds.append("quit")
     monitor = work/f"{name}.mon"
     trace = work/f"{name}.trace"
     trace.write_text("")
@@ -71,18 +81,26 @@ def boot(name, motions, unit=8):
              "-console", "+sound", "-warp", "-sidcart", "-sidcartjoy", "-controlport11device",
              "2", "-paddles1inputjoyaxis", "-c1", "build/geos.bin", "+trapdevice8", "+trapdevice9",
              "-drive8type", "1541" if unit == 8 else "0", "-drive9type", "1551" if unit == 9 else "0",
-             f"-drive{unit}truedrive", f"-{unit}", disk.resolve(),
+             f"-drive{unit}truedrive", *([f"-attach{unit}ro"] if protected else []), f"-{unit}", disk.resolve(),
              "-initbreak", "reset", "-moncommands", monitor.resolve(),
              "-monlogname", trace.resolve(), "-monlog",
              "-limitcycles", "180000000"], stdout=log, stderr=STDOUT, check=True, timeout=100)
-    assert f'.C:{labels["pcSuccess"]:04x}' in trace.read_text(errors="replace")
     log = trace.read_text(errors="replace").lower()
-    assert ".c:ffd5 " in log and (".c:ffd8 " in log) == bool(motions)
+    assert ".c:ffd5 " not in log and ".c:ffd8 " not in log
     assert ".c:0900 " in log and ".c:c2f6 " in log
     stores = re.findall(r"trace store ff06.*?\n\.c:.... .*? a:(..)", log)
-    assert stores and all(not int(a, 16) & 16 for a in stores), stores
+    assert stores[-1] == "3b" and all(not int(a, 16) & 16 for a in stores[:-1]), stores
+    assert log.index(".c:09c3 ") < log.index(f'.c:{labels["pcBoot"]:04x} ')
+    assert (f'.c:{labels["pcError"]:04x} ' in log) == protected, name
+    assert log.count(".c:c1e7 ") == int(bool(motions)), name
     values = result.read_bytes()
-    check_prg(disk.read_bytes(), values)
+    if protected:
+        assert warm.read_bytes() == values and log.count(".c:c2f6 ") == 2
+        assert f'.c:{labels["readInput"]:04x} ' not in log
+    expected = bytearray(before)
+    if not protected:
+        expected[offset:offset+8] = values
+    assert disk.read_bytes() == expected, name
     if motions:
         samples = []
         for i, prompt in enumerate(("CENTER", "MAX LEFT", "MAX RIGHT", "MAX UP", "MAX DOWN")):
@@ -111,8 +129,9 @@ assert changed[:4] == bytes([94, 94, 99, 99])
 after = disk.read_bytes()
 assert before != after
 assert boot("reload", []) == changed and disk.read_bytes() == after
-print("PC-JOY CALIB plain PRG, KERNAL SAVE, replacement and LOAD on 1541 A OK")
+assert boot("protected", [(128,128), (32,128), (224,128), (128,48), (128,240)], protected=True) != changed
+print("1541 PC JOY in-place calibration, reload, replacement, read-only fallback and soft restart OK")
 disk.write_bytes(Path("build/GEOS.D64").read_bytes())
 second = boot("create-b", [(128,128), (32,128), (224,128), (128,48), (128,240)], 9)
 assert boot("load-b", [], 9) == second
-print("PC-JOY CALIB KERNAL SAVE and LOAD on 1551 B OK")
+print("1551 B PC JOY in-place calibration and reload OK")

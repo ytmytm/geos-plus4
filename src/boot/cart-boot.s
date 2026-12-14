@@ -16,8 +16,9 @@ tedControl = $c31d+6        ; register table used by $C332
     lda #$3b
     sta tedControl
     sta $ff06
+    jsr $0e03              ; commit a pending calibration with TED visible
     jmp loadDesktop
-    .res $e8-$b8-17, 0
+    .res $e8-$b8-20, 0
 loadDesktop:
     .incbin "build/boot.bin", $ea
     .assert * <= $0b00, lderror, "booter overlaps SFX payload"

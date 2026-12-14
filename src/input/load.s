@@ -7,6 +7,10 @@
 buffer = $1800
 loadInput:
     .assert * = $0e00, lderror, "boot input hook"
+    jmp select
+    .assert * = $0e03, lderror, "calibration hook"
+    jmp pcBoot
+select:
     ldy inputChoice
     beq finished
     ldx #0
@@ -28,27 +32,8 @@ selected:
     jsr validate
     beq installInput
 readInput:
-    lda row
-    clc
-    adc #<(names+2)
-    sta r6L
-    lda #>(names+2)
-    adc #0
-    sta r6H
-    jsr FindFile
-    bnex failed
-    lda dirEntryBuf+OFF_GFILE_TYPE
-    cmp #INPUT_DEVICE
+    jsr locate
     bne failed
-    LoadW r9, dirEntryBuf
-    jsr GetFHdrInfo
-    bnex failed
-    ldx #6
-:   lda fileHeader+O_GHCMDR_TYPE,x
-    cmp expected,x
-    bne failed
-    dex
-    bpl :-
     LoadW r2, inputLength
     LoadW r7, buffer
     jsr ReadFile
@@ -76,7 +61,6 @@ installInput:
     cmp #3
     bne init
     lda saveCalibration
-    ora haveCalibration
     beq init
     ldx #7
 :   lda calibration,x
@@ -87,6 +71,36 @@ init:
     jsr inputBase
     plp
 inputReady:
+    rts
+
+; Z set on a matching GEOS sequential file, r1 points to its first block.
+; Repeat the lookup when saving even if the driver was retained in RAM.
+locate:
+    lda row
+    clc
+    adc #<(names+2)
+    sta r6L
+    lda #>(names+2)
+    adc #0
+    sta r6H
+    jsr FindFile
+    bnex return
+    lda dirEntryBuf+OFF_GFILE_TYPE
+    cmp #INPUT_DEVICE
+    bne return
+    lda dirEntryBuf+OFF_GSTRUC_TYPE
+    bne return
+    LoadW r9, dirEntryBuf
+    jsr GetFHdrInfo
+    bnex return
+    ldx #6
+:   lda fileHeader+O_GHCMDR_TYPE,x
+    cmp expected,x
+    bne return
+    dex
+    bpl :-
+    inx                     ; X = 0, Z set after the final DEX to $FF
+return:
     rts
 
 ; Two running sums over vectors, device ID and immutable code.
@@ -130,4 +144,5 @@ expected:
 row: .byte 0
 names:
     .include "../../build/input/names.inc"
+    .include "pc-config.s"
 .endscope
