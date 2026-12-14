@@ -1,10 +1,25 @@
-"""Press Return in the startup menu for slow drive integration tests."""
+"""Inject keyboard samples into the startup menu for drive integration tests."""
 from pathlib import Path
 
 
-def setup_return():
+def setup_return(keys=""):
     labels = {name.lstrip("."): int(value, 16) for _, value, name in
               (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
-    # All rows first, then the Return row in the normal menu scan.
-    return "\n".join(f'break ${labels[key]:04x}\ng\ndelete\nr a=$fd'
-                     for key in ("timerKey", "setupKey"))
+    commands = []
+
+    def press(label, value, skip=0):
+        commands.append(f'break ${labels[label]:04x}')
+        if skip:
+            commands.append(f'ignore 1 {skip}')
+        commands.extend(["g", "delete", f"r a=${value:02x}"])
+
+    press("timerKey", 253)
+    for key in keys:
+        if key == "R":
+            press("setupKey", 253, 1)
+        elif key == "S":
+            press("shadowKey", 223)
+        else:
+            raise ValueError(key)
+    press("setupKey", 253)
+    return "\n".join(commands)

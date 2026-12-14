@@ -16,7 +16,6 @@
 
 ; Phoenix sets $FB. Use the same SYS locations as Parobek.
 install:
-    LoadB RAM_REQUEST, 0
     lda $fb
     and #3
     tax
@@ -94,7 +93,7 @@ stub:
     stx $fb
     jmp $8003
 stubEnd:
-    .assert $05f5+stubEnd-stub <= RAM_REQUEST, error, "SYS stub overlaps request"
+    .assert $05f5+stubEnd-stub <= $0600, error, "SYS stub overlaps request"
 
 start:
     cld
@@ -183,7 +182,6 @@ transfer:
 done:
     rts
 
-    .include "tdisk-shadow.inc"
 .segment "START"
 copySystem:
     copy __MENU_LOAD__, setup, __MENU_SIZE__
@@ -193,18 +191,6 @@ copySystem:
     copy drive1581, $7306, (end1581-drive1581)
     copy drive1541, $5306, (driveEnd-drive1541)
     copy tdisk, $5c06, 500
-    lda RAM_REQUEST
-    cmp #'H'
-    bne :+
-    ldx #TDiskShadow::length-1
-copySensor:
-    lda TDiskShadow::patch,x
-    sta $5c06+$18d,x
-    dex
-    bpl copySensor
-    LoadB $5c06+1, $4c
-    LoadW $5c06+2, TDiskShadow::idle
-:
     copy system, $1001, (systemEnd-system)
     rts
 
@@ -373,6 +359,7 @@ skipTurbo:
 profiles: .res 4,0
 .export inputChoice
 inputChoice: .byte 0
+.export cacheMode
 cacheMode: .byte 0
 saveCalibration: .byte 0
 calibration: .res 8,0
@@ -405,15 +392,7 @@ mount:
     sbc #1
     bne :-
     jsr detectHannes
-    lda RAM_REQUEST
-    cmp #'H'
-    bne :+
-    lda hannesBanks
-    sta cacheMode
-    sta $4b06+3
-    sta $7306+3
-    sta $5306+3              ; 1541 server flag, zero on a stock machine
-:   ldy #8
+    ldy #8
 scanIEC:
     sty unit+1
     lda profiles-8,y
@@ -432,9 +411,7 @@ scanIEC:
     bne advance
     cmp $0801
     bne advance
-:   jsr upload
-    beq advance
-    ldy unit+1
+:   ldy unit+1
 selectedProfile:
     lda #PROFILE_1541
     sta profiles-8,y
@@ -498,6 +475,16 @@ mountMessage:
     .byte " ERR -- GEOS.D64  RETRY OR CHANGE DRIVE "
     .assert *-mountMessage = 40, error, "mount row width"
 launch:
+    jsr uploadAll
+    beq uploadOK
+    ldx #39
+:   lda uploadError,x
+    sta screen+40*20,x
+    dex
+    bpl :-
+    jsr show
+    jmp mountSelected
+uploadOK:
     jsr initRAM
     cpx #0
     beq restoreVideo
@@ -539,7 +526,7 @@ serialOnly:
     lda #2
     jsr readStatus
 matchIEC:
-.macro match signature, length, kind, source, payload
+.macro match signature, length, kind
     .local loop, next
     ldx #length-1
 loop:
@@ -548,15 +535,13 @@ loop:
     bne next
     dex
     bpl loop
-    LoadB uploadPage+1, source
-    LoadB uploadEnd+1, <(payload)
     lda #kind
     rts
 next:
 .endmacro
-    match banner, banner71-banner, PROFILE_1541, $53, driveEnd-drive1541
-    match banner71, banner81-banner71, PROFILE_1571, $4b, end1571-drive1571
-    match banner81, doubleSide-banner81, PROFILE_1581, $73, end1581-drive1581
+    match banner, banner71-banner, PROFILE_1541
+    match banner71, banner81-banner71, PROFILE_1571
+    match banner81, doubleSide-banner81, PROFILE_1581
 noMatch:
     lda #0
     rts
@@ -569,6 +554,81 @@ doubleSide: .byte "U0>M1"
     .segment "MENU"
     .include "setup.s"
     .include "calibrate.s"
+    .include "tdisk-shadow.inc"
+    .segment "MENU"
+
+; The operator chooses shadow after detection. Do not start uploading
+; until the selected drive flags and the staged TDISK code agree.
+.export uploadAll
+uploadAll:
+    lda cacheMode
+    sta $4b06+3
+    sta $7306+3
+    sta $5306+3
+    beq :+
+    ldx #TDiskShadow::length-1
+copySensor:
+    lda TDiskShadow::patch,x
+    sta $5c06+$18d,x
+    dex
+    bpl copySensor
+    LoadB $5c06+1, $4c
+    LoadW $5c06+2, TDiskShadow::idle
+:
+    ldy #8
+nextUpload:
+    sty unit+1
+    lda profiles-8,y
+    cmp #PROFILE_SD
+    beq skipUpload
+    cmp #PROFILE_1571
+    beq send71
+    cmp #PROFILE_1581
+    beq send81
+    cmp #PROFILE_1551
+    beq send51
+    cmp #PROFILE_1541
+    bne skipUpload
+    ldx #$53
+    lda #<(driveEnd-drive1541)
+    bne sendImage
+send71:
+    ldx #$4b
+    lda #<(end1571-drive1571)
+    bne sendImage
+send81:
+    ldx #$73
+    lda #<(end1581-drive1581)
+    bne sendImage
+send51:
+    ldx #$5c
+    lda #<(tdiskEnd-tdisk)
+sendImage:
+    stx uploadPage+1
+    sta uploadEnd+1
+    jsr upload
+    ldy unit+1
+    cmp #0
+    beq uploadFailed
+skipUpload:
+    iny
+    cpy #12
+    bne nextUpload
+    lda #0
+    rts
+uploadFailed:
+    tya
+    sec
+    sbc #7
+    sta uploadError+7
+    rts
+.repeat 26,i
+    .charmap $41+i,1+i
+.endrepeat
+uploadError: .byte " DRIVE - UPLOAD FAILED    RETURN RETRY  "
+.repeat 26,i
+    .charmap $41+i,$41+i
+.endrepeat
 .assert __PROBE_SIZE__ >= 256, lderror, "probe size"
 .assert __BRIDGE_SIZE__ < 256, lderror, "bridge size"
 
@@ -581,6 +641,7 @@ systemEnd:
 tcbm:   .incbin "build/tcbm2sd.overlay"
 real:   .incbin "build/1551.overlay"
 tdisk:  .incbin "build/tdisk-0400.bin"
+tdiskEnd:
 .assert real-tcbm = $6d2 .and tdisk-real = $6d2 .and *-tdisk = 500, error, "driver size"
 ; These two drivers share D64 code with the unmodified TCBM2SD image.
 ; Cover the vectors and all three transport-specific ranges. Copy under

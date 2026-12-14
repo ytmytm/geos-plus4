@@ -1,7 +1,7 @@
 ; Extend only the staged TDISK image. DOS 318008-01 uses CPU port
 ; bit 4 for the write-protect sensor. Latch removal while idle.
 .scope TDiskShadow
-.segment "SHADOW"
+.segment "MENU"
 patch:
 .org $058d
 state: .byte SHADOW_RESET

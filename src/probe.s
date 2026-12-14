@@ -42,7 +42,8 @@ identify:
     bne trySD
     dex
     bpl :-
-    jmp upload
+    lda #PROFILE_1551
+    rts
 dos: .byte "73,CBM DOS V2.6 TDISK,00,00",0
 dosEnd:
 trySD:

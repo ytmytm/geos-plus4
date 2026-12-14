@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from setup_return import setup_return
 
 vice, model = sys.argv[1:]
 ext, track, block, border = {"1551": ("d64", 18, 357, 18),
@@ -26,7 +27,7 @@ target.write_bytes(disk)
 
 # Keep the real event dispatcher, icon hit tests, selection and copy handlers.
 # Stop physical joystick sampling and supply decoded coordinates and edges.
-commands = ["break $d90a", "g", "delete", "> $0600 $48", "> $055d $08 $12",
+commands = ["break $d90a", "g", "delete", "> $055d $08 $12", setup_return("S"),
             "break $c2f6", "g", "delete", "> $fb86 $60", "> $fb83 $60"]
 steps = [("select", 220, 58), ("drag", 220, 58), ("drop", 291, 70)]
 for name, x, y in steps:

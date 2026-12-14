@@ -26,6 +26,10 @@ show:
     sta screen+40*13,x
     lda inputOption,x
     sta screen+40*15,x
+    lda memoryOption,x
+    sta screen+40*5,x
+    lda cacheOption,x
+    sta screen+40*18,x
     lda ramOption,x
     sta screen+40*17,x
     dex
@@ -55,10 +59,20 @@ slot:
     tax
     dex
     bpl slot
-    lda RAM_REQUEST
-    cmp #'R'
-    beq redraw
-    LoadB RAM_REQUEST, 0
+    ldy #0
+    lda hannesBanks
+    beq :+
+    ldy #8
+    cmp #15
+    bne :+
+    ldy #16
+:   ldx #0
+:   lda memoryNames,y
+    sta screen+40*5+21,x
+    iny
+    inx
+    cpx #8
+    bne :-
 redraw:
     ldy #3
 :   lda #$20
@@ -88,9 +102,8 @@ drawSlot:
     cpx #0
     beq drawState
     ldy #3
-    lda RAM_REQUEST
-    cmp #'R'
-    bne drawState
+    lda ramChoice
+    beq drawState
     ldy #6
 drawState:
     ldx #0
@@ -99,6 +112,28 @@ drawState:
     iny
     inx
     cpx #3
+    bne :-
+    ldy #0
+    lda hannesBanks
+    beq drawCache
+    ldy #8
+    lda cacheMode
+    beq drawCache
+    ldy #16
+    lda ramChoice
+    bne drawCache
+    ldy #24
+    lda cacheMode
+    cmp #15
+    bne drawCache
+    ldy #32
+drawCache:
+    ldx #0
+:   lda cacheNames,y
+    sta screen+40*18+20,x
+    iny
+    inx
+    cpx #8
     bne :-
     ldx #11
 :   lda #' '
@@ -125,8 +160,21 @@ setupWait:
     lda bootSeconds
     beq manual
     jsr countdown
-    bcs startBoot
+    bcc manual
+    jmp startBoot
 manual:
+    lda #$fd
+    jsr contacts
+.export shadowKey
+shadowKey:
+    and #$20               ; S
+    bne checkInput
+    jsr waitRelease
+    lda cacheMode
+    eor hannesBanks
+    sta cacheMode
+    jmp redraw
+checkInput:
     lda #$ef
     jsr contacts
 calInputKey:
@@ -159,14 +207,15 @@ setupKey:
     beq pressed
     dex
     bpl :-
-    bmi setupWait
+noAction:
+    jmp setupWait
 pressed:
     cpx #5
     beq startBoot
     cpx #4
     beq toggle
     lda profiles,x
-    beq setupWait
+    beq noAction
     txa
     ora #8
     sta bootUnit+1
@@ -174,17 +223,11 @@ pressed:
 toggle:
     jsr ramSlot
     cpx #0
-    beq setupWait
-:   lda rows+4
-    jsr contacts
-    and masks+4
-    beq :-
-    lda #0
-    ldx RAM_REQUEST
-    cpx #'R'
-    beq :+
-    lda #'R'
-:   sta RAM_REQUEST
+    beq noAction
+    jsr waitRelease
+    lda ramChoice
+    eor #1
+    sta ramChoice
     jmp redraw
 startBoot:
 release:
@@ -277,6 +320,10 @@ choices:   .byte "   A  #8     B  #9     C  #10    D  #11 "
 actions:   .byte "   A-D  SELECT BOOT     RETURN  START   "
 ramOption: .byte "   R    NEW RAM1541                     "
     .assert *-title = 160, error, "setup row width"
+memoryOption: .byte "            HANNES                      "
+cacheOption:  .byte "   S    SHADOW                SECTORS   "
+memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
+cacheNames: .byte "N/A     ","OFF     ","ON     8","ON   224","ON  3200"
 inputOption: .byte "   I    INPUT                           "
 inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","LIGHTPEN"
 calLabel: .byte "K  CALIBRATE"

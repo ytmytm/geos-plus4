@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from setup_return import setup_return
 
 model, ram = sys.argv[2:]
 ext = {"1571": "d71", "1581": "d81"}.get(model, "d64")
@@ -23,7 +24,7 @@ run(["ca65", "-D", f"PAGE={page}", "src/shadow-test.s", "-o", work/"test.o"], ch
 run(["ld65", "-C", "src/iec-test.cfg", work/"test.o", "-o", work/"test.bin",
      "-Ln", work/"test.lbl"], check=True)
 symbols = labels(work/"test.lbl")
-commands = ["break $d90a", "g", "delete", "> $0600 $48", "> $055d $08 $12",
+commands = ["break $d90a", "g", "delete", "> $055d $08 $12", setup_return("S"),
             "break $c2f6", "g", "delete", f'bload "{work}/test.bin" 0 $2000']
 commands += [f'bsave "{work}/mode.bin" 0 $fb55 $fb55']
 for stage in ("first", "second", "done"):

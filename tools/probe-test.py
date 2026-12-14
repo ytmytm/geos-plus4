@@ -10,7 +10,7 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
 def probe(replies, expected, busy=False, writes=0, unit=9):
     cpu = MPU()
     m = cpu.memory
-    for part in ("BRIDGE", "PROBE"):
+    for part in ("BRIDGE", "PROBE", "MENU"):
         start, run, size = (labels[f"__{part}_{key}__"] for key in ("LOAD", "RUN", "SIZE"))
         m[run:run+size] = rom[start-0x8000:start-0x8000+size]
     code = Path("build/tdisk-0400.bin").read_bytes()
@@ -21,8 +21,16 @@ def probe(replies, expected, busy=False, writes=0, unit=9):
     cpu.pc = labels["probe"]
     cpu.stPushWord(0x3fff)
     names = []
+    uploading = False
     for _ in range(400000 if busy else 12000):
         if cpu.pc == 0x4000:
+            if writes and not uploading:
+                assert cpu.a == 2 and names == [b""]
+                uploading = True
+                m[labels["profiles"]+unit-8] = cpu.a
+                cpu.pc = labels["uploadAll"]
+                cpu.stPushWord(0x3fff)
+                continue
             break
         if cpu.pc < 0xff00:
             cpu.step()
@@ -52,7 +60,7 @@ def probe(replies, expected, busy=False, writes=0, unit=9):
         assert names == [b"", b"I"] + commands
     else:
         assert names == [b"", b"U9"][:len(replies)]
-    assert cpu.a == expected
+    assert cpu.a == ((0 if expected else unit-7) if writes else expected)
     assert bytes(m[0x5c06:0x5dfa]) == code
 
 

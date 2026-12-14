@@ -1,6 +1,7 @@
-; BASIC POKE 1536,82 before the GEOS function key requests a fresh RAM1541.
+; The menu requests a fresh Hannes disk.
 ; Do not consume a bank until we have both a verified pool and a slot.
-RAM_REQUEST = $0600
+.export ramChoice
+ramChoice: .byte 0
 RAM_BAM = $1000 + (17*21-PAGES_PER_BANK)*256
 .export initRAM
 ; Return a GEOS unit number in X or zero when no RAM disk fits.
@@ -27,11 +28,8 @@ noRAM:
 foundSlot:
     rts
 initRAM:
-    lda RAM_REQUEST
-    cmp #'R'
-    bne noRAM
-    lda #0
-    sta RAM_REQUEST
+    lda ramChoice
+    beq noRAM
     jsr ramSlot
     cpx #0
     beq noRAM

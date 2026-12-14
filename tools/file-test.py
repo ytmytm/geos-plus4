@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from setup_return import setup_return
 
 native = len(sys.argv) > 2
 boot = int(sys.argv[2]) if native else 8
@@ -38,10 +39,9 @@ for number, kind in enumerate((*kinds, "0", "0"), 8):
     disk.write_bytes(image)
     flags.extend([f"-drive{number}truedrive", f"-{number}", disk.resolve()])
 commands = ["break $d90a", "g", "delete", f"> $ae ${boot:02x}"]
-if not native:
-    commands.append("> $0600 $52")
+commands += ["> $055d $08 $12", setup_return("" if native else "R")]
 (work/"boot.bin").unlink(missing_ok=True)
-commands += ["> $055d $08 $12", "break $09a9", "g", "delete",
+commands += ["break $09a9", "g", "delete",
              f'bsave "{work}/boot.bin" 0 $8489 $8491',
              "break $c2f6", "g", "delete", f'bload "{fixture}" 0 $2000']
 for unit in units:

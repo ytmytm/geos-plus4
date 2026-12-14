@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from setup_return import setup_return
 
 work = Path("build/swap")
 work.mkdir(exist_ok=True)
@@ -14,7 +15,7 @@ for number, kind in enumerate(("1541", "1551"), 8):
     flags.extend([f"+trapdevice{number}", f"-drive{number}type", kind,
                   f"-drive{number}truedrive", f"-{number}", disk.resolve()])
 
-commands = ["break $d90a", "g", "delete", "> $0600 $52", "> $055d $08 $12"]
+commands = ["break $d90a", "g", "delete", "> $055d $08 $12", setup_return("R")]
 actions = ["boot", "keyC", "keyA", "dropA", "keyB", "dropB", "keyA", "keyB", "keyA"]
 for i, action in enumerate(actions):
     for suffix in ("bin", "iec"):

@@ -18,7 +18,7 @@ class Matrix(list):
                 return 253 if self.bounce in (600, 500, 300) else 255
             if self.key and self[0xfd30] in (0, self.key[0]):
                 mask = self.key[1]
-                if self[0xfd30] == 239:
+                if self[0xfd30] == 239 or self[0xfd30] == 253 and mask == 32:
                     self.key = None
                     self.bounce = 601
                 return 255 ^ mask
@@ -45,6 +45,7 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
     manual = False
     contacts = {"A": (253, 4), "B": (247, 16), "C": (251, 16), "D": (251, 4),
                 "R": (251, 2), "RETURN": (254, 2)}
+    contacts["S"] = (253, 32)
     contacts["I"] = (239, 2)
     contacts[" "] = (127, 16)  # SPACE has no menu action
     queue = iter([*keys, "RETURN"] if keys is not None else [None])
@@ -100,10 +101,17 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
     else:
         assert manual
     assert m[labels["inputChoice"]] == (keys or "").count("I") % 5
-    assert m[0x600] == (82 if ram else 0)
+    assert m[labels["ramChoice"]] == int(ram)
+    assert m[labels["cacheMode"]] == (banks if (keys or "").count("S") % 2 else 0)
+    line = 0x6400+40*5+21
+    size = {0:"NONE",3:"256 KB",15:"1024 KB"}[banks]
+    assert m[line:line+8] == [ord(c) & 63 for c in size.ljust(8)]
     assert m[base:base+4] == profiles
 
 
+exercise([1, 0, 0, 1], 15, 8, "SR", 8, True, 9)
+exercise([1, 0, 0, 1], 3, 8, "SS", 8, False, 9)
+exercise([1, 0, 0, 1], 0, 8, "SR", 8, False, None)
 exercise([1, 0, 0, 1], 3, 8, "IDBR", 11, True, 10)
 exercise([3, 2, 1, 1], 3, 11, "IIBAR", 8, False, None)
 exercise([0, 0, 1, 0], 0, 10, "IIIABDR", 10, False, None)
