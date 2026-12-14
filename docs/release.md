@@ -30,13 +30,14 @@ Setup remembers the last accepted choices in RAM. Without a usable saved selecti
 
 | Drive | Medium in this build | Physical address |
 |---|---|---|
+| SD2IEC prototype | Pre-mounted D64 | IEC #8–11, tested at #8 |
 | IEC 1541 | D64 | #8–11 |
 | IEC 1571 in double-sided mode | D71 | #8–11 |
 | IEC 1581 | D81 | #8–11 |
 | 1551 or Pi1551 in 1551 mode | 35-track disk or D64 | TCBM #8 or #9 |
 | TCBM2SD protocol | `GEOS.D64` in the startup directory | TCBM #8 or #9 |
 
-Standard SD2IEC firmware does not support the [Plus/4 turbo protocol](drivers.md#sd2iec-compatibility).
+**Experimental SD2IEC support.** Mount a working copy of GEOS.D64 before starting the ROM. The [new driver](drivers.md#sd2iec-compatibility) uses the existing GEOS fastloader in SD2IEC firmware. No firmware patch is required. The prototype passed a simulated AVR and Plus/4 boot. Physical timing, firmware variants and SD card writes still need testing. Use disposable images.
 
 The ROM supplies the turbo code, including TDISK for the 1551. Both parallel ports are detected independently. Two drives may use the same protocol or different ones. On a TCBM2SD mount error, check the DOS status, then press **Return** to retry or choose another drive.
 
@@ -51,7 +52,7 @@ GEOS has four slots, A–D (#8–11). DeskTop has three icons. With A, B and C p
 * A soft reset can retain a matching RAM disk. Changing its type or starting with it disabled can destroy its contents. Save important files elsewhere.
 * Desk accessories can save application memory in the expansion even with caching off. Without a usable pool GEOS uses its disk swap file.
 
-The cache serves the 1541, 1551, 1571 and 1581. Switching drives or returning from an application can reuse cached data. A physical header check may still cause disk activity. A mismatch, a detected disk change or a write invalidates that drive’s entries. TCBM2SD and RAM disks bypass the cache. **Disable caching if images can change silently with identical headers.** See [cache behavior and measurements](hannes.md#shared-shadow).
+The cache serves the 1541, 1551, 1571 and 1581. Switching drives or returning from an application can reuse cached data. A physical header check may still cause disk activity. A mismatch, a detected disk change or a write invalidates that drive’s entries. SD2IEC, TCBM2SD and RAM disks bypass the cache. **Disable caching if images can change silently with identical headers.** See [cache behavior and measurements](hannes.md#shared-shadow).
 
 ### Input
 
@@ -76,6 +77,7 @@ This is a private test build. The following results describe emulator tests. Kee
 | Evidence | Coverage |
 |---|---|
 | `make stage-check` | Reference byte checks, simulated driver I/O, BAM allocation, startup, switching, DeskTop and Hannes logic |
+| `make sd2iec-test` | SD2IEC loader recognition, timed AVR transfers, DeskTop boot and reload, verification and BASIC return |
 | `make stage-vice` | xplus4 3.10 with true drives, BASIC keys and resets, two 1551s, IEC boot on D, native file operations, swaps, cache, RAM disks and warm starts |
 | [Pi1551 backend tests](drivers.md#mixed-tcbm-pair) | Separate browser and emulated 1551 paths, including mixed ports and A → B → A reads |
 | [Input tests](input.md#plus4-calibration) and [DeskTop copy](desktop.md#why-an-empty-d81-was-full-on-the-second-batch) | Injected input and file operations on disposable images |

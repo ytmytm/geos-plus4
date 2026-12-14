@@ -2,7 +2,7 @@
 
 [Draft release notes](docs/release.md) · [Local build requirements](docs/sources.md) · [Source layout](#source-layout)
 
-This private build runs on a **64 KiB Plus/4 with a 32 KiB GEOS ROM and a matching DeskTop disk**. A single IEC drive at #11 is enough. The [startup menu](docs/rom.md#keyboard-setup) detects IEC 1541/1571/1581 and both TCBM positions independently. Each parallel port can use the 1551 or TCBM2SD protocol. Optional Hannes memory adds a RAM disk, shared cache and desk accessory storage.
+This private build runs on a **64 KiB Plus/4 with a 32 KiB GEOS ROM and a matching DeskTop disk**. A single IEC drive at #11 is enough. The [startup menu](docs/rom.md#keyboard-setup) detects IEC 1541/1571/1581 and both TCBM positions independently. Each parallel port can use the 1551 or TCBM2SD protocol. The experimental [SD2IEC driver](docs/drivers.md#sd2iec-compatibility) uses stock GEOS fastloader support with a pre-mounted D64. Optional Hannes memory adds a RAM disk, shared cache and desk accessory storage.
 
 [GEOS slots A–D](docs/devices.md#boot-from-basic) correspond to #8–11. The ROM supplies the kernel and drivers. Once DeskTop starts, you can remove the boot disk. Returning to DeskTop requires the paired `DESK TOP` on any active drive.
 
@@ -77,6 +77,7 @@ Use focused tests while editing. At a milestone, `make stage-check stage-vice` b
 | `make native-sector-test` | Exercise both native IEC servers, including media replacement and persistent writes in xplus4. |
 | `make native-file-test` | Boot each native volume and check GEOS file operations on both drives. |
 | `make bam-test` | Check every D71 and D81 bitmap position and paging errors with py65. |
+| `make sd2iec-test` | Run SD2IEC firmware routines in simavr against py65 and a private xplus4. See [test prerequisites](docs/drivers.md#reproducing-the-sd2iec-test). |
 | `make stage-vice` | Stock xplus4 with two 1551s, IEC boot on D, four slots, RAM drives and multi-sector files. |
 | `make pair` | Local ROM and patched D64, D71 and D81 with checksums. Requires the local GEOS inputs. |
 | `make warm-test` | Relaunch from C1 after soft reset and after Options → BASIC. Check preferences, kernel reuse, full unpacking and the RAM disk label. |

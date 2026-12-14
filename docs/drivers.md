@@ -76,7 +76,7 @@ The selector is saved during boot while the high RAM is writable under ROM. The 
 | Resident bytes in build/desktop.map | Offset in build/high.prg including header | Purpose |
 |---|---|---|
 | $CEDB | $0F9D | Runtime cartridge selector $05, $0A or $0F |
-| $CEDC–$CEDF | $0F9E–$0FA1 | A–D profiles, 0 absent, 1 IEC 1541, 2 original 1551, 3 TCBM2SD, 4 RAM1541, 5/6 fixed 1551 A/B, 7/8 fixed TCBM2SD A/B, 9 IEC 1571, 10 IEC 1581, 11 RAM1571, 12 RAM1581 |
+| $CEDC–$CEDF | $0F9E–$0FA1 | A–D profiles, 0 absent, 1 IEC 1541, 2 original 1551, 3 TCBM2SD, 4 RAM1541, 5/6 fixed 1551 A/B, 7/8 fixed TCBM2SD A/B, 9 IEC 1571, 10 IEC 1581, 11 RAM1571, 12 RAM1581, 13 SD2IEC |
 | $CEE0 | $0FA2 | Active driver kind |
 | $CEE1–$CF79 | $0FA3–$103B | Selection, cache entry and two spare bytes |
 | $D51D–$D54B | $15DF–$160D | 29-byte bridge template and non-disk selection |
@@ -204,11 +204,25 @@ See [BAM handling](bam.md#implemented-file-operations) for the independent GEOS 
 
 ## SD2IEC compatibility
 
-**Stock SD2IEC cannot run this ROM’s IEC turbo protocol.** This is a source comparison against the [official firmware archive](https://www.sd2iec.de/sd2iec-current-sources.tar.gz), version `1.0.0atentdead0-57-ge2dd332`, SHA-256 `3ed91d11a7d157dab08a2634f7fb0beb878993c38a9a1e00d6652a6f567d8263`. The archive URL tracks the current release. No physical SD2IEC was tested.
+The [SD2IEC driver](../src/drivers/sd2iec.s) uses the existing GEOS loader in stock firmware. Select a mounted 35-track D64 containing the matching DESK TOP. The user must have a firmware build with CONFIG_LOADER_GEOS enabled. The prototype does not identify the mounted image format. It bypasses the shared cache even if another drive uses it.
 
-1. **Detection.** The [ROM probe](../src/boot/cart.s) matches three CBM banners exactly. The normal SD2IEC version string in `src/errormsg.c` fails that test. File-backed M-R emulation helps the original GEOS Configure identify a drive. Our probe reads channel 15.
-2. **Upload.** In firmware `src/doscmd.c`, handle_memwrite checks the cumulative CRC after each M-W packet. On M-E, run_loader requires both a recognized loader and the corresponding entry address. The GEOS 1541 entries use $03DC or $03E2, the 1571 uses $03FF and the 1581 uses $040F. All three [Plus/4 servers](../src/drivers/iec1541.inc) start at $0300. For an unmatched upload the firmware reports error 98.
-3. **Protocol.** Firmware `src/fl-geos.c` receives length-prefixed command blocks with two-byte routine addresses. Its AVR and LPC implementations sample pairs of bits at fixed intervals. The [Plus/4 link](../src/drivers/iec-wire.inc) acknowledges each bit on the opposite line to tolerate TED delays. It uses single-byte commands, including $02 to read a sector. Adding CRC entries alone would still leave incompatible signaling and commands.
+The [ROM](../src/boot/cart.s) matches the channel 15 prefix `73,SD2IEC V` and assigns profile 13. It sends `4D 2D 57 00 03 02 45 C7` as a binary M-W command. Starting from $FFFF, the two payload bytes produce CRC $B272. In firmware `src/doscmd.c`, handle_memwrite selects FL_GEOS_S23_1541 and the 1 MHz transfer functions. M-E $03DC enters load_geos. On re-entry the firmware can reuse previous_loader. A stale partial upload, missing loader support or device reset can invalidate this sequence.
+
+The firmware receives length-prefixed command blocks in reverse order. Its shared `src/fl-geos.c` handler accepts the combined 1571 read ($04AF) and write ($05FE) commands even with 1541 timing. These save a separate status request. A read delivers 256 bytes backwards followed by a one-byte status block. Verification consumes the complete transfer even after a mismatch. Renumbering uses $0439 and quit uses $0420. This combination depends on the tested handler’s dispatch table.
+
+The Plus/4 forces slow clock with $FF13 bit 1 and restores it on return. Each byte starts with a falling CLK edge outside the two TED attribute fetch lines. The sender writes four pairs at CPU cycles 7, 18, 31 and 44 from the edge. The receiver accounts for a stable cassette input on bit 4 of $01. Between bytes the firmware can wait for the next edge. The standard Plus/4 drive servers use a different bit-by-bit handshake.
+
+### Reproducing the SD2IEC test
+
+The [official source archive](https://www.sd2iec.de/sd2iec-current-sources.tar.gz) used here is `1.0.0atentdead0-57-ge2dd332`, SHA-256 `3ed91d11a7d157dab08a2634f7fb0beb878993c38a9a1e00d6652a6f567d8263`. The archive URL tracks the current release. Extract it under `build/sd2iec-review` with the top-level directory stripped, or set `SD2IEC_SRC` to an unpacked source tree.
+
+Run `make sd2iec-test` with the normal pair prerequisites, avr-gcc, avr-libc, avr-objcopy, a host C compiler, libsimavr development files and the local VICE 3.10 build. No firmware image is flashed. All generated files and the private xplus4 stay in `build/sd2iec/`.
+
+* [Build](../tools/sd2iec/build.py) compiles the original loader tables, M-W and M-E handlers, GEOS block routines and AVR fastloader assembly for an ATmega1284P at 8 MHz. The fixture replaces SD storage, peripherals and DOS command delivery. The host and simulated AVR share wired-AND CLK and DATA.
+* [py65](../tools/sd2iec/test.py) checks error 98 for a wrong CRC, correct recognition, all 256 byte values with cassette input low and high, write protection, mismatches, readback and address changes through #16.
+* [xplus4](../tools/sd2iec/vice.py) boots the 32 KiB ROM in C1 on PAL with 64 KiB and one virtual device at #8. VICE supplies the banner and forwards DOS packets. The actual turbo transfers run through the CPU port with TED active. The test checks the disk header, DeskTop entry and MainLoop, EnterDeskTop reload, a write on the in-memory D64, positive and negative verify, M-E restart, readback and return to BASIC.
+
+Both tests passed with simavr 1.6. They do not measure electrical timing, oscillator drift, card latency or durability. Test physical SD2IEC on disposable media before relying on writes. D71, D81, image changes, other firmware revisions and mixed physical buses remain unverified.
 
 ### Upload comparison
 
@@ -219,7 +233,3 @@ After `make pair`, use the bytes of each `build/drive*.bin` server in upload ord
 | 1541 | 950 | $23B5 | $00AE | $1668 | $2D22 | $3BE4 |
 | 1571 | 350 | $E049 | $925F | $4FBA | $6996 | $B473 |
 | 1581 | 450 | $D603 | $5F24 | $6AB6 | $3400 | $0192 |
-
-### Possible implementation
-
-To keep the Plus/4 turbo link, add a dedicated firmware handler and a ROM probe for that capability. Use a stable protocol identifier independent of the drive code and slot byte. Start with a mounted D64, cache off, and verify boot, sector reads, write verification on a disposable image, IEC renumbering and return to DOS. Enable caching only after the handler reports image changes reliably. Stock firmware would require a separate host transport. Its README documents U1/U2 for mounted D64 images.
