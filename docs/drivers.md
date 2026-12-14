@@ -189,3 +189,9 @@ The measured 2.27× speedup covers the entire startup to MainLoop. Physical hard
 `make file-test` runs the [file client](../src/file-test.s) in xplus4 with Hannes 256 KiB, C1 and disposable D64 copies on a true 1551 A and a true 1541 B. The startup request assigns RAM1541 to C. On each of C, B and A the client calls SaveFile with an APPL_DATA header and 509 bytes. This forces a one-byte final data block after two full blocks of 254 bytes each. A fourth block stores the header.
 
 After OpenDisk, FindFile supplies the T/S for ReadFile. The host checks a different pattern per unit, three trailing guard bytes, the change in free block count, all 35 BAM entries after DeleteFile and FILE_NOT_FOUND from the second lookup. All three units passed in VICE. The test uses the GEOS file API throughout. It does not cover VLIR, power loss, physical media or a nearly full directory.
+
+## Native IEC sector tests
+
+`make native-sector-test` runs xplus4 3.10 with true 1571 (310654-05) or 1581 (318045-02) on #8. It creates a disposable D71 or D81 with distinct bytes on the first and last sectors. The Plus/4 test at $2000 uploads the [server](../src/drive-native.s) via M-W and starts it via M-E. The servers share the [two-wire protocol](../src/iec-wire.inc) with the 1541. The 1571 uses U0>M1 and job 4 at $0700. The 1581 uses DOS $FF54 and job 3 at $0600. A successful RAM readback after job $90 initially hid an unchanged disk image on the 1581. Flushing with $FF6C and job $86 made the change persistent.
+
+Both tests read T1 S0 and the final sector (T70 S16 or T80 S39), write the latter, verify correct and incorrect buffers, renumber to #10 and read back after a fresh M-E. The test compares the complete image after emulator exit. This is separate from the DeskTop boot and allocation tests.

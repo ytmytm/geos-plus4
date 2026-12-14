@@ -1,0 +1,110 @@
+; Native 1571 and 1581 jobs over the same Plus/4 turbo protocol.
+; The 1581 DOS calls follow the GEOS driver disassembled by
+; Maciej Witkowiak and Michael Steil (drv/drv1581.s).
+.setcpu "6502"
+.include "iec1541.inc"
+.ifdef D81
+via = $4001
+buffer = $0600
+job = $05
+track = $11
+.else
+via = $1800
+buffer = $0700
+job = $04
+track = $0e
+.endif
+.code
+entry:
+    php
+    sei
+    lda $73
+    pha
+    lda #0
+    sta via
+    jsr turnaround
+    lda #1
+    jsr sendByte
+loop:
+    jsr recvByte
+    beq exit
+    cmp #TURBO_INIT
+    beq ready
+    cmp #TURBO_LISTEN
+    bcs change
+    pha
+    jsr recvByte
+    sta track
+    jsr recvByte
+    sta track+1
+    pla
+    cmp #TURBO_WRITE
+    beq write
+    lda #$80
+    jsr submit
+    jsr report
+    lda job
+    cmp #1
+    bne loop
+    ldy #0
+:   lda buffer,y
+    jsr sendByte
+    iny
+    bne :-
+    jmp loop
+write:
+    jsr Drv_RecvWord
+    lda #$90
+    jsr submit
+.ifdef D81
+    lda job
+    cmp #1
+    bne :+
+    ldx #3
+    jsr $ff6c
+    lda #$86
+    jsr submit
+:
+.endif
+    jsr report
+    jmp loop
+ready:
+    jsr turnaround
+    lda #1
+    jsr sendByte
+    jmp loop
+change:
+    sta $77
+    eor #$60
+    sta $78
+exit:
+    jsr turnaround
+    lda #1
+    jsr sendByte
+    pla
+    sta $73
+    plp
+    rts
+report:
+    jsr turnaround
+    lda job
+    jmp sendByte
+submit:
+    sta job
+.ifdef D81
+    ldx #3
+    jsr $ff54
+    sei
+    lda job
+    bne :+
+    inc job
+:
+.else
+    cli
+:   bit job
+    bmi :-
+    sei
+.endif
+    rts
+.include "iec-wire.inc"
+    .res (25-((*-entry) .mod 25)) .mod 25, 0

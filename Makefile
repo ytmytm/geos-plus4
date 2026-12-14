@@ -202,3 +202,15 @@ stage-vice: phoenix-test both-test iec-test slots-test swap-test shadow-test ram
 .PHONY: phoenix-test
 phoenix-test: cart
 	python3 tools/phoenix-test.py "$(VICE_BUILD)/src/xplus4"
+
+.PHONY: native-drivers native-sector-test
+native-drivers:
+	mkdir -p build
+	ca65 -g src/drive-native.s -o build/drive1571.o
+	ld65 -C src/drive1541.cfg build/drive1571.o -o build/drive1571.bin -m build/drive1571.map
+	ca65 -g -D D81 src/drive-native.s -o build/drive1581.o
+	ld65 -C src/drive1541.cfg build/drive1581.o -o build/drive1581.bin -m build/drive1581.map
+
+native-sector-test: iec-driver native-drivers
+	python3 tools/native-test.py "$(VICE_BUILD)/src/xplus4" 1571
+	python3 tools/native-test.py "$(VICE_BUILD)/src/xplus4" 1581
