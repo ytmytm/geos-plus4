@@ -1,0 +1,70 @@
+--- a/src/joyport/joyport.c
++++ b/src/joyport/joyport.c
+@@ -1285,7 +1285,7 @@
+     },
+ #ifdef HAVE_LIGHTPEN
+     { JOYPORT_ID_LIGHTPEN_U,       /* device id */
+-      VICE_MACHINE_LIGHTPEN,       /* emulators this device works on */
++      VICE_MACHINE_LIGHTPEN | VICE_MACHINE_PLUS4,
+       lightpen_u_joyport_register, /* resources init function */
+       NULL,                        /* resources shutdown function */
+       NULL                         /* cmdline options init function */
+--- a/src/plus4/plus4.c
++++ b/src/plus4/plus4.c
+@@ -414,7 +414,7 @@
+ {
+     "SIDCard control port",
+     1,                  /* has a potentiometer connected to this port */
+-    0,                  /* has NO lightpen support on this port */
++    1,                  /* virtual pen via SID POT inputs */
+     0,                  /* has NO joystick adapter on this port */
+     1,                  /* has output support on this port */
+     1,                  /* has +5vdc line on this port */
+--- a/src/joyport/lightpen.c
++++ b/src/joyport/lightpen.c
+@@ -480,8 +480,28 @@
+ };
+ #endif
+ 
++/* Virtual tablet on SIDCart, PAL normal borders. No TED interrupt. */
++static uint8_t pen_x = 255, pen_y = 255;
++
++static uint8_t pen_read_x(int port)
++{
++    (void)port;
++    return pen_x;
++}
++
++static uint8_t pen_read_y(int port)
++{
++    (void)port;
++    return pen_y;
++}
++
+ int lightpen_u_joyport_register(void)
+ {
++    if (machine_class == VICE_MACHINE_PLUS4) {
++        lightpen_u_joyport_device.name = "Virtual SID pen (PAL)";
++        lightpen_u_joyport_device.read_potx = pen_read_x;
++        lightpen_u_joyport_device.read_poty = pen_read_y;
++    }
+     return joyport_device_register(JOYPORT_ID_LIGHTPEN_U, &lightpen_u_joyport_device);
+ }
+ 
+@@ -565,6 +585,16 @@
+         return;
+     }
+ 
++    if (lightpen_enabled && machine_class == VICE_MACHINE_PLUS4) {
++        lightpen_value = 0;
++        pen_x = pen_y = 255;
++        if (x >= 32 && x < 352 && y >= 40 && y < 240) {
++            pen_x = (uint8_t)(45 + (x - 32) * 181 / 319);
++            pen_y = (uint8_t)(249 - (y - 40));
++            lightpen_value = (buttons & LP_HOST_BUTTON_LEFT) ? JOYPORT_LEFT : 0;
++        }
++        return;
++    }
+     if ((!lightpen_enabled) || (chip_timing_callback[window] == NULL) || (chip_trigger_callback == NULL)) {
+         return;
+     }
