@@ -64,7 +64,6 @@ def test(selector, masked):
         cpu.pc = entry
         cpu.a = unit
         cpu.p = cpu.UNUSED | masked
-        # SD2IEC first installs the IEC overlay and patches its transport.
         for _ in range(10000):
             if cpu.pc == ret:
                 break
@@ -95,8 +94,6 @@ def test(selector, masked):
                     if kind >= 11:
                         transport = (out/"ram-native.bin").read_bytes()
                         expected = expected[:76]+transport[76:]+expected[len(transport):]
-                if kind == 13:
-                    expected = (out/"sd2iec.overlay").read_bytes()
                 if kind == 4:
                     expected = (out/"ramdisk.overlay").read_bytes()
                 if kind in (5, 6):
@@ -156,6 +153,8 @@ print("SetDevice A -> B -> A, C0/C1/C2, IRQ, stack, vectors and failure paths OK
 # A dead peer leaves both IEC inputs high. Exercise the real polling loop.
 class SilentIEC(list):
     def __getitem__(self, addr):
+        if addr == 0xff1d:
+            return (cpu.processorCycles // 57) % 312 & 255
         if addr == 1:
             return super().__getitem__(addr) | 0xc0
         return super().__getitem__(addr)

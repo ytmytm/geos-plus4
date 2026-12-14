@@ -19,7 +19,10 @@ PROFILE_1581 = 10
 PROFILE_RAM71 = 11
 PROFILE_RAM81 = 12
 PROFILE_SD2IEC = 13
-SD2IEC_CHANGE = $96cd
+ACTIVE_KIND = BANK_SAVE+5
+CALL_SERVICE = $cf48
+IEC_START = $10             ; add low ROM selector, bit 5 selects SD2IEC
+IEC_START_SD = $30
 SD2IEC_EXEC = $03dc
 
 ; Private cartridge services, called with the interrupt mask set.

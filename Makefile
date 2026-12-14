@@ -158,8 +158,6 @@ iec-driver: check
 	ld65 -C src/drivers/drive1541.cfg build/drive1541.o -o build/drive1541.bin -m build/drive1541.map -Ln build/drive1541.lbl
 	ca65 -g src/drivers/iec1541.s -o build/iec1541.o
 	ld65 -C src/drivers/iec1541.cfg build/iec1541.o -o build/iec1541.overlay -m build/iec1541.map -Ln build/iec1541.lbl
-	ca65 -g src/drivers/sd2iec.s -o build/sd2iec.o
-	ld65 -C src/drivers/iec1541.cfg build/sd2iec.o -o build/sd2iec.overlay -m build/sd2iec.map -Ln build/sd2iec.lbl
 
 # Optional firmware co-simulation. Also accept locally extracted Ubuntu
 # libsimavr packages so the integration suite needs no system install.
@@ -179,6 +177,8 @@ sd2iec-test: pair
 
 .PHONY: iec-test
 iec-test: pair
+	python3 tools/iec-test.py "$(VICE_BUILD)/src/xplus4" 8 c0
+	python3 tools/iec-test.py "$(VICE_BUILD)/src/xplus4" 10 c2 -ntsc
 	python3 tools/iec-test.py "$(VICE_BUILD)/src/xplus4" 11
 
 .PHONY: shadow-test

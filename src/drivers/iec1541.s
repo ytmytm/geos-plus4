@@ -43,8 +43,8 @@ borderFlag: .byte 0
     keep $900e, $9012
     .word verify
     keep $9014, $904d
-
 .endif
+.ifdef NATIVE
 ; The $0100 gateway runs with IRQ masked and uses the Plus/4 318004-05 serial routines for M-E.
 gateway:
     jsr SELECT_ROM_AT_BORDER
@@ -84,9 +84,75 @@ runGate:
     dex
     bpl :-
     rts
-.ifdef NATIVE
     .res $97-(*-base), $ea  ; preserve the RAM driver entry points
 .else
+start:
+    lda _turboFlags,y
+    and #$10
+    beq :+
+    tay                     ; parked at #16
+:   lda BANK_SAVE
+    and #3
+    ora #IEC_START
+    ldx ACTIVE_KIND
+    cpx #PROFILE_SD2IEC
+    bne :+
+    ora #IEC_START_SD
+:   jsr CALL_SERVICE
+    lda #10
+    sta CPU_DATA
+    ldx #0
+:   bit CPU_DATA
+    bpl :+
+    dex
+    bne :-
+badReply:
+    jmp timeout
+:   rts
+releaseBus:
+    ldy curDrive
+    lda #0
+    sta _turboFlags,y
+    lda #8
+    sta CPU_DATA
+    jmp noSync
+cacheReply:
+    ; Keep a damaged reply out of the Hannes swap-file command range.
+    tax
+    and #$ec
+    cmp #SHADOW_RESET
+    bne badReply
+    txa
+    jmp SHADOW_CALL
+lastByte:
+    jsr receive
+    ldx #10
+    stx CPU_DATA
+    rts
+
+; Wait for a safe line before the CLK edge. TED fetches attributes on
+; scroll and scroll+1. Leave two more lines for the timed part of a byte.
+window:
+    lda #8
+    sta CPU_DATA
+    lda $ff1d
+    sec
+    sbc $ff06
+    and #6
+    beq window
+    cmp #6
+    bcs window
+    rts
+    pad $90b0
+; Each nibble holds an inverted IEC output pair and cassette idle.
+highPairs:
+.repeat 16,n
+    .byte $88 | ((n&1)<<1) | ((n&2)>>1) | ((n&4)<<3) | ((n&8)<<1)
+.endrepeat
+lowPairs:
+.repeat 16,n
+    .byte $88 | ((n&2)>>1) | ((n&8)>>2) | ((n&1)<<4) | ((n&4)<<3)
+.endrepeat
     pad $90d2
     jmp newDisk
     keep $90d5, $923e
@@ -107,10 +173,20 @@ request:
 op: .byte 0
 bits: .byte 0
 savedSP: .byte 0
-ticks: .word 0
+ticks: .byte 0
+.ifndef NATIVE
+mismatch: .byte 0
+length:
+    pha
+    jsr sync
+    pla
+    jmp sendBoundary
+.else
+    .byte 0
 renumber:
     ora #TURBO_LISTEN
     jmp request
+.endif
 .ifndef NATIVE
     pad $925e
     keep $925e, $9270
@@ -124,6 +200,48 @@ readSector:
     lda #TURBO_READ
     bne request
 
+.ifndef NATIVE
+; SD2IEC samples CLK/DATA at 15, 29, 43 and 59 us. Force TED slow
+; clock for the transaction. Write the four pairs at cycles 7,18,31,44.
+send:
+    sta bits
+    and #15
+    tax
+    lda bits
+    lsr
+    lsr
+    lsr
+    lsr
+    ora #<highPairs
+    sta index+1
+    jsr window
+    lda #11
+    sta CPU_DATA
+index:
+    lda highPairs
+    sta CPU_DATA
+    lsr
+    lsr
+    lsr
+    lsr
+    sta CPU_DATA
+    lda lowPairs,x
+    bit bits
+    nop
+    sta CPU_DATA
+    lsr
+    lsr
+    lsr
+    lsr
+    nop
+    sta CPU_DATA
+    jsr delay
+    lda #10
+    sta CPU_DATA
+delay:
+    rts
+    pad $92b0
+.else
 ; Pull DATA low for one, CLK low for zero. Wait for the peer to
 ; acknowledge on the other wire before releasing our own output.
 send:
@@ -158,6 +276,7 @@ release:
     bne nextBit
     rts
 
+.endif
 ; GEOS callers may carry an error in X across ExitTurbo.
 leave:
     stx previousX
@@ -168,6 +287,10 @@ leave:
 :   rts
 previousX: .byte 0
 .ifndef NATIVE
+timeout:
+    ldx savedSP
+    txs
+    jmp releaseBus
     pad $92ca
     rts
     keep $92cb, $92d8
@@ -183,6 +306,58 @@ writeSector:
 invalid:
     rts
 
+.ifndef NATIVE
+; SD2IEC changes the two lines at 18,28,39,51 us. The first
+; two pairs are inverted. Discard the unrelated CPU port bits.
+receive:
+    jsr window
+    lda #11
+    sta CPU_DATA
+    nop                     ; cover the entire 1541 seven-cycle CLK poll
+    lda #8
+    sta CPU_DATA
+    ; P4 may be high with the cassette disconnected. It is XORed
+    ; into CLK samples 1 and 3. Cancel the stable level in bits 3 and 4.
+    lda CPU_DATA
+    and #$10
+    beq :+
+    ora #8
+:   sta mask+1
+    lda CPU_DATA
+    and #$c0
+    lsr
+    lsr
+    eor CPU_DATA
+    lsr
+    lsr
+    lsr
+    lsr
+    tax
+    lda CPU_DATA
+    and #$c0
+    lsr
+    lsr
+    eor CPU_DATA
+    and #$f0
+    ora decode,x
+mask:
+    eor #0
+    rts
+decode:
+.repeat 16,n
+    .byte 15 ^ (((n&1)<<3) | (n&6) | ((n&8)>>3))
+.endrepeat
+
+small:
+    pha
+    lda #4
+    jsr send
+    pla
+    jmp sendBoundary
+    pad $9331
+    keep $9331, $957a
+    .include "geos-iec.inc"
+.else
 receive:
     ldx #8
 nextInput:
@@ -226,11 +401,6 @@ park:
 reject:
     ldx #DEV_NOT_FOUND
     rts
-.ifndef NATIVE
-    pad $9331
-    keep $9331, $957a
-
-.endif
 transaction:
     sta op
     php
@@ -402,7 +572,6 @@ tick:
     sta _turboFlags,y
     jmp failed
 :   rts
-.ifdef NATIVE
     ; The shared Hannes replacement keeps all native transport targets.
     .assert newDisk = $9097 .and verify = $909b .and enter = $90a5, lderror, "RAM entry"
     .assert _ReadBuff = $90b4 .and readSector = $90bc .and leave = $9101, lderror, "RAM read"
@@ -413,6 +582,4 @@ tick:
     .res NATIVE_STATE-DISK_BASE-(*-base), $ea
     .res NATIVE_SIZE, 0
     .assert *-base = $6d2, error, "native state overlaps Add2"
-.else
-    pad $96d2
 .endif

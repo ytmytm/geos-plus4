@@ -30,18 +30,22 @@ start:
     sta via
     sta $22
     sta $48
-    jsr turnaround
-    lda #1
-    jsr sendByte
+    ; Keep DATA low at block boundaries. M-E returns with CLK released.
+    ldy #0
+:   dey
+    bne :-
+    jsr busy
+    lda #4
+:   bit via
+    beq :-
 DriveLoop:
     jsr D_DUNK8
-    ; Let the motor coast down on a long idle, as in GEOS 64.
     LoadB $1805, $c0
 idle:
     jsr sense
-    lda via
-    and #5
-    bne command
+    lda #4
+    bit via
+    beq command
     bit $1805
     bmi idle
     dec $48
@@ -49,60 +53,70 @@ idle:
     jsr D_DUNK8_2
     jmp DriveLoop
 command:
-    jsr recvByte
+    ; The host sends a length byte and then the command in reverse.
+    ldy #1
+    jsr recv
+    cmp #5
+    bcs exitTurbo
+    tay
     beq exitTurbo
-    cmp #TURBO_LISTEN
-    bcc :+
-    sta $77                 ; DOS LISTEN and TALK addresses
-    eor #$60
-    sta $78
-    bcs exitTurbo           ; carry from CMP #TURBO_LISTEN
-:   cmp #TURBO_INIT
-    bne block
-    ; DeskTop calls NewDisk even for a page change on the same volume.
+    jsr recv
+    cmp #$87                 ; private sensor query, no disk job
+    bne :+
     jsr sense
     lda state
-    cmp #SHADOW_LOOKUP
-    bne init
-    lda $00
-    cmp #1
-    beq status
-init:
-    jsr invalidate
-    jsr D_DUNK8_1
-    jsr Drv_NewDisk
-    jmp status
-block:
-    pha
-    jsr recvByte
-    sta DDatas
-    jsr recvByte
-    sta DDatas+1
-    pla
-    cmp #TURBO_WRITE
-    beq write
-    jsr cachedRead
-    bcs DriveLoop
-    lda $00
-    cmp #1
+    ora enableShadow
+    jsr sendOne
+    lda #SHADOW_LOOKUP
+    sta state
+    jmp DriveLoop
+:   cmp #$20
+    beq exitTurbo
+    cmp #$39
+    bne block
+    lda DDatas
+    sta $77
+    eor #$60
+    sta $78
     bne DriveLoop
-    ldy #0
-:   lda buffer,y
+block:
+    jsr D_DUNK8_1
+    lda cmd
+    cmp #$fe
+    bne read
+    lda cmd+1
+    cmp #5
+    beq write
+    bne exitTurbo
+read:
+    ; Refresh the drive ID before the first physical read after insertion.
+    lda $22
+    bne :+
+    jsr Drv_NewDisk
+:   jsr readRetry
+    lda $00
+    cmp #1
+    beq :+
+    jsr invalidate
+:   ldy #0
+:   dey
+    lda buffer,y
     jsr sendByte
-    iny
+    tya
     bne :-
-    beq DriveLoop
+    jsr busy
+    bne status              ; busy returns X=2
 write:
     jsr invalidate
-    jsr D_DUNK8_1
     jsr Drv_WriteSec
 status:
-    jsr report
+    lda #1
+    jsr sendOne
+    lda $00
+    jsr sendOne
     jmp DriveLoop
 exitTurbo:
-    jsr turnaround
-    lda #1
-    jsr sendByte
+    jsr waitClock
     LoadB $33, 0
     sta via
     jsr $f98f
@@ -111,11 +125,118 @@ exitTurbo:
     plp
     rts
 
-report:
-    jsr turnaround
-    lda $00
-    jmp sendByte
-.include "iec-wire.inc"
+; GEOS 1 MHz pair encoding from Drv_SendByte and Drv_RecvByte.
+; The drive inputs invert the two IEC lines. Ignore VIA output bits.
+upper:
+    .byte $00,$80,$20,$a0,$40,$c0,$60,$e0
+    .byte $10,$90,$30,$b0,$50,$d0,$70,$f0
+nibbles:
+    .byte $0f,$07,$0d,$05,$0b,$03,$09,$01
+    .byte $0e,$06,$0c,$04,$0a,$02,$08,$00
+    .assert >nibbles = >(*-1), lderror, "constant nibble timing"
+sendOne:
+    jsr sendByte
+busy:
+    ldx #2
+    stx via
+    rts
+sendByte:
+    tax
+    lsr
+    lsr
+    lsr
+    lsr
+    sta $70
+    txa
+    and #15
+    tax
+    lda #4
+    sta via
+waitTrigger:
+    bit via
+    beq waitTrigger
+    .assert >waitTrigger = >*, lderror, "seven-cycle CLK poll"
+    bit via
+    nop
+    nop
+    nop
+    stx via
+    txa
+    asl
+    and #15
+    sta via
+    ldx $70
+    lda nibbles,x
+    nop
+    sta via
+    nop
+    asl
+    and #15
+    nop
+    sta via
+    rts
+
+Drv_RecvWord:
+    ldy #0
+    sty dest+1
+    lda #>buffer
+    sta dest+2
+    jsr recv
+    lda #<cmd
+    sta dest+1
+    lda #>cmd
+    sta dest+2
+    rts
+waitClock:
+    lda #4
+:   bit via
+    bne :-
+    rts
+recv:
+    jsr waitClock
+    lda #0
+    sta via
+nextByte:
+    lda #4
+waitPair:
+    bit via
+    beq waitPair
+    .assert >waitPair = >*, lderror, "seven-cycle CLK poll"
+    nop
+    nop
+    nop
+    lda via
+    asl
+    nop
+    nop
+    nop
+    nop
+    ora via
+    and #15
+    tax
+    nop
+    nop
+    nop
+    lda via
+    asl
+    pha
+    lda $70
+    pla
+    ora via
+    and #15
+    ora upper,x
+    dey
+    bne dest
+    ldx #2
+    stx via
+dest:
+    sta cmd,y
+    cpy #0
+    beq done
+    jsr waitClock
+    jmp nextByte
+done:
+    rts
 
 D_DUNK5:
 	jsr D_DUNK12
@@ -417,37 +538,12 @@ sense:
     cmp $1e                 ; compare with the last DOS sensor sample
     sta $1e
     beq sensed
+    lda #0
+    sta $22
 invalidate:
     lda #SHADOW_RESET
     sta state
 sensed:
-    rts
-cachedRead:
-    cmp #TURBO_READ          ; verify always reaches the medium
-    bne uncached
-    lda enableShadow
-    beq uncached
-    jsr sense
-    jsr turnaround
-    lda state
-    ora enableShadow
-    jsr sendByte
-    lda #SHADOW_LOOKUP
-    sta state
-    jsr recvByte
-    beq uncached
-    sec
-    rts
-uncached:
-    jsr D_DUNK8_1           ; light the activity LED only for physical I/O
-    jsr readRetry
-    lda $00
-    cmp #1
-    beq sendResult
-    jsr invalidate
-sendResult:
-    jsr report
-    clc
     rts
 ; After insertion the first seek can report NO SYNC. Retry once with
 ; the same ID check as the normal recovery path. Never retry a write.
@@ -458,6 +554,7 @@ readRetry:
     bne :+
     jmp Drv_ReadSec
 :   rts
+cmd: .word 0
 DDatas: .word 0
     ; Round up to a whole number of the loader's M-W packets.
     .res (25-((*-DriveStart) .mod 25)) .mod 25, 0

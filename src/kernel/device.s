@@ -5,6 +5,7 @@ deviceBank: .byte 0
 .assert deviceBank = BANK_SAVE, lderror, "selector address"
 profile:    .byte PROFILE_SD, 0, 0, 0
 activeKind: .byte PROFILE_SD
+.assert activeKind = ACTIVE_KIND, lderror, "active profile"
 
 other:
     tya
@@ -70,6 +71,7 @@ publish:
     jmp publishDevice
 
 callService:
+    .assert * = CALL_SERVICE, lderror, "driver service entry"
     sta service+1
     ldx #bridgeSize-1
 save:

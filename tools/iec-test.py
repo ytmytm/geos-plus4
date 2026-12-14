@@ -11,7 +11,16 @@ work.mkdir(exist_ok=True)
 image = Path("build/GEOS.D64").read_bytes()
 disk = work / "boot.d64"
 disk.write_bytes(image)
-commands = ["break $d90a", "g", "delete", "> $055d $08 $12"]  # F2 in C1
+slot = sys.argv[3] if len(sys.argv) > 3 else "c1"
+offset = {"c0": 0, "c1": 18, "c2": 24}[slot]
+cartridge = ["-"+slot, "build/geos.bin"]
+if slot == "c0":
+    rom = Path("build/geos.bin").read_bytes()
+    lo, hi = work/"lo.bin", work/"hi.bin"
+    lo.write_bytes(rom[:16384])
+    hi.write_bytes(rom[16384:])
+    cartridge = ["-functionlo", lo, "-functionhi", hi]
+commands = ["break $d90a", "g", "delete", f"> $055d $08 ${offset:02x}"]
 
 
 def stop(pc, name, first, last, go="g"):
@@ -50,7 +59,7 @@ for number in range(8, 12):
                    "1541" if number == unit else "0"])
 with (work / "vice.log").open("w") as log:
     run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice",
-         "-console", "+sound", "-warp", "-c1", "build/geos.bin", *drives,
+         "-console", "+sound", "-warp", *cartridge, *sys.argv[4:], *drives,
          f"-drive{unit}truedrive", f"-{unit}", disk.resolve(), "-initbreak", "reset",
          "-moncommands", monitor.resolve(), "-limitcycles", "180000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
@@ -89,4 +98,4 @@ assert (work/"dos.bin").read_bytes() == b"00"
 assert transfer[:256] == pattern
 assert (work/"basic.bin").read_bytes()[unit-8] == 0x80
 assert disk.read_bytes() == pattern + image[256:]
-print(f"IEC 1541 #{unit} only, OpenDisk, disk name, DeskTop, MainLoop, EnterDeskTop, turbo write, verify, restart, readback and DOS after ToBASIC OK")
+print(f"{slot} IEC 1541 #{unit} only, OpenDisk, disk name, DeskTop, MainLoop, EnterDeskTop, turbo write, verify, restart, readback and DOS after ToBASIC OK")

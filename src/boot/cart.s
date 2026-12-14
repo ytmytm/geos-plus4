@@ -212,10 +212,67 @@ stageKernel:
     rts
 .endmacro
 
+; Called through the regular stack-page gate. Keep our low ROM and
+; select the system KERNAL above $C000 for the serial routines.
+startSerial:
+    pha
+    and #3
+    tax
+    sta $fdd0,x
+    lda $ff0a
+    pha
+    and #1
+    sta $ff0a
+    ldx #$1a
+:   lda STATUS,x
+    pha
+    dex
+    bpl :-
+    lda #0
+    sta STATUS
+    sta $94
+    sta $a6
+    tya
+    jsr $e156
+    lda #$6f
+    jsr $e1f7
+    tsx
+    lda $011d,x             ; command below TED mask and 27 serial bytes
+    ldy #0
+    cmp #IEC_START_SD
+    bcc :+
+    ldy #5
+:   lda execCommand,y
+    jsr $e21d
+    iny
+    cpy #5
+    beq :+
+    cpy #10
+    bne :-
+:   jsr $e23d
+    sei
+    ldx #0
+:   pla
+    sta STATUS,x
+    inx
+    cpx #$1b
+    bne :-
+    pla
+    sta $ff0a
+    pla
+    ldx #0                  ; callService restores its saved stack bytes
+    rts
+execCommand:
+    .byte "M-E",0,3,"M-E"
+    .word SD2IEC_EXEC
+    .assert * <= $c000, lderror, "serial gateway must execute from low ROM"
+
 switchDriver:
+    cmp #IEC_START
+    bcs startSerial
     cmp #PROFILE_SD2IEC
     bne :+
-    jmp installSD2IEC
+    jmp installIEC
 :
     cmp #PROFILE_RAM71
     bcc :+
@@ -785,62 +842,6 @@ drive1581: .incbin "build/drive1581.bin"
 end1581:
 .assert (end1581-drive1581) .mod 25 = 0, error, "partial 1581 M-W chunk"
 .assert __MENU_SIZE__ <= $7306-$6800, lderror, "menu overlaps staged 1581 code"
-.segment "SD2IEC"
-installSD2IEC:
-    jsr installIEC
-    LoadW $900a, SD2IEC_CHANGE
-    lda #<SD2IEC_EXEC
-    sta $9073
-    ; Patch the D64 overlay without moving the shared KERNAL gateway.
-    ldx #9
-:   lda timeoutCode,x
-    sta $92c0,x
-    lda lengthCode,x
-    sta $9256,x
-    dex
-    bpl :-
-    inx
-:   lda wire,x
-    sta $9097,x
-    lda sendCode,x
-    sta $9274,x
-    lda receiveCode,x
-    sta $92e3,x
-    lda tailCode,x
-    sta $96a6,x
-    inx
-    cpx #$2c
-    bne :-
-:   lda wire,x
-    sta $9097,x
-    lda sendCode,x
-    sta $9274,x
-    lda receiveCode,x
-    sta $92e3,x
-    inx
-    cpx #$3c
-    bne :-
-:   lda receiveCode,x
-    sta $92e3,x
-    inx
-    cpx #$4e
-    bne :-
-    ldx #0
-:   lda mainCode,x
-    sta $957a,x
-    inx
-    cpx #$ee
-    bne :-
-    ldx #0
-    rts
-wire:        .incbin "build/sd2iec.overlay", $97, $3c
-lengthCode:  .incbin "build/sd2iec.overlay", $256, 10
-sendCode:    .incbin "build/sd2iec.overlay", $274, $3c
-timeoutCode: .incbin "build/sd2iec.overlay", $2c0, 10
-receiveCode: .incbin "build/sd2iec.overlay", $2e3, $4e
-mainCode:    .incbin "build/sd2iec.overlay", $57a, $ee
-tailCode:    .incbin "build/sd2iec.overlay", $6a6, $2c
-
 .segment "RAMDISK"
 installRAM:
     ; RAM1541 has long NOP gaps between fixed D64 entry points.
