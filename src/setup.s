@@ -1,6 +1,6 @@
 ; Keyboard setup. The normal TED screen contains the live probe.
 ; Use an alternate text screen above the two staged drive programs.
-.export setup, setupWait, setupKey, calInputKey, timerKey
+.export setup, setupWait, setupKey, calInputKey, timerKey, calibrateKey
 screen = $6400
 colors = $6000
 timerLine = screen+40*20
@@ -100,6 +100,15 @@ drawState:
     inx
     cpx #3
     bne :-
+    ldx #11
+:   lda #' '
+    ldy inputChoice
+    cpy #3
+    bne :+
+    lda calLabel,x
+:   sta screen+40*16+3,x
+    dex
+    bpl :--
     lda inputChoice
     asl
     asl
@@ -122,17 +131,25 @@ manual:
     jsr contacts
 calInputKey:
     and #2
-    bne scanDrives
-:   lda #$ef
-    jsr contacts
-    and #2
-    beq :-
+    bne checkCal
+    jsr waitRelease
     inc inputChoice
     lda inputChoice
     cmp #5
     bcc :+
     LoadB inputChoice, 0
 :   jmp redraw
+checkCal:
+    lda inputChoice
+    cmp #3
+    bne scanDrives
+    lda #$ef
+    jsr contacts
+calibrateKey:
+    and #$20               ; K
+    bne scanDrives
+    jsr waitRelease
+    jmp calibrate
 scanDrives:
     ldx #5
 :   lda rows,x
@@ -170,10 +187,6 @@ toggle:
 :   sta RAM_REQUEST
     jmp redraw
 startBoot:
-    lda inputChoice
-    cmp #4
-    bne release
-    jmp calibrate
 release:
     lda #$ff
 contacts:
@@ -181,6 +194,20 @@ contacts:
     lda #$ff
     sta $ff08
     lda $ff08
+    rts
+; Require a sustained release. A transient open contact must not
+; turn one key press into a sequence of option changes.
+waitRelease:
+    ldx #4
+    ldy #0
+:   lda #0
+    jsr contacts
+    cmp #$ff
+    bne waitRelease
+    dey
+    bne :-
+    dex
+    bne :-
     rts
 ; Count TED raster wraps while polling all keyboard rows.
 ; Only the initial setup arms this timer. Mount errors wait for Return.
@@ -251,7 +278,8 @@ actions:   .byte "   A-D  SELECT BOOT     RETURN  START   "
 ramOption: .byte "   R    NEW RAM1541                     "
     .assert *-title = 160, error, "setup row width"
 inputOption: .byte "   I    INPUT                           "
-inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","PC CAL  "
+inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","LIGHTPEN"
+calLabel: .byte "K  CALIBRATE"
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
 states:    .byte "N/AOFFON "
 .repeat 26,i

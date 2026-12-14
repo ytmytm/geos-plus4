@@ -8,9 +8,8 @@ pcBoot:
     jsr OpenDisk
     beqx :+
     rts
-:   lda inputChoice
-    cmp #4
-    bne readBack
+:   lda saveCalibration
+    beq readBack
     ldx #7
 :   lda calibration,x
     sta Pointer::limits,x
@@ -58,9 +57,8 @@ readBack:
     bcs pcError
     ldx #7
 :   lda data+4,x
-    ldy inputChoice
-    cpy #4
-    bne load
+    ldy saveCalibration
+    beq load
     cmp calibration,x
     bne pcError
 load:

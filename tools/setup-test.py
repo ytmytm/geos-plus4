@@ -9,13 +9,18 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
 
 class Matrix(list):
     key = None
+    bounce = 0
 
     def __getitem__(self, addr):
         if addr == 0xff08:
+            if self.bounce:
+                self.bounce -= 1
+                return 253 if self.bounce in (600, 500, 300) else 255
             if self.key and self[0xfd30] in (0, self.key[0]):
                 mask = self.key[1]
                 if self[0xfd30] == 239:
                     self.key = None
+                    self.bounce = 601
                 return 255 ^ mask
             return 255
         return super().__getitem__(addr)
@@ -43,7 +48,7 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
     contacts["I"] = (239, 2)
     contacts[" "] = (127, 16)  # SPACE has no menu action
     queue = iter([*keys, "RETURN"] if keys is not None else [None])
-    for _ in range(60000):
+    for _ in range(180000):
         if cpu.pc == labels["stageSystem"]:
             assert m[0xff14] == 0x60
             line = 0x6400+40*13
@@ -61,6 +66,7 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
                 assert m[timer:timer+40] == [32]*40
             else:
                 assert bytes(m[timer+15:timer+17]) == b"10"
+            assert not m.bounce
             key = next(queue)
             if key == "RETURN":
                 assert m[line+20] == (offer-7 if offer else 45)
@@ -102,6 +108,7 @@ exercise([1, 0, 0, 1], 3, 8, "IDBR", 11, True, 10)
 exercise([3, 2, 1, 1], 3, 11, "IIBAR", 8, False, None)
 exercise([0, 0, 1, 0], 0, 10, "IIIABDR", 10, False, None)
 exercise([0, 2, 1, 0], 3, 9, "CRRB", 9, False, 11)
+exercise([1, 0, 0, 1], 0, 8, "IIII", 8, False, None)
 exercise([1, 0, 0, 1], 0, 8, " D", 11, False, None)
 exercise([1, 0, 0, 1], 0, 8, "", 8, False, None)
 for fps in (50, 60):

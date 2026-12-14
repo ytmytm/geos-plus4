@@ -15,10 +15,12 @@ def boot(name, motions):
 
     cmds = ["break $d90a", "g", "delete", "> $055d $08 $12",
             *stop("timerKey"), "r a=$fe"]
-    for _ in range(4 if motions else 3):
+    for _ in range(3):
         cmds += stop("calInputKey")+["r a=$fd"]
-    cmds += stop("setupKey")+["r a=$fd"]
-    if motions:
+    if not motions:
+        cmds += stop("setupKey")+["r a=$fd"]
+    else:
+        cmds += stop("calibrateKey")+["r a=$df"]
         for i, (x, y) in enumerate(motions):
             cmds += stop("calPrompt")
             # Send one host event before the next SID sample.

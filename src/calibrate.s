@@ -81,6 +81,7 @@ span:
 calConfirm:
     jsr askSample
     bcs cancel
+    LoadB saveCalibration, 1
     rts
 invalidStick:
     ldx #6

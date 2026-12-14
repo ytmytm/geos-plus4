@@ -294,9 +294,13 @@ installPointer:
     beq :+
     copy __INPUT_LOAD__, $fb80, __INPUT_SIZE__
     lda inputChoice
+    cmp #4                  ; the VICE light pen uses the SID tablet ABI
+    bne noPen
+    lda #2
+noPen:
     sta Pointer::mode
     cmp #3
-    bcc :+
+    bne :+
     copy __CONFIG_LOAD__, Config::pcBoot, __CONFIG_SIZE__
     LoadW $09a7, Config::pcBoot
 :   rts
@@ -370,6 +374,7 @@ profiles: .res 4,0
 .export inputChoice
 inputChoice: .byte 0
 cacheMode: .byte 0
+saveCalibration: .byte 0
 calibration: .res 8,0
 
 .segment "PROBE"
