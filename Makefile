@@ -20,6 +20,13 @@ VICE_DATA = build/emulation/vice/data
 XPLUS4 = $(VICE_BUILD)/src/xplus4
 VICE_JOBS ?= 6
 
+# file(1) treats MAGIC as a database path when VICE generates infocontrib.h.
+# Keep the cart choice in this Makefile and out of VICE's recursive makes.
+ifneq ($(filter 1 64 128,$(MAGIC)),)
+unexport MAGIC
+$(XPLUS4) input-vice ted-vice: MAKEOVERRIDES := $(filter-out MAGIC=%,$(MAKEOVERRIDES))
+endif
+
 build/emulation/.vice: tools/fetch.py vice/base/plus4.patch
 	python3 tools/fetch.py vice
 	mkdir -p build/emulation/vice
