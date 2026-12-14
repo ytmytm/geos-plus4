@@ -59,7 +59,7 @@ The cache serves the 1541, 1551, 1571, 1581 and SD2IEC. Switching drives or retu
 
 The built-in joystick is the default and takes over if loading fails. Use the paired DeskTop to switch drivers from its input menu. Replacing the driver requires its file on the open disk. The NST and ACIA drivers are experimental. Their motion tests use simulated registers. The SID cartridge profile adds a 1351 mouse, KoalaPad and analog PC joystick. See [input hardware and emulator options](input.md#sid-cartridge-prototype).
 
-For [PC JOY](input.md#pc-joystick-adapter), press **K** and confirm center, left, right, up and down with either fire button. Calibration returns to setup. Start with PC JOY selected to save `PC-JOY CALIB` as a standard PRG on the selected writable boot disk. Recalibrate if you used the old GEOS profile.
+For [PC JOY](input.md#pc-joystick-adapter), press **K** and confirm center, left, right, up and down with either fire button. Calibration returns to setup. Start with PC JOY selected. While the summary is visible, GEOS saves eight bytes inside the driver on the selected writable boot disk. Copying that driver also copies its calibration. Older standalone profiles are ignored. Run **K** once to recalibrate.
 
 ## DeskTop on release disks
 
