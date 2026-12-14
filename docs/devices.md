@@ -168,3 +168,7 @@ The image format is independent of slot and transport. D80/D82 are future target
 Each format has its own FindBAMBit rules, free block counts, reservations and directory chain. Separate the D81 on-disk header from the GEOS application view. GEOSCONF64 SwapDskNamData swaps name fields at offsets $04 and $90. Check the GEOS border block and VLIR too. D80/D82 need an explicit GEOS format decision. Start with reading ordinary DOS directories.
 
 The [BAM map and TED conflict test](bam.md) cover $8200 and $8900, required DeskTop changes and CIAIDE-style paging of one additional sector.
+
+### Starting from the second TCBM port alone
+
+`make boot-b-test` uses the C1 cartridge with A absent. The first run mounts a private copy of GEOS.D64 on xplus4 true-drive 1551 #9. The second uses the local Pi1551 browser backend on #9 with the same image in the card root, exercising the U0 overlay and CD command. Both reached OpenDisk, DeskTop MainLoop and a second DeskTop load via $C22C. Both had curDrive=9, NUMDRV=1 and driveType=0,1,0,0. Only the true drive set turboFlags B to $C0. This does not measure Arduino timing.

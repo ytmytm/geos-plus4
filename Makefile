@@ -178,3 +178,8 @@ setup-test: cart
 .PHONY: file-test
 file-test: pair
 	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4"
+
+.PHONY: boot-b-test
+boot-b-test: pair
+	python3 tools/boot-b-test.py "$(VICE_BUILD)/src/xplus4"
+	python3 tools/boot-b-test.py

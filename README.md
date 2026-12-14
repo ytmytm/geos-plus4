@@ -40,6 +40,7 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 | `make ramdisk-test` | Boot a 1541 with VICE Hannes 256 KiB, write and verify on B, switch to A and back, then reload DeskTop. |
 | `make file-test` | Create, reopen, read and delete a 509-byte GEOS file on RAM1541, IEC 1541 and 1551 in one session. |
 | `make slots-test` | Boot D with four true drives and check independent sector contents across both buses. |
+| `make boot-b-test` | Cold boot and reload with just TCBM B. Requires the Pi1551 browser build for U0. |
 | `make iec-test` | Cold boot with just one 1541 at #11, check the BAM, name and icon mapping, reload DeskTop and test turbo writes and readback on a disposable disk. |
 | `make probe-test` | Check both TCBM probes with scripted KERNAL status replies in py65. |
 | `make device-test` | Run the linked RAM and ROM SetDevice code in py65 with modeled bank switching. |
