@@ -28,32 +28,43 @@ Assume total capacity includes the base 64 KiB and all extra pages through $FCFF
 * 512 KiB at $1000 could fit D71 or two D64 images (1366 pages), leaving 293 if the banks check out. At $4000 the shortfall is 43 pages. D81 needs 3200 pages, so plan for partial caching.
 * Reserve code, buffers and indexes first, then the RAM disk and finally shadow space. Reject overcommit. Never shrink a live RAM disk on image change or evict its pages as cache entries. The MagicDesk RAM1581 dump has a different header and BAM from D81.
 
-## Experimental 1541 shadow
+## Per-drive shadow
 
-Press **S** in setup to enable a shared eight-sector cache on verified Hannes banks. The loader sets the staged 1541 flag at $5309 (drive $0303). This applies to every detected IEC 1541 for the session. In the startup menu, R can still request a RAM disk. The cache uses bank $7C pages $F4–$FB above the RAM1541 extent. Only one turbo server owns them at a time. M-E, initialization, writes and failed reads discard tags. The write command always reaches the medium. Command 4 verifies from disk.
+Select a column with **A–D**, then toggle **S**. Each column shows OFF, its capacity in 256-byte sectors, or a dash when unavailable. The default is OFF. An empty slot, a RAM drive and TCBM2SD have no shadow option. The current TCBM2SD protocol has no reliable image-change signal. Leave caching disabled on any device that can change media without a sensor transition.
 
-The drive indexes track and sector tags by sector modulo eight. On a miss it returns $74–$7B and the physical sector. On a hit it returns $F4–$FB alone. Both encode the Hannes page in the low seven bits. The host temporarily installs a transfer loop in the stack page and restores the home bank for every access to the caller's buffer. Drive-side tags fit inside the IEC1541 segment.
+| Verified memory | RAM disk | Shadow allocation |
+|---|---|---|
+| 256 KiB | None | Up to three independent 224-sector caches in $7C–$7E |
+| 256 KiB | RAM1541 | None |
+| 1 MiB | None | Up to four 224-sector caches from $70, or one full 3200-sector 1581 |
+| 1 MiB | RAM1541 | 224 sectors per physical drive from $70, disk at $7C–$7E |
+| 1 MiB | RAM1571 | 224 sectors per physical drive from $76, disk at $70–$75 |
+| 1 MiB | RAM1581 | None |
 
-The server samples the write-protect sensor in its idle loop and before lookup. A blocked sensor clears all tags and bypasses the cache. This is a conservative optimization for VICE 3.10 true-drive 1541 emulation. A device that swaps images without a detectable sensor transition can return stale data. Physical drives, other firmware and swaps during an active transfer are unverified. Leave this option off on those systems.
+A 1581 selected first on a free 1 MiB expansion reserves all 15 banks. To share with another drive, enable that drive first. Adding a RAM disk recalculates the plan before boot. An allocation that no longer fits is cleared. Turning the disk off again leaves those caches off until selected. No eight-sector fallback remains.
 
-`make shadow-test` uses C1 and Hannes 256 KiB. It attaches a second disposable D64 during turbo with identical directory, ID and name but a different T1 S0. Without OpenDisk the first read must return the new bytes. The first seek after insertion can report NO SYNC, so the server retries that read once. The test checks a hit, replacement, write-through, physical verify and refill. It also compares the entire second image after exit.
+### What happens on a read
 
-## Native 1571, 1581 and 1551 shadow
+The [manager](../src/shadow.s) fills sectors on demand. A partial cache stores 224 sectors at $1000–$EFFF in one bank. Pages $F800, $F900 and $FA00 hold track tags, sector tags and an LRU list. A hit moves the slot to the front. A miss replaces the least recently used entry after a successful read. This recency rule follows the idea in c128-geos-256k/geos/STEPS.md, whose implementation in kernal/128k/cache.s handles the directory track. The full D81 layout uses (track − 1) × 40 + sector with 224 pages per bank and a 400-byte validity bitmap at $7E:$F800.
 
-Press **S** to toggle shadow and **R** to cycle through RAM disk types. The allocation changes immediately on the screen. The default for both options is OFF. With no verified expansion or no supported physical transport, shadow shows N/A. A 1541 alone always reports eight sectors. In mixed systems the displayed count is the native cache capacity and the 1541 retains its separate eight slots. These three drive models share one active [cache](../src/shadow.s). Restarting the server invalidates the previous contents. The 1541 retains its separate eight pages. TCBM2SD has no sensor protocol here.
+The loader copies the same 316 bytes to $F400–$F53B in each selected bank and in $7E, leaving 708 bytes before the index. The ROM temporarily uses $0100–$0144 for the two bridges. The first lookup runs in $7E. The low nibble of the server reply selects a bank, so the assignment follows the uploaded code through renumbering. $8n resets that bank before lookup, $9n looks up a sector and nibble F bypasses both lookup and fill. With IRQs masked, $A0 fills the bank selected by the last query at $7E:$FB00. The host restores the stack page and home mapping on return.
 
-| Allocation | Cached sectors | Data | Index in bank $7E |
-|---|---:|---|---|
-| 256 KiB without RAM disk | 224 | $7D at $1000–$EFFF | Track, sector and LRU order at $F800, $F900 and $FA00 |
-| 1 MiB with RAM1541 or RAM1571 | 224 | $78 at $1000–$EFFF | Same LRU tables |
-| 256 KiB with RAM1541 or 1 MiB with RAM1581 | 8 | $7D at $F400–$FBFF | Same LRU tables |
-| 1 MiB without RAM disk | 3200 | $70–$7E, up to 224 pages each from $1000 | 400 validity bytes at $F800–$F98F |
+A hit still requires a short exchange with the running server. The 1541 and 1571 watch $1C00 bit 4. The 1581 watches $4000 bit 7. The patched 1551 TDISK uses $01 bit 4 and command $87. Writes invalidate the cache and verification reaches the medium. Starting the server again also invalidates it because media changes can escape detection while the server is stopped. Switching away through SetDevice can therefore result in a cold cache on return. A stable NewDisk request within an active session preserves the entries.
 
-Partial caches evict the least recently used sector. A hit moves its slot to the front. This follows the recency idea in c128-geos-256k/geos/STEPS.md. The implementation there in kernal/128k/cache.s deals with the directory track. The full cache maps (track − 1) × 40 + sector directly, leaving holes for smaller geometries. Pages fill on demand. A bitmap permits sectors beginning with two zero bytes. The 309-byte manager runs at $7E:$F400–$F534 with 715 bytes free before the index. The ROM temporarily uses $0100–$0144 for the two bridges and restores the original bytes on return.
+### DeskTop page changes
 
-Before returning cached data the native IEC protocol exchanges $80/$81 and a miss/hit reply. The 1571 samples $1C00 bit 4 and the 1581 checks $4000 bit 7. The 1551 uses command $87 and a latch on $01 bit 4 in the idle loop. The loader patches the staged 500-byte TDISK copy only for shadow. Writes invalidate cached data and verification reads the medium. PurgeTurbo can re-enter without a TDISK file. Keep shadow disabled if a medium change can escape detection.
+The old 1541 cache indexed eight tags by sector modulo eight. Other models shared one active cache. DeskTop calls NewDisk even for a page key, so the old initialization path discarded cached sectors on every change. The old 1541 activity LED also came on before checking for a hit. It now lights for physical operations.
 
-`make shadow-test` repeats the same-ID replacement, write, verification, refill and turbo re-entry on disposable D64, D71 and D81 images in VICE 3.10 C1 true-drive mode with 256 KiB, plus 1581 with 1 MiB. The 1551 runs DOS 318008-01 in the emulator. No physical 1551, Pi1551 or Arduino was used. A separate [capacity check](../src/cache-full-test.s) writes 3200 distinct pages through the ROM bridge before reading them all back on the emulated 1 MiB machine. It bypasses disk transfers. The py65 test checks LRU eviction and bank aliasing.
+In VICE 3.10, C1, Hannes 256 KiB, true-drive 1541 and 1551 with separate disposable GEOS.D64 copies, the [monitor test](../tools/shadow-test.py) calls the DeskTop keyboard handler at $5274. Both drives gave the same counts at $CF6C.
+
+| Page key | Sector queries | New fills |
+|---|---:|---:|
+| 2 | 8 | 7 |
+| 1 | 6 | 0 |
+| 2 | 8 | 0 |
+| 1 | 6 | 0 |
+
+`make shadow-test` also attaches a second image with the same ID while turbo is active, then checks writes, verification, refill and turbo re-entry on 1541, 1551 (DOS 318008-01), 1571 and 1581. The [capacity check](../src/cache-full-test.s) writes 3200 distinct pages through the ROM bridge on the emulated 1 MiB machine and reads them all back without disk transfers. The py65 test checks eviction. These results do not establish sensor reliability on physical drives, Pi1551 or Arduino.
 
 ## RAM1541 sector transfer
 
@@ -63,7 +74,7 @@ A 26-byte temporary loop at $0100–$0119 saves the previous stack-page contents
 
 ## Requesting a RAM disk
 
-Select **R** in setup. The choices cycle from OFF through the types that fit. Starting with a disk selected replaces any previous contents. The formatter requires three verified banks and a free slot. It prefers the boot unit's partner, skipping A, then tries B, C and D. It never replaces a detected physical drive.
+Select an empty A–D slot and press **R** in setup. The choices cycle from OFF through the types that fit. Starting with a disk selected replaces any previous contents. The formatter requires three verified banks and a free slot. Only one RAM disk can be active. A disabled physical drive still reserves its bus address.
 
 [Initialization](../src/ram-init.s) creates the D64 BAM at $7D:$9100, an empty directory on 18/1 and an empty border on 18/2. Only metadata is initialized. Unallocated sectors may contain old data. GEOS sees type $81, profile 4 and no uploaded turbo code. The switch leaves one spare byte through $CF79 (build/desktop.map). ROM layout and file offsets are in [the linker summary](rom.md#memory-map-and-reservations).
 
@@ -71,8 +82,8 @@ Select **R** in setup. The choices cycle from OFF through the types that fit. St
 
 ## Native RAM drives on 1 MiB
 
-[The native transport](../src/ram-native.s) replaces $904C–$9254 in the matching IEC overlay from file offset $7219 of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
+[The native transport](../src/ram-native.s) replaces $904C–$9254 in the matching IEC overlay from file offset $72CD of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
 
 The [common transfer](../src/ram-transfer.inc) maps 228 pages per selector from $70. RAM1571 uses $70–$75 with headers at $71:$9100 and $74:$9000. RAM1581 uses $70–$7E. Track 40 starts at $76:$D000 with BAM pages at $D100 and $D200, directory at $D300 and GEOS border at $D400. Its last sector is $7E:$1700. Shadow uses only disjoint addresses. A large RAM disk reduces the available cache without changing the capacity of an already selected disk.
 
-`make hannes-test` verifies every sector address on py65. `make ramdisk-test` checks the header, last sector, deliberate verification mismatch, drive switches and return to DeskTop on all three RAM disks in xplus4. `make file-test` also exercises 509-byte SaveFile, FindFile, ReadFile and DeleteFile on 1 MiB with shadow, 1551 A, 1541 B and each RAM disk as C. These tests use VICE 3.10 true drives and disposable copies. They provide no physical 512 KiB evidence.
+`make hannes-test` verifies every sector address on py65. `make ramdisk-test` checks the header, last sector, deliberate verification mismatch, drive switches and return to DeskTop on all three RAM disks in xplus4. `make file-test` also exercises 509-byte SaveFile, FindFile, ReadFile and DeleteFile on 1 MiB with 1551 A, 1541 B and each RAM disk as C. RAM1541 tests both shadows, RAM1571 tests A alone and RAM1581 disables both. These tests use VICE 3.10 true drives and disposable copies. They provide no physical 512 KiB evidence.
