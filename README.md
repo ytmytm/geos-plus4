@@ -2,11 +2,11 @@
 
 [Draft release notes](docs/release.md) · [Local build requirements](docs/sources.md) · [Source layout](#source-layout)
 
-This private build runs on a **64 KiB Plus/4 with a 32 KiB GEOS ROM and a matching DeskTop disk**. A single IEC drive at #11 is enough. The [startup menu](docs/rom.md#keyboard-setup) detects IEC 1541/1571/1581 and both TCBM positions independently. Each parallel port can use the 1551 or TCBM2SD protocol. The experimental [SD2IEC driver](docs/drivers.md#sd2iec-compatibility) uses stock GEOS fastloader support with a pre-mounted D64, D71 or D81. Optional Hannes memory adds a RAM disk, shared cache and desk accessory storage.
+This private build runs on a **64 KiB Plus/4** with a standard 32 KiB GEOS ROM or a 64 or 128 KiB Magic Cart. A single IEC drive at #11 is enough. The [startup menu](docs/rom.md#keyboard-setup) detects IEC 1541/1571/1581 and both TCBM positions independently. Each parallel port can use the 1551 or TCBM2SD protocol. The experimental [SD2IEC driver](docs/drivers.md#sd2iec-compatibility) uses stock GEOS fastloader support with a pre-mounted D64, D71 or D81. Optional Hannes memory adds a RAM disk, shared cache and desk accessory storage.
 
-[GEOS slots A–D](docs/devices.md#boot-from-basic) correspond to #8–11. The ROM supplies the kernel, disk drivers and default joystick. The [other input drivers](docs/input.md#keyboard-only-startup) load from the selected boot disk. Once DeskTop starts, you can remove the boot disk. Returning to DeskTop requires the paired `DESK TOP` on any active drive.
+[GEOS slots A–D](docs/devices.md#boot-from-basic) correspond to #8–11. All ROMs include the kernel, disk drivers and joystick. The standard 32 KiB ROM fits one half of a TCBM2SD ROM or replaces 3-PLUS-1. It loads [additional input drivers](docs/input.md#keyboard-only-startup) from the selected disk.
 
-The standard 32 KiB ROM fits one half of a TCBM2SD ROM or replaces 3-PLUS-1. The optional [Magic Cart build](docs/rom.md#magic-cart) uses four 16 KiB banks selected through $FDFE. Run `make magiccart pair` to build both variants and the shared boot disks, or `make magic` to start xplus4 and press F2.
+Both [Magic Cart builds](docs/rom.md#magic-cart) include all six startup input drivers. **Magic64** and the standard ROM need the paired `DESK TOP` on the boot disk and on any active drive when returning from an application. **Magic128** includes DeskTop and all its overlays. Even a blank formatted D64 works. Run `make magiccart pair` to build both cartridges and the shared disks. Launch xplus4 with `make magic` (128 KiB) or `make magic MAGIC=64`, then press F2.
 
 ## Digital archaeology
 
@@ -48,7 +48,7 @@ In patched GTK3 xplus4 3.10 (PAL), all three profiles booted from #8 and reached
 
 ### DeskTop
 
-**Options → BASIC.** Use the paired DeskTop on all boot volumes. The original menu can hang with an IEC partner. Exit to BASIC clears the high kernel. A soft reset followed by the GEOS function key can reuse 15 KiB of kernel RAM. Both paths still need a working boot volume.
+**Options → BASIC.** Use the paired DeskTop on boot volumes for the standard ROM and Magic64. The original menu can hang with an IEC partner. Exit to BASIC clears the high kernel. A soft reset followed by the GEOS function key can reuse 15 KiB of kernel RAM. Both paths still need a working boot volume.
 
 **DeskTop drive selection.** With A, B and C configured, drag the bottom C icon onto A or B, or press **SHIFT + Commodore + A** or **B** to swap that drive with C. The other icon stays in place. When D is present, D moves to C and the outgoing drive moves to D. Keep IEC #16 free during swaps. IEC drives change their DOS unit number. A TCBM drive keeps its physical port. In other configurations **SHIFT + Commodore + A/B/C/D** selects a configured drive and displays its pair.
 

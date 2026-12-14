@@ -4,6 +4,10 @@ Use the Plus/4 DESK TOP from geos_3_53-clean.d64 as the binary reference. Scott 
 
 For the history behind these changes, see [The disk inside DeskTop](archaeology.md). The [formatter trace](../tools/archaeology.py) also identifies direct calls into the 1551 driver from record 1.
 
+## DeskTop in Magic128
+
+The GEOS 2000 +60K build kept DeskTop records in expanded RAM. See also the [GEOS RAM expansion routines](https://github.com/mist64/geos/blob/617efdc7191eda14eaf699d317e66d5bda68c039/kernal/ramexp/ramexp1.s#L131). [Magic128](rom.md#magic-cart) keeps the six records in ROM. Only the embedded copy changes the record loader at $542F. It uses the active record number at $7E and rejoins the existing bookkeeping at $5477. Applications still use the standard VLIR routines. The disk CVT retains the disk loader.
+
 ## Local workflow
 
 Run `make desktop-rebuild` with c1541, ca65, ld65 and cmp. The target extracts `build/desktop.cvt` from the clean image, assembles [record 0 regions](../src/desktop/desktop-record0.s), links with [desktop-record0.cfg](../src/desktop/desktop-record0.cfg) and compares `build/desktop-rebuilt.cvt` with the entire extracted file. No network access or C64 files are required. The local 30727-byte CVT has SHA-256 `f77eb8ed8e27489ebe792a38c86c40e151c6157c19da1db356ffcab3daca3a4e`. Keep private binaries under build/.

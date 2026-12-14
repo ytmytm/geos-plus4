@@ -7,16 +7,16 @@
 * **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with stock GEOS fastloader support and optional Hannes caching.
 * **TCBM drives.** Keep the original 1551, use a Pi1551 in 1551 or compatible browser mode, or connect a TCBM2SD. Mix either protocol on the two parallel ports.
 * **Boot from A, B, C or D.** Choose any detected boot drive from #8 through #11, even with no drive at #8. DeskTop handles four drives with three icons.
-* **Magic Cart support.** An optional four-bank build runs through the 16 KiB C1LO window. It uses the same disks and works on a 64 KiB Plus/4.
-* **More input drivers.** Keep the built-in joystick or load a 1351, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse driver from the boot volume. A soft restart can reuse the selected driver in RAM.
+* **Magic Cart, 64 or 128 KiB.** Both sizes include every startup input driver. **Magic128 also embeds DeskTop** for even faster startup and return from applications. In [one PAL xplus4 test](rom.md#magic-cart-tests), DeskTop loaded about 67 times faster from ROM than from a 1541. You can start with a blank formatted disk.
+* **More input drivers.** Choose the joystick, 1351, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. A soft restart can reuse the selected driver in RAM.
 * **Hannes RAM expansion.** Use verified expansion memory for a RAM disk, a disk cache or both. Desk accessories can also use spare expansion memory for temporary storage.
 * **Shared LRU disk cache.** Even when a disk image is larger than the available RAM, GEOS caches the sectors you actually read. When the pool fills, it replaces the least recently used sector across eligible drives. For example, a 256 KiB Plus/4 can cache 684 of a D81’s 3200 sectors.
 
-The standard 32 KiB ROM and the optional Magic Cart build both contain the kernel, startup menu, joystick and disk drivers. Keep the ROM installed. Once DeskTop opens you can exchange disks. To return to DeskTop, leave a copy of the matching `DESK TOP` on any active drive. GEOS searches RAM disks first.
+Keep the ROM installed. All versions require a recognized drive and a readable volume. The 32 KiB ROM loads extra input drivers from the boot disk. Both the 32 KiB ROM and Magic64 load the paired `DESK TOP` from the boot disk. After a disk swap, GEOS searches active drives for it, starting with RAM disks. Magic128 always uses the built-in copy, including Help and the other DeskTop overlays.
 
 ### Starting GEOS
 
-Insert the matching disk and reset to BASIC. The startup message identifies the key for your ROM slot.
+Insert the matching disk or, on Magic128, any readable volume. Reset to BASIC. The startup message identifies the key for your ROM slot.
 
 | Slot | Key | BASIC command |
 |---|---|---|
@@ -24,7 +24,7 @@ Insert the matching disk and reset to BASIC. The startup message identifies the 
 | C1 or Magic Cart | F2 | `SYS1578` |
 | C2 | F3 | `SYS1546` |
 
-Starting GEOS overwrites the BASIC program. Setup detects drives and memory, then counts down for ten seconds. Press any key to stop the timer. **A–D** select the boot drive, **I** cycles input devices and **Return** starts GEOS. The summary shows which drive supplies DeskTop.
+Starting GEOS overwrites the BASIC program. Setup detects drives and memory, then counts down for ten seconds. Press any key to stop the timer. **A–D** select the boot drive, **I** cycles input devices and **Return** starts GEOS. The summary shows the DeskTop source, either a drive or ROM.
 
 Setup remembers the last accepted choices in RAM. Without a usable saved selection it prefers BASIC’s last recognized device, then the lowest detected unit. After a soft reset, starting again from BASIC can reuse the verified kernel in RAM. Options → BASIC exits GEOS and clears that copy. See [reset and recovery](reset.md).
 
@@ -60,19 +60,19 @@ The cache serves the 1541, 1551, 1571, 1581 and SD2IEC. Switching drives or retu
 
 The built-in joystick is the default and takes over if loading fails. Use the paired DeskTop to switch drivers from its input menu. Replacing the driver requires its file on the open disk. The NST and ACIA drivers are experimental. Use `make amiga` or `make serial` for motion and left clicks in patched xplus4. Physical hardware remains untested. The SID cartridge profile adds a 1351 mouse, KoalaPad and analog PC joystick. See [input hardware and emulator options](input.md#sid-cartridge-prototype).
 
-For [PC JOY](input.md#pc-joystick-adapter), press **K** and confirm center, left, right, up and down with either fire button. Calibration returns to setup. Start with PC JOY selected. While the summary is visible, GEOS saves eight bytes inside the driver on the selected writable boot disk. Copying that driver also copies its calibration. Older standalone profiles are ignored. Run **K** once to recalibrate.
+For [PC JOY](input.md#pc-joystick-adapter), press **K** and confirm center, left, right, up and down with either fire button. Calibration returns to setup. Start with PC JOY selected to save eight bytes in the existing `PC JOY` driver on the selected writable disk. Both Magic Carts read those settings on a fresh install. Without the file they assume center (128, 128) and full travel (0–255) on each axis. A new calibration then stays in RAM. GEOS creates no file.
 
 ## DeskTop on release disks
 
 Build the ROM and disks together with `make pair` using the [local source files](sources.md). Verify with `sha256sum -c build/pair.sha256`. Keep working copies separate from the generated files.
 
 * `build/geos.bin` contains both 16 KiB halves. See the [linker map and space budget](rom.md#memory-map-and-reservations).
-* For [Magic Cart](rom.md#magic-cart), run `make magiccart`. Use `build/magic128.bin` for a 27C010 or xplus4 and `build/magic64.bin` for a compatible four-bank implementation. Select the default $FDFE register. Run `make magic` to launch xplus4.
+* For [Magic Cart](rom.md#magic-cart), run `make magiccart`. Use `build/magic128.bin` for a 27C010 or `build/magic64.bin` for a compatible four-bank implementation. Select the default $FDFE register. Launch xplus4 with `make magic` or `make magic MAGIC=64`.
 * `build/GEOS.D64` uses the clean Plus/4 disk with the patched application. The [D64 builder](../tools/bootdisk.py) checks the full extracted CVT.
 * `build/GEOS.D71` and `build/GEOS.D81` contain DeskTop and the six input files. The [native builder](../tools/native-disks.py) compares the CVT after normalizing relocated links at offsets 1–2 and 19–20.
 * `build/input/*.cvt` contains the six Plus/4 input files. The [builder](../tools/input-files.py) reads back all six on each format and checks the directory entry, info block and code.
 
-Use this DeskTop on every return volume. The original can overwrite kernel code when displaying D and hang when leaving for BASIC with an IEC partner. Data disks need no system files.
+Use this DeskTop on return volumes for the standard ROM and Magic64. The original can overwrite kernel code when displaying D and hang when leaving for BASIC with an IEC partner. Data disks need no system files.
 
 ## Verification and release limits
 

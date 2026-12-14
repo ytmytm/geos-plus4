@@ -1,5 +1,9 @@
 # Warm RESET, EnterDeskTop and ToBASIC
 
+## Magic128 return path
+
+Magic128 routes EnterDeskTop and the GEOS RAM reset handler to the [built-in DeskTop](rom.md#magic-cart). The disk search and missing-file prompt described below apply to the standard ROM and Magic64. A hardware reset into BASIC still requires F2 or SYS1578 on Magic Cart.
+
 ## Which vector runs?
 
 The [booter](../reference/geos/geosboot.s) first writes temporary RESET and IRQ vectors under ROM. It later copies five bytes from $C0FB–$C0FF to $FFFB–$FFFF. At MainLoop the C1 test read `A4 CC C1 CE E2 F7` at $FFFA–$FFFF in RAM. The middle pair selects **RESET at $CEC1**. The first pair occupies the nominal NMI vector position. The boot disk prompt comes from the RESET path. The last pair points to IRQ at $F7E2.
