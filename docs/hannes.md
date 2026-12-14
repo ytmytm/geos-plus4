@@ -47,7 +47,7 @@ A full bank contributes 228 data pages at $1000–$F3FF. The RAM disk consumes e
 
 The [manager](../src/shadow.s) fills sectors on demand. A single circular doubly linked list orders entries by recency. A hit moves its page to the front. A successful miss uses the first free page or evicts the tail. This allows partial caching even when a whole image will not fit. A sequential scan can still evict frequently reused data. A dedicated full-image shadow avoids that competition when there is enough memory.
 
-Each bank contains identical code at $F400–$F6A9, with 5 bytes left before the index. $F6AF–$F6FF holds live counts by track so a lookup can skip banks. $F700 holds tracks, with zero for unused entries. $F800 combines a six-bit sector and a two-bit server ID. $F900–$FCFF hold previous and next page/bank pairs, with a sentinel at index $FF in bank $7E. The server ID is the original upload slot, so a renumbered drive keeps its identity. $8n invalidates only that server, $9n queries it, and $A0 fills the immediately preceding miss with IRQs masked.
+Each bank contains identical code at $F400–$F6A9, with 5 bytes before the index, two reserved at $F6AA–$F6AB in bank $7E for RAM disk retention. $F6AF–$F6FF holds live counts by track so a lookup can skip banks. $F700 holds tracks, with zero for unused entries. $F800 combines a six-bit sector and a two-bit server ID. $F900–$FCFF hold previous and next page/bank pairs, with a sentinel at index $FF in bank $7E. The server ID is the original upload slot, so a renumbered drive keeps its identity. $8n invalidates only that server, $9n queries it, and $A0 fills the immediately preceding miss with IRQs masked.
 
 ### What survives ExitTurbo
 
@@ -125,7 +125,7 @@ A 26-byte temporary loop at $0100–$0119 saves the previous stack-page contents
 
 ## Requesting a RAM disk
 
-Press **R** in setup. The first free slot from B through D appears in the RAM drive row and in the matching column. The choices cycle from OFF through the types that fit. Starting with a disk selected replaces any previous contents. The formatter requires three verified banks and a free slot. Only one RAM disk can be active. A disabled physical drive still reserves its bus address.
+Press **R** in setup. The first free slot from B through D appears in the RAM drive row and in the matching column. The choices cycle from OFF through the types that fit. After a soft reset the [saved setup](reset.md#relaunch-from-basic) can reattach the disk without formatting it. The formatter requires three verified banks and a free slot. Only one RAM disk can be active.
 
 [Initialization](../src/ram-init.s) creates the D64 BAM at $7D:$9100, an empty directory on 18/1 and an empty border on 18/2. Only metadata is initialized. Unallocated sectors may contain old data. GEOS sees type $81, profile 4 and no uploaded turbo code. The switch leaves two spare bytes through $CF79 (build/desktop.map). ROM layout and file offsets are in [the linker summary](rom.md#memory-map-and-reservations).
 
@@ -133,7 +133,7 @@ Press **R** in setup. The first free slot from B through D appears in the RAM dr
 
 ## Native RAM drives on 1 MiB
 
-[The native transport](../src/ram-native.s) replaces $904C–$9254 in the matching IEC overlay from file offset $74B4 of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
+[The native transport](../src/ram-native.s) replaces $904C–$9254 in the matching IEC overlay from file offset $7770 of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
 
 The [common transfer](../src/ram-transfer.inc) maps 228 pages per selector from $70. RAM1571 uses $70–$75 with headers at $71:$9100 and $74:$9000. RAM1581 uses $70–$7E. Track 40 starts at $76:$D000 with BAM pages at $D100 and $D200, directory at $D300 and GEOS border at $D400. Its last sector is $7E:$1700. Shadow uses only disjoint addresses. A large RAM disk reduces the available cache without changing the capacity of an already selected disk.
 

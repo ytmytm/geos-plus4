@@ -12,9 +12,9 @@
 
 After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two bits of $FB distinguish slots. The installer writes a short RAM entry at $05F5, $062A or $060A and calls BASIC KEY ($FF49) via $FCFA. The definition includes SYS and Return. The installer prints GEOS 3.53 ON KEY F1, F2 or F3 through CHROUT. An earlier build registered the key silently, leaving only the built-in 3-PLUS-1 announcement visible. `make phoenix-test` checks the BASIC screen and key after cold startup, soft reset and hard reset. Windows GTK3VICE 3.10 accepts the full 32 KiB C1 image with `-cart geos.bin`. Keep IRQs masked during ROM scanning. Enabling IRQs before Phoenix finished led to the BREAK monitor instead of BASIC. Addresses and keys follow Parobek conventions. Two simultaneous cartridges still need testing.
 
-SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the Exomizer SFX package to $1001. There is no planned return to the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. It sends CD:GEOS.D64 only for the selected TCBM2SD. The 1551 and IEC paths upload their respective drive code before the jump to $100D (SYS4109). A failed TCBM2SD mount returns to keyboard selection with the DOS status when available.
+SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the first Exomizer SFX package to $1001. There is no planned return to the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. It sends CD:GEOS.D64 only for the selected TCBM2SD. The 1551 and IEC paths upload their respective drive code before the jump to $100D (SYS4109). A failed TCBM2SD mount returns to keyboard selection with the DOS status when available.
 
-Exomizer unpacks the booter to $0900, startup payload to $0B00, low KERNAL to $8C00, common tail to $96D2 and high KERNAL to $BF40. Even common.prg needs a PRG header. The unpacker overwrites gaps between segments. Only after SFX returns to $0700 can the helper copy the selected overlay from ROM to $9000, restore KERNAL and jump to $0900. The linker limits startup code at $0700 to $0700–$07D8. The Plus/4 KERNAL copies 12 bytes from $CFB3 into $07D9–$07E4 at $F3AC. OPEN uses this code at $F030 to fetch filename bytes. Overwriting it hung the first two-port probe during command transmission in VICE. DeskTop clears $FB at $51B6. The bridge saves the selector to $CEDB under ROM. The runtime switch uses a temporary stack-page bridge.
+The first SFX unpacks the booter to $0900, startup payload to $0B00, low KERNAL to $8C00 and common tail to $96D2. Even common.prg needs a PRG header. The [RAM check](reset.md#relaunch-from-basic) restores the input area and starts the second SFX only if the resident kernel fails verification. Both paths converge at $0700. The helper copies the selected overlay from ROM to $9000, restores system ROM and jumps to $0900. The linker limits startup code at $0700 to $0700–$07D8. The Plus/4 KERNAL copies 12 bytes from $CFB3 into $07D9–$07E4 at $F3AC. OPEN uses this code at $F030 to fetch filename bytes. Overwriting it hung the first two-port probe during command transmission in VICE. DeskTop clears $FB at $51B6. The bridge saves the selector to $CEDB under ROM. The runtime switch uses a temporary stack-page bridge.
 
 ## What must run before the first disk read?
 
@@ -28,13 +28,13 @@ Capture FA on entry to the ROM before the first SETLFS. Preserve it separately f
 
 ### Keyboard setup
 
-[The menu](../src/setup.s) opens after drive detection. The loader selects BASIC’s saved FA if ready, otherwise the lowest recognized device. It uses the current boot requests and defaults to the built-in joystick. There is no saved startup profile yet. The PC stick calibration file becomes accessible later, after OpenDisk.
+[The menu](../src/setup.s) opens after drive detection. The loader uses the [last accepted startup profile in RAM](reset.md#relaunch-from-basic). Without a valid profile it selects BASIC’s saved FA if ready, otherwise the lowest recognized device, and defaults to the built-in joystick. The PC stick calibration file becomes accessible later, after OpenDisk.
 
 With no keyboard input the selected configuration starts after ten seconds. Pressing any key clears the countdown permanently for this visit, including after a redraw. The first key also works as a command. **A–D** select a detected boot drive directly. **I** changes input. **R** cycles [RAM drive](hannes.md#requesting-a-ram-disk) types in the first free slot from B to D. **S** toggles [shared shadow](hannes.md#shared-shadow). The menu displays the verified Hannes capacity, RAM drive assignment and remaining cache sector budget. **Return** accepts immediately. Only **K** under PC JOY requests a calibration save. On a TCBM2SD mount error, setup waits for a retry or a different boot device without restarting the timer.
 
 The timer polls all keyboard rows and counts TED raster wraps at $FF1C. Reaching line 288 identifies PAL. In xplus4 3.10, $FF07 read $08 for both standards. With C1 and a true-drive 1541 at #8, the monitor stopwatch from setupWait to mountSelected measured 17767169 cycles in PAL and 17916720 in NTSC. Both runs reached DeskTop without input.
 
-The detection screen shares the menu’s TED attributes at $6000 and characters at $6400 because the normal BASIC screen overlaps the live startup code. The loader blanks TED during cartridge staging and selects the text screen after restoring the system character ROM. It restores $FF14, $FF15 and $FF19 before loading GEOS. The ld65 TEMP area at $0A00–$0FFF has 112 bytes free. `make setup-test` simulates both raster rates, active-low key contacts and cancellation on py65. `make ramdisk-test` captures the menu in build/ramdisk/setup.png and injects S, R and Return samples in xplus4.
+The detection screen shares the menu’s TED attributes at $6000 and characters at $6400 because the normal BASIC screen overlaps the live startup code. The loader blanks TED during cartridge staging and selects the text screen after restoring the system character ROM. It restores $FF14, $FF15 and $FF19 before loading GEOS. The ld65 TEMP area at $0A00–$0FFF has 59 bytes free. `make setup-test` simulates both raster rates, active-low key contacts and cancellation on py65. `make ramdisk-test` captures the menu in build/ramdisk/setup.png and injects S, R and Return samples in xplus4.
 
 ### Boot handoff and input selection
 
@@ -64,18 +64,19 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 
 | CPU read address | Bytes | Contents |
 |---|---:|---|
-| $8000–$837D | 894 | Header, KEY, SYS, loader and runtime copy service at $800A |
-| $837E–$841E | 161 | BRIDGE, runs at $0700–$07A0 |
-| $841F–$89AE | 1424 | PROBE, runs at $0A00–$0F8F |
-| $89AF–$9293 | 2277 | MENU, runs at $6800–$70E4 |
-| $9294–$CB69 | 14550 | SFX package excluding the two PRG address bytes |
-| $CB6A–$DB01 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $DB02–$E235 | 1844 | IEC 1541 installer, 856 host bytes and 950 bytes of drive code |
-| $E236–$EA9C | 2151 | IEC 1571 installer, 1746 host bytes and 350 drive bytes |
-| $EA9D–$F10B | 1647 | IEC 1581 installer, 1121 host bytes and 450 drive bytes |
-| $F10C–$F6BC | 1457 | RAM disk installers, D64 and shared D71/D81 transport |
-| $F6BD–$F7B9 | 253 | SHADOW, bank installer and index initialization |
-| $F7BA–$FBFF | **1094** | Unallocated |
+| $8000–$8395 | 918 | Header, KEY, SYS, loader and runtime copy service at $800A |
+| $8396–$8436 | 161 | BRIDGE, runs at $0700–$07A0 |
+| $8437–$89FB | 1477 | PROBE, runs at $0A00–$0FC4 |
+| $89FC–$932B | 2352 | MENU, runs at $6800–$712F |
+| $932C–$A155 | 3626 | Startup SFX excluding the PRG header |
+| $A156–$CE25 | 11472 | Resident kernel SFX excluding the PRG header |
+| $CE26–$DDBD | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $DDBE–$E4F1 | 1844 | IEC 1541 installer, 856 host bytes and 950 bytes of drive code |
+| $E4F2–$ED58 | 2151 | IEC 1571 installer, 1746 host bytes and 350 drive bytes |
+| $ED59–$F3C7 | 1647 | IEC 1581 installer, 1121 host bytes and 450 drive bytes |
+| $F3C8–$F978 | 1457 | RAM disk installers, D64 and shared D71/D81 transport |
+| $F979–$FA75 | 253 | SHADOW, bank installer and index initialization |
+| $FA76–$FBFF | **394** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -88,7 +89,7 @@ ROM capacity leaves the active $9000 code limit at 1746 bytes. Startup and SetDe
 
 The 1581 installer copies $904C–$92BC from the 1571 image. The build compares all 625 bytes of that range in the independently assembled overlays. The split copy costs 21 extra bytes, saving 604. SetDevice still restores the full overlay directly from ROM.
 
-The first ld65 pass omits SYSTEM and emits build/prelink.bin.boot.prg with a two-byte $0B00 load address for Exomizer. The final link includes SYSTEM and must produce an identical build/geos.bin.boot.prg. These PRGs are build intermediates. The cartridge contains the compressed data. The keyboard menu and hardware probes run before unpacking.
+The first ld65 pass omits the startup SFX and emits build/prelink.bin.boot.prg with a two-byte $0B00 load address for Exomizer. The final link includes both SFX images and must produce an identical build/geos.bin.boot.prg. These PRGs are build intermediates. The cartridge contains the compressed data. The keyboard menu and hardware probes run before unpacking.
 
 | PRG file offset | RAM after unpacking | Use |
 |---|---|---|
@@ -96,13 +97,17 @@ The first ld65 pass omits SYSTEM and emits build/prelink.bin.boot.prg with a two
 | $02AC–$041B | $0DAA–$0F19 | INPUT copied to $FB80–$FCEF when replacing the joystick |
 | $041C–$0501 | $0F1A–$0FFF | Padding to CONFIG |
 | $0502–$0860 | $1000–$135E | CONFIG executes in place for the summary and calibration settings |
+| $0861 | $135F | Alignment |
+| $0862–$0B1D | $1360–$161B | RESUME verifies the resident kernel and restores the input area |
 
-The booter ends at $0A24. BOOTCFG has 1185 bytes left above CONFIG through $17FF. The compressed package stages at $1001–$48D6 with 559 bytes available before the 1571 upload at $4B06. Moving 1913 bytes into the existing SFX adds 1469 compressed bytes and removes 23 bytes of copy code, saving another 467 bytes. Together these changes raise free space from 23 to 1094 bytes.
+The booter ends at $0A24. BOOTCFG has 484 bytes free through $17FF. The startup SFX stages at $1001–$1E2A. The resident SFX stages at $2001–$4CD0 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 470 bytes left before the 1581 buffer at $7306.
+
+Removing the drive toggle freed 130 bytes. Preferences and RAM disk retention cost 258 bytes. Splitting the SFX and checking RAM cost another 572 bytes. The resulting free space is 1094 + 130 − 258 − 572 = 394 bytes.
 
 ## If the code outgrows ROM
 
-1. The system package occupies 14550 bytes including decompressor. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 14550 bytes for **15644 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
+1. The system package occupies 15098 bytes including both decompressors. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. Moving both streams would free 15098 bytes for **15492 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires the bridge and the cartridge service that stages the second SFX. A disk version would need a separate loader for it. Disk loading is a fallback design.
 3. After boot, switching drivers must work with the boot disk removed. EnterDeskTop searches any active drive for DESK TOP. Configure and its drivers may ship as a boot disk VLIR file. Every record needed later must already have a persistent copy in ROM or reserved RAM before handing over control. On 64 KiB the overlay catalog stays in ROM. IEC, RAM disk and shadow take priority over D80/D82 and CIAIDE-style BAM paging.
 
 ## Verification
