@@ -20,6 +20,8 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 **[Startup menu](docs/rom.md#keyboard-setup).** After detection the menu opens automatically. GEOS starts after ten seconds using the [last accepted setup in RAM](docs/reset.md#relaunch-from-basic), falling back to BASIC’s last recognized device or the lowest available unit. Any key cancels the countdown for this session. **A–D** select the boot drive directly, **I** cycles through the input drivers, **K** calibrates PC JOY, **R** cycles RAM disk types in the first free slot from B through D, **S** toggles shared shadow and **Return** starts immediately. The first key also performs its menu action. In [PC JOY calibration](docs/input.md#plus4-calibration), either FIRE confirms each position. The last measurement returns to setup.
 
+**[PC JOY with a mouse](docs/input.md#pc-joy-without-a-physical-controller).** Run `make pcjoy-mouse` for the patched Linux xplus4. Keep mouse grab off. Center the host pointer to stop moving.
+
 **Options → BASIC.** Use the paired DeskTop on all boot volumes. The original menu can hang with an IEC partner. Exit to BASIC clears the high kernel. A soft reset followed by the GEOS function key can reuse 15 KiB of kernel RAM. Both paths still need a working boot volume.
 
 **DeskTop drive selection.** With A, B and C configured, drag the bottom C icon onto A or B, or press **SHIFT + Commodore + A** or **B** to swap that drive with C. The other icon stays in place. When D is present, D moves to C and the outgoing drive moves to D. Keep IEC #16 free during swaps. IEC drives change their DOS unit number. A TCBM drive keeps its physical port. In other configurations **SHIFT + Commodore + A/B/C/D** selects a configured drive and displays its pair.

@@ -290,3 +290,17 @@ input-cart-test: input-vice
 .PHONY: pc-input-test
 pc-input-test: input-cart-test pair
 	python3 tools/pc-input-test.py
+
+.PHONY: pcjoy-mouse
+pcjoy-mouse: build/input-vice/xplus4 build/pcjoy.d64
+	@test -f build/geos.bin || $(MAKE) cart
+	build/input-vice/xplus4 -default -directory /usr/local/share/vice -pal -c1 build/geos.bin \
+		-drive8type 1541 -drive8truedrive +trapdevice8 -8 build/pcjoy.d64 \
+		-sidcart -sidcartjoy -controlport11device pcjoy
+
+build/input-vice/xplus4: tools/input-vice.py tools/input-events.c $(wildcard vice/*.patch)
+	$(MAKE) input-vice
+
+build/pcjoy.d64:
+	@test -f build/GEOS.D64 || $(MAKE) pair
+	cp build/GEOS.D64 $@

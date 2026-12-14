@@ -140,6 +140,16 @@ The address assumption follows the local VICE 3.10 plus4/cart/plus4-sidcart.c co
 
 The [ROM map](rom.md#memory-map-and-reservations) assigns 368 bytes at $FB80–$FCEF in RAM, leaving 10 of the conservative 378 bytes. Setup moves to $6800 above the temporary TED screen. Its code is disposable after selection. The bridge keeps the choice at $078D. `make setup-test` checks keyboard cycling, signed wrap, motion bounds, buttons and lift with simulated contacts and registers. `make ramdisk-test` injects the 1351 choice and compares the installed code in xplus4. This tests installation only.
 
+### PC JOY without a physical controller
+
+Run `make pcjoy-mouse` in the project directory. This uses the patched GTK3 xplus4 with PAL normal borders and a writable build/pcjoy.d64. The first run copies GEOS.D64 if the working disk is missing. Later runs keep the calibration on that copy.
+
+Press F2, select PC JOY with I and press K. Leave mouse grab off. Place the host pointer near the middle of the emulated screen (both POT readings around 128) and click. Move toward the left, right, top and bottom edges in order, clicking at each extreme. Either button confirms a reading. Move back to the middle before pressing Return in setup.
+
+Mouse position represents stick deflection. Moving farther from center increases the GEOS pointer speed. Return to center to stop, then left-click for FIRE 1. The emulator maps the right button to FIRE 2. This mode uses the absolute GTK pen event path with a neutral region of ±16 emulated pixels per axis. The other virtual pen and physical analog controller modes remain available.
+
+In the Linux GTK3 build of xplus4 3.10 under Xvfb, simulated X11 mouse moves and clicks on the unmodified emulator window completed all five prompts, returned to setup and produced PC-JOY CONFIG on a disposable 1541 D64. Moving diagonally and returning to center moved and stopped the DeskTop pointer. Actual WSLg delivery remains unverified.
+
 ## Private xplus4 for SID input
 
 `make input-vice` builds `build/input-vice/xplus4` from the local VICE 3.10 Linux GTK build, compiling patched copies in build/. Each [patch](../vice/) applies independently. Use a disposable image, for example
@@ -157,6 +167,7 @@ Replace the final option as needed. Use F2 for C1 and select the corresponding d
 | 1351.patch | `-sid1351` | 1351. SIDCart port 11 with capture. Even counter values reserve bit zero for SID conversion noise |
 | koalapad.patch | `-sidcart -sidcartjoy -controlport11device koala -mouse` | KOALAPAD. Adjusts range and vertical direction |
 | analog.patch | `-sidcart -sidcartjoy -controlport11device 2 -paddles1inputjoyaxis` | PC JOY and K for calibration. Assign the host joystick axes to port 11 |
+| lightpen.patch | `-sidcart -sidcartjoy -controlport11device pcjoy` | PC JOY with the mouse as a virtual analog stick |
 | lightpen.patch | `-sidcart -sidcartjoy -controlport11device lightpenup` | LIGHTPEN. Virtual pen converts PAL coordinates (32,40)–(351,239) into SID POT readings and button bit 2 |
 
 Setup checks all rows for 1024 consecutive released samples after I, K, R or S. The py65 test interleaves short gaps with repeated key contacts. PC calibration uses a separate save flag. Both LIGHTPEN and KOALAPAD install mode 2.
