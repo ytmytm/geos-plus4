@@ -20,7 +20,7 @@ DeskTop still knows how to ask for a driver. The following are execution address
 
 There is a particularly useful fossil at $3BA8. The bytes `80 FB C0 FA 7A 01 00` describe a StashRAM transfer from $FB80 to bank 0 at $FAC0, length $017A (378 bytes). DeskTop still prepares it when $C00F is at least $13 and bit 5 of $88C4 is set. But $C2C8 jumps to $C25C, which just executes `LDX #0 / RTS`. The caller still describes the old transfer even though the Plus/4 kernel does no copying.
 
-That length would cover $FB80–$FCF9. The original joystick actually reads through $FCFC ($FCF5,X with X up to 7), followed by the three ASCII bytes `OUH` at $FCFD–$FCFF. Treat 378 bytes as a conservative target for a self-contained replacement. The descriptor neither limits GetFile nor proves that the loader validates a destination. A stock C64 file targeting $FE80 would land in Plus/4 I/O. Check file type, load address and length **before** allowing a new driver to load. Use disposable images for experiments.
+That length would cover $FB80–$FCF9. The original joystick actually reads through $FCFC ($FCF5,X with X up to 7), followed by the three ASCII bytes `OUH` at $FCFD–$FCFF. I used 378 bytes as the limit for the initial size tests. The five new drivers each use 368 bytes including padding. The descriptor neither limits GetFile nor proves that the loader validates a destination. A stock C64 file targeting $FE80 would land in Plus/4 I/O. Check file type, load address and length **before** allowing a new driver to load. Use disposable images for experiments.
 
 ## The resident joystick
 
@@ -119,7 +119,7 @@ I wrote the original PC joystick driver in 1997, rewrote it in 1999 and adapted 
 
 ### The original PCJ Calibrator
 
-I keep the original sources in `~/Maciejdev/beamracer-geos/pcjoystick/`. It contains `PCjoy.d64`, the TASM applications `pcjc64ap.tas` and `pcjc128.tas`, drivers `pcj64drv.tas` and `pjdrv128.tas`, and the adapter notes in `pcjoystick.txt`. The latter describe the C64 paddle connection with two buttons on LEFT and RIGHT. Check the card's button wiring separately on Plus/4.
+My archive at `~/Maciejdev/beamracer-geos/pcjoystick/` contains `PCjoy.d64`, the TASM applications `pcjc64ap.tas` and `pcjc128.tas`, drivers `pcj64drv.tas` and `pjdrv128.tas`, and the adapter notes in `pcjoystick.txt`. The latter describe the C64 paddle connection with two buttons on LEFT and RIGHT. Check the card's button wiring separately on Plus/4.
 
 The original program asks the user to connect the stick and press Return. It takes one center reading per axis, then prompts for full up, down, left and right in that order. Each extreme needs Return. It measures four independent spans. It does **not** sample idle noise. It sets fixed thresholds at center ±6 on X and ±5 on Y.
 
@@ -156,7 +156,7 @@ I wired my C64/128 adapter for joystick A. I documented the connections in `beam
 | 8 GND | 4 | Button return |
 | 9 POT-X | 3 | Horizontal axis |
 
-The original note lists 1, 8, 9 or 15 for supply and 4, 5 or 12 for ground. The table uses one of each. Verify the stick’s wiring before using alternatives. Some gameport variants assign other functions to these pins. Leave unused pins open. The old note also suggests DE-9 pin 6 for conventional FIRE. Leave it open here to keep the buttons independent.
+My original note lists 1, 8, 9 or 15 for supply and 4, 5 or 12 for ground. The table uses one of each. Verify the stick’s wiring before using alternatives. Some gameport variants assign other functions to these pins. Leave unused pins open. The old note also suggests DE-9 pin 6 for conventional FIRE. Leave it open here to keep the buttons independent.
 
 The Plus/4 driver reads POTX and POTY at $FD59 and $FD5A with SID at $FD40. Like `pcj64drv.tas` and `pjdrv128.tas`, it uses active-low bits 2 and 3 for the buttons, here at $FD80. Either button confirms a calibration sample. FIRE 1 clicks in GEOS. VICE emulates these signals. This wiring still needs a physical Plus/4 test.
 

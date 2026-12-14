@@ -1,6 +1,6 @@
 # Where Configure stores drivers
 
-In `~/Maciejdev/c64-magicdesk-georam/configure-2.1.1/configureR.cvt` the **GeoRAM access routine is in record 0**. RAM disk drivers occupy separate records 5 and 6. Numbering starts at zero as in PointRecord. The directory says 2.1.1, but the C64 R header says V2.1. Of the four files examined only the standard C64 configure.cvt header says V2.1.1.
+In `reference/tests/configure-2.1.1/configureR.cvt` the **GeoRAM access routine is in record 0**. RAM disk drivers occupy separate records 5 and 6. Numbering starts at zero as in PointRecord. The directory says 2.1.1, but the C64 R header says V2.1. Of the four files examined only the standard C64 configure.cvt header says V2.1.1.
 
 ## CVT layout
 
@@ -31,7 +31,7 @@ In `Configure   V2.0/10-chain00-boot.s` LoadDrvr obtains an index via L0A32, add
 
 C64 R record 0 sets $DFFF=$03 and $DFFE=$3F and copies $E1 bytes into the $DE00 window. The 225-byte code has operation vectors at $E1C2 pointing to $E18C, $E196, $E1A0 and $E1B0. Loaded at $9000, records 5 and 6 call $C2D4 at $968B and $9689 respectively. Record 6 also calls $C2C8. Both JSR $C2D4 instructions fit below $96D2, but both drivers extend beyond it.
 
-## Hannes compatibility requirements
+## GeoRAM calling convention and the Plus/4 ABI
 
 | Parameter | Meaning |
 |---|---|
@@ -43,10 +43,8 @@ C64 R record 0 sets $DFFF=$03 and $DFFE=$3F and copies $E1 bytes into the $DE00 
 | A and X | $40 on success, $20 on Verify mismatch in the tested code |
 | r0–r7 | Preserved on return |
 
-`make geo-test` runs the [original routine in py65](../tools/geo-test.py) on one byte at $DE7D. It checks both directions, swap, Verify match and mismatch, status, stack and GEOS registers. Physical page switching is outside the test. Before porting, add page and bank crossings, 256-byte transfers and different buffer positions.
+`make geo-test` runs the [original routine in py65](../tools/geo-test.py) on one byte at $DE7D. It checks both directions, swap, Verify match and mismatch, status, stack and GEOS registers. Physical page switching is outside the test.
 
 **Plus/4 ABI conflict.** In 3.53, $C2C8/$C2CB/$C2CE/$C2D1 jump to $C25C (LDX #0, RTS). $C2D4 leads to $FAD1, which consumes a ROM address following the JSR. The booter, original 1551 and high KERNAL use this convention, including $CDC1 and $CE3A. Calling it from unmodified GeoRAM code would corrupt the return address.
 
-Initially leave $C2D4 intact. Ported modules should call a private DoRAMOp equivalent. Connect the four named GEOS entries after auditing callers. Keep GEOS64 parameters. Isolate $FD16, boundaries and staging buffers in this layer. Number logical pages consecutively, skipping inaccessible physical pages. Check all clients' alignment requirements before allocating whole logical banks.
-
-Keep Configure type flags ($40 shadow, $80 RAM, model in the low field) and store transport and physical port separately. RAM1541/1571 and shadow should share memory services. Records 5 and 6 exceed the Plus/4 space by 46 and 149 bytes respectively. Start with record 5 and factor out common D64 code. Even 512 KiB cannot hold a full RAM1581 image.
+The Plus/4 retains the original $C2D4 calling convention. Records 5 and 6 exceed the 1746-byte overlay by 46 and 149 bytes respectively. I used the Configure drivers as references for the [RAM disk and shared cache](hannes.md). The Plus/4 code switches Hannes banks through $FD16 and keeps the [transfer loop](../src/hannes/ram-gates.inc) in common RAM.

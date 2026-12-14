@@ -42,11 +42,11 @@ Scott Hutter’s [GEOS 64 DeskTop 2.0 disassembly](https://github.com/geos64128/
 
 ## C64 and C128 port references
 
-* [mist64/geos](https://github.com/mist64/geos), [reconstruction notes](https://www.pagetable.com/150) and [ytmytm/geos](https://github.com/ytmytm/geos) — drv/, kernal/files/, inc/ and ld65 configurations. Compare protocols and error conventions. Host code has machine-specific dependencies.
-* `~/Maciejdev/c128-geos-rom/geos`, branch c128-rom-romdrv-startup, a64e2c54. **Closest working example** in kernal/files/files6c.s (_SetDevice, Trampoline), kernal/start/extromstartup.s (CopyDriver, JMP $800A), Makefile and EXTROM.md. Actual link order places 1541, 1571, 1581 and EXTROM at $8A00, $9780, $A500 and $B280 respectively. An old header comment suggests another order. Slot size is $0D80. Check the stack before copying a trampoline to $0101.
+* [mist64/geos](https://github.com/mist64/geos), [reconstruction notes](https://www.pagetable.com/150) and [my GEOS fork](https://github.com/ytmytm/geos) — drv/, kernal/files/, inc/ and ld65 configurations. Compare protocols and error conventions. Host code has machine-specific dependencies.
+* `~/Maciejdev/c128-geos-rom/geos`, branch c128-rom-romdrv-startup, a64e2c54. I implemented _SetDevice and Trampoline in kernal/files/files6c.s and CopyDriver in kernal/start/extromstartup.s (JMP $800A). See Makefile and EXTROM.md. Actual link order places 1541, 1571, 1581 and EXTROM at $8A00, $9780, $A500 and $B280 respectively. An old header comment suggests another order. Slot size is $0D80. Check the stack before copying a trampoline to $0101.
 * `~/Maciejdev/c128-geos-256k/geos` — STEPS.md describes NewDisk costs. In feature-c128-1571burst (96346aee) inspect drv/drv1571burst.s, ReadBlockCache, CacheFind, ClearCache and indexes in banks 2/3. In feature-c128-256k-disk-cache (ec771f21) kernal/128k/cache.s handles directory access. c128-geos-rom also has branch beamracer-ramexp-diskcache-georam (3bc1d859).
 * `~/Maciejdev/c64-magicdesk-georam` — project-rom/src/main.asm, georamdrv.s and rboot-system.asm cover ROM boot and RAM operations. project-rom/HWTEST.md describes RAM1581 differences. Use project-prep-ram1581/extract-ramdisk to inspect images. configure-2.1.1/ contains four CVTs for 64/128 and R, alongside cfg-2.1.1-release-3.d81 and GEOS64-2.0R-CFG2.1.1.D81.
-* [CIAIDE](https://github.com/ytmytm/c64-ciaide) and `~/Maciejdev/c128-geos-ciaide/acme/geos/` — drv/ide-hdd.tas, CheckBAMSector, memSectorBAM, swapdrv64hdd.tas and setdevice64.tas. Read the GPL notes in README before adapting.
+* My [CIAIDE driver](https://github.com/ytmytm/c64-ciaide) and `~/Maciejdev/c128-geos-ciaide/acme/geos/` — drv/ide-hdd.tas, CheckBAMSector, memSectorBAM, swapdrv64hdd.tas and setdevice64.tas. Read the GPL notes in README before adapting.
 * [BSW GEOS Programmer’s Reference Guide and Convert documentation](https://www.zimmers.net/anonftp/pub/cbm/geos/programming/documents/index.html), [cc65 include/geos](https://github.com/cc65/cc65/tree/master/include/geos), [geos-common](https://github.com/cc65/cc65/tree/master/libsrc/geos-common). Local headers in /usr/local/share/cc65/include/geos/{gdisk,gfile,gsym,gstruct}.h. Compare parameter and structure semantics and obtain addresses from Plus/4.
 
 Measure sizes from c128-geos-rom/geos without modifying its files.
@@ -66,11 +66,11 @@ wc -c "$out"/*.bin
 
 The [extractor](../tools/configure.py) preserves CVTs and the directory index. c1541 displays SRC.geosconf64 but -geosread accepts src.GEOSCONF64. Confirmed Write Image V2.0 and V2.1 formats. Start with README.BUILD, src.GEOSCONF64, src.GCONFMNU, ext.GEO.RAMOP, -D3_ShadowInit, -D3_ShadowCache, -D3_StashDrvDat, -D3_SwapDkNmDat and -TD_EnterTurbo.
 
-For a separate ca65 port start with feature-configure64 (b4497261) in c128-geos-rom/geos. `apps/Configure   V2.0` already contains 10-chain00-boot.s, .grc, geos.cfg and binary references for GUI and driver records. Read the VLIR table, extract geoWrite pages and embedded graphics preserving record numbers, decode text controls, save graphics as .bin, translate macros and reconstruct linking. Compare individual records against the matching version and document intentional differences. Using strings alone loses structure. See the [TopDesk source conversion example](https://www.pagetable.com/218). Porting and upstream publication remain separate tasks.
+My `feature-configure64` branch (b4497261) in c128-geos-rom/geos contains the ca65 sources and binary references for V2.0 under `apps/Configure   V2.0`. See the [VLIR record comparison](configure-vlir.md) for the differences between versions.
 
 ## VICE and U0 transfer testing
 
-The Pi1551 backend relinks xplus4 with a filesystem adapter. A separate patch running the Arduino sketch directly remains unconfirmed.
+The Pi1551 backend relinks xplus4 with a filesystem adapter. This test runs the Pi1551 browser code. It does not execute the Arduino sketch.
 
 1. `make vice-build` generates `build/emulation/pi1551/build/vice-browser/xplus4`. Its build script compares the original xplus4 SHA-256 before and after linking.
 2. `make vice` builds its prerequisites automatically. The [test](../tools/vice.py) creates a disposable D64 copy with a one-block chain in sector 1/0. The [Plus/4 code](../src/tests/read-test.asm) mounts TEST.D64 using KERNAL CD and calls ReadFile through $C1FF. The monitor loads high GEOS, the overlay and common tail. Checks cover X=0 and all 254 bytes at $5000. See build/vice/monitor.json for the monitor trace.

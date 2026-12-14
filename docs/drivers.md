@@ -32,16 +32,7 @@ Both sources reference private labels directly. Keeping the old tail after repla
 
 Each transition costs one indirect JMP and zero extra bytes. The 302-byte reference tails then match. In the cartridge build, the obsolete 11-byte filename at $97E4–$97EE (common.prg offsets $0114–$011E including the load address) holds the [lower-border wait](hannes.md#lower-border-start-for-rom-access). The 1551 empty command still uses the $FF marker at $97EF. The shared tail stays at $96D2–$97FF. [smoke.py](../tools/smoke.py) runs ReadFile via $C1FF and WriteFile via $C1F9. TCBM2SD aliases WriteBlock and VerWriteBlock. The test distinguishes vector paths but cannot establish physical verification.
 
-## Storage options
-
-| Option | Benefit | Cost |
-|---|---|---|
-| ROM catalog copied to RAM | Always available, supports self-modifying code after copying | Hardware and space for the active copy |
-| Hannes populated at boot | No cartridge changes, media can change after boot | Reduces RAM disk and shadow space, reboot after RAM loss |
-| Parobek ROM API | Useful for short services, copying and drive code upload | ROM hides reads from $8000, $9000 and high GEOS, requiring a low RAM bridge |
-| File on current disk | Small RAM footprint | Unavailable after some disk changes, loading requires a working driver |
-
-**Parobek comparison.** The selected [standalone C0/C1/C2 ROM](rom.md) leaves Parobek unchanged. Both TCBM overlays would fit in its low ROM, totaling 2 × 1746 = 3492 bytes. Local regular cartridge labels leave 4383 bytes for VIA ($AEE1) and 4501 for CPLD ($AE6B) from rom_code_end through $BFFF. That leaves 891 and 1009 bytes respectively. Adding the full 508-byte TDISK file leaves 383 or 501 before headers, copy code and alignment. The separate upper ROM has rom_data_end = $EC8A, leaving 3958 bytes before $FC00 with suitable mapping. KERNAL variants have different labels. Rebuild the chosen variant and assert both boundaries if integrating. Parobek development may consume this space.
+## Driver storage
 
 The current ROM selects fixed installers by profile. Each reconstructs the overlay in RAM. The [space budget](rom.md#memory-map-and-reservations) includes all three IEC models and the Hannes drivers.
 
@@ -55,7 +46,7 @@ ca65/ld65 measurements from c128-geos-rom, bsw128rom variant. Host size sums all
 | 1571 | 3407 | 1019 | 2388 | 642 |
 | 1581 | 3169 | 491 | 2678 | 932 |
 
-Even 2048 bytes fall short. The [1541 port](#iec-1541-turbo) shares D64 code with the existing overlay and stages the drive payload separately. Separate infrequent geometry and initialization work from time-critical transfers. Never replace code with a pending JSR return. Route entry and return through a resident bridge if a second overlay is necessary. Plan for extra BAM pages on 1581.
+Even 2048 bytes fall short. The [1541 port](#iec-1541-turbo) shares D64 code with the existing overlay and stages the drive payload separately. The [native overlays](bam.md) use a shared buffer at $8900 for the second D71 bitmap or either D81 page.
 
 ## Selecting a transport after a swap
 
@@ -86,7 +77,7 @@ The switch leaves $CF78–$CF79 free. The cache segment replaces 25 padding byte
 
 A same-drive selection skips replacement, including a call from EnterTurbo. For a change, the routine checks stack space and rejects a direct return to the overlay pages. It calls ExitTurbo before overwriting code. It saves $0100–$011C on the stack, installs a 29-byte bridge there with IRQs masked and calls it with A=driver kind, X=selector and Y=unit. A negative command enters [Hannes](hannes.md#ted-attributes-and-mapping) directly. The ROM service returns X=0 for the restore loop. The bridge restores the system ROM selector and RAM visibility. SetDevice restores the original stack-page bytes and interrupt state. Calls require the normal GEOS RAM mapping with the system ROM selected underneath. The guard checks the immediate caller only. Do not initiate swaps inside nested driver operations.
 
-Run `make device-test` for the [py65 checks](../tools/device-test.py) with modeled ROM selection, all three banks, both IRQ states, non-disk calls, rejected selection, ExitTurbo failure, stack preservation and exact write coverage. The [VICE test](../tools/cart-test.py) uses the C2 build after MainLoop, injects a temporary B profile, calls $C2B0 for #9 then #8 and compares both RAM dumps. It exercises no physical 1551 transfer. Dirty BAM handling, state migration and [TDISK recovery](devices.md#1551-and-tdisk) after drive reset remain open.
+Run `make device-test` for the [py65 checks](../tools/device-test.py) with modeled ROM selection, all three banks, both IRQ states, non-disk calls, rejected selection, ExitTurbo failure, stack preservation and exact write coverage. The [VICE test](../tools/cart-test.py) uses the C2 build after MainLoop, injects a temporary B profile, calls $C2B0 for #9 then #8 and compares both RAM dumps. It exercises no physical 1551 transfer. A drive-only reset can invalidate the uploaded [TDISK code](devices.md#1551-and-tdisk) while the host still marks it as resident.
 
 
 ## TCBM2SD on both ports
@@ -145,7 +136,7 @@ Sending DOS Initialize on channel 15 before M-W returned 00 and moved the head t
 
 A separate NO_SYNC occurred after DeskTop had already loaded from A and opened B. In xplus4 3.10 with two 1551 drives and DOS 318008-01, a diagnostic at $31F2 captured X=$21 on return from $3296. A second OpenDisk on the same A returned zero. The head position at that point is unknown.
 
-[The runtime 1551 source](../src/drivers/1551.s) is based on the [September 2024 disassembly](../reference/geos/drv1551-disasm/drv1551.s). Edit `__OpenDisk` directly there. The runtime assembly uses the driver's own labels for `__NewDisk`, `__GetDirHead` and `__ChkDkGEOS`. `make check` assembles both versions independently and compares every byte outside the OpenDisk range before redirecting the five shared file I/O calls.
+[The runtime 1551 source](../src/drivers/1551.s) is based on my [September 2024 disassembly](../reference/geos/drv1551-disasm/drv1551.s). Edit `__OpenDisk` directly there. The runtime assembly uses the driver's own labels for `__NewDisk`, `__GetDirHead` and `__ChkDkGEOS`. `make check` assembles both versions independently and compares every byte outside the OpenDisk range before redirecting the five shared file I/O calls.
 
 OpenDisk retries the NewDisk and GetDirHead sequence once on X=$21. It saves driveType on the stack and reuses the $8200 pointer set by GetDirHead. The replacement occupies exactly $93F3–$943A (72 bytes, no spare bytes) in build/1551-open.map. The reference build and its checksum are unchanged. The py65 smoke test injects success, persistent errors and an error change. The VICE test checks the actual partner open at $5A75, an active A at $31F2 just after OpenDisk and GEOS volume recognition at MainLoop. A VICE trace after adding a space to the BASIC greeting showed a successful return at $31F2 (X=0), then another visit to B and ExitTurbo before MainLoop. Both servers can therefore be resident but idle ($80/$80) at $C2F6. The test checks A active again after reading A → B → A.
 

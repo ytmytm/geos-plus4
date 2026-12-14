@@ -22,13 +22,13 @@ Emulator targets download [pinned sources](docs/sources.md#optional-emulators) a
 
 This private tree contains original GEOS files and test images. Check distribution rights before publishing the repository or a release.
 
-## Running the prototype
+## Running GEOS
 
 The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobek. Reset leaves BASIC active. Press **F1 for C0** (`SYS1525`), **F2 for C1** (`SYS1578`) or **F3 for C2** (`SYS1546`). Starting GEOS overwrites the BASIC program in RAM.
 
 `make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and creates `build/GEOS.D71` and `build/GEOS.D81` volumes with c1541. All three include six type-10 files exported as CVTs under build/input. The [input icons](reference/icons/) are stored as 24×21 bitmaps. Checksums cover all four files in `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on the selected TCBM2SD (#8 or #9). Tests use a copy of geos_3_53-clean.d64 with DeskTop. On a mount error the loader displays the channel 15 code. Press Return to retry or choose another detected drive with A–D.
 
-**[Startup menu](docs/rom.md#keyboard-setup).** After detection the menu opens automatically. GEOS starts after ten seconds using the [last accepted setup in RAM](docs/reset.md#relaunch-from-basic), falling back to BASIC’s last recognized device or the lowest available unit. Any key cancels the countdown for this session. **A–D** select the boot drive directly, **I** cycles through the input drivers, **K** calibrates PC JOY, **R** cycles RAM disk types in the first free slot from B through D, **S** toggles the shared cache and **Return** starts immediately. The first key also performs its menu action. In [PC JOY calibration](docs/input.md#plus4-calibration), either FIRE confirms each position. The last measurement returns to setup. Start with PC JOY selected to save the measurements inside the driver on the selected writable boot disk. Recalibrate once if you used a separate profile.
+**[Startup menu](docs/rom.md#keyboard-setup).** After detection the menu opens automatically. GEOS starts after ten seconds using the [last accepted setup in RAM](docs/reset.md#relaunch-from-basic), falling back to BASIC’s last recognized device or the lowest available unit. Any key cancels the countdown for this session. **A–D** select the boot drive directly, **I** cycles through the input drivers, **K** calibrates PC JOY, **R** cycles RAM disk types in the first free slot from B through D, **S** toggles the shared cache and **Return** starts immediately. The first key also performs its menu action. In [PC JOY calibration](docs/input.md#plus4-calibration), either FIRE confirms each position. The last measurement returns to setup. Start with PC JOY selected to save the measurements inside the driver on the selected writable boot disk. On Magic Cart, a missing `PC JOY` file leaves new measurements in RAM. A fresh install without the file uses center (128, 128) and full travel on both axes.
 
 Run `make help` for build, test and [input launch commands](docs/input.md#launching-input-drivers). For example, `make mouse1351` starts with 64 KiB, `make mouse1351-hannes-256k` with 256 KiB and `make mouse1351 HANNES=1024` with 1 MiB. Press **F2**, select the matching driver with **I** and press **Return**.
 
@@ -54,9 +54,9 @@ In patched GTK3 xplus4 3.10 (PAL), all three profiles booted from #8 and reached
 
 **[Hannes](docs/hannes.md#requesting-a-ram-disk).** Setup shows the verified capacity and hides both RAM drive and Cache options without Hannes. Press **R** for OFF or RAM1541 on 256 KiB. On 1 MiB the list also includes RAM1571 and RAM1581. A soft reset keeps the RAM disk when its saved type, memory size and marker match. Changing type or booting with it off can destroy its contents. Press **S** to enable or disable [the cache](docs/hannes.md#shared-shadow). The RAM drive row shows the assigned letter and model. The Cache row shows the remaining sector capacity. On 256 KiB a 1541 and a 1551 can share all 684 slots, or RAM1541 can use the expansion instead. Leave the cache off when the media sensor cannot detect image changes.
 
-**[Boot summary](docs/rom.md#boot-handoff-and-input-selection).** While loading DESK TOP, GEOS displays the source letter, all four drive slots, Hannes capacity, cache state and input device.
+**[Boot summary](docs/rom.md#boot-handoff-and-input-selection).** The standard ROM and Magic64 show the source drive, all four slots, Hannes capacity, cache state and input device. Magic128 shows only the patterned background while loading DeskTop from ROM.
 
-**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. On 64 KiB, [native IEC](docs/drivers.md#native-iec-sector-tests) boot and file tests also pass with 1571/D71 on A and 1581/D81 on B. Avoid whole-disk copy, erase and format on these experimental volumes. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The [ROM map](docs/rom.md#memory-map-and-reservations) lists the remaining space.
+**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. On 64 KiB, [native IEC](docs/drivers.md#native-iec-sector-tests) boot and file tests also pass with 1571/D71 on A and 1581/D81 on B. Avoid whole-disk copy, erase and format on these experimental volumes. Use disposable images while testing. On the standard ROM and Magic64, use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The [ROM map](docs/rom.md#memory-map-and-reservations) lists the remaining space.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 
@@ -73,7 +73,7 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 | [desktop](src/desktop/) | DESK TOP application, record 0 and its address definitions |
 | [drivers](src/drivers/) | 1551, TCBM2SD and IEC overlays, drive-side servers and native filesystem code |
 | [hannes](src/hannes/) | Expansion probe, bank transfers, RAM disks, cache and accessory storage |
-| [input](src/input/) | Disk input loader, SID, NST, ACIA, PC joystick calibration and profile I/O |
+| [input](src/input/) | Input driver loader, SID, NST, ACIA, PC joystick calibration and profile I/O |
 | [include](src/include/) | Shared GEOS definitions and device constants |
 | [tests](src/tests/) and [experiments](src/experiments/) | Machine-code fixtures and isolated routing prototypes. Host tests live in [tools](tools/). |
 

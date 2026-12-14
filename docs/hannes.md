@@ -4,26 +4,13 @@ The [Configure R GeoRAM interface](configure-vlir.md) provided the starting poin
 
 ## Bank access first
 
-GeoRAM exposes a small window. Hannes switches a region containing the driver itself, buffers, the high GEOS code and possibly the display. Local VICE uses $FD16 bit 7 to set the lower boundary to $1000 when clear or $4000 when set. In 256 KiB mode the low two bits select a bank, with bank 3 as home. In 1 MiB mode the emulator computes `(v & 3) + 4*(3-((v >> 2) & 3))`. Register reads force bit 6. The local 6502plus4 notes describe home bank 7, bits 0–2 and separate TED behavior. The 512 KiB profile still needs hardware verification. This VICE version also leaves 128 KiB unconfirmed.
+GeoRAM exposes a small window. Hannes switches a region containing the driver itself, buffers, the high GEOS code and possibly the display. Local VICE uses $FD16 bit 7 to set the lower boundary to $1000 when clear or $4000 when set. In 256 KiB mode the low two bits select a bank, with bank 3 as home. In 1 MiB mode the emulator computes `(v & 3) + 4*(3-((v >> 2) & 3))`. Register reads force bit 6. The local 6502plus4 notes describe home bank 7, bits 0–2 and separate TED behavior. The ROM supports the verified 256 KiB and 1 MiB layouts.
 
 ### Startup probe
 
 [The ROM probe](../src/hannes/hannes-probe.s) runs below $1000 with IRQs masked before unpacking GEOS. It requires the reset value $FF at $FD16, saves four bytes per selector ($70–$7F) before changing any, writes two complementary sets of bank markers, then restores the bytes, bank, ROM and interrupt state. The probe first tests all sixteen selectors. On failure it retries with $7C–$7F, which must give independent storage at $1000, $4000, $F3FF and $FBFF. Failure of both checks disables allocation. Temporary drive code now starts at $5C06, leaving $0A00–$0FFF for startup.
 
-`make hannes-test` checks aliases, a $4000-only window and byte restoration with py65. The usable bank count at $100D excludes the home bank. Expect zero with 64 KiB, three with `-ramsize 256 -memoryexphack 2` and fifteen with `-ramsize 1024 -memoryexphack 3` in xplus4 3.10. Physical TED behavior and 512 KiB aliases remain unverified.
-
-## Capacity estimates
-
-Assume total capacity includes the base 64 KiB and all extra pages through $FCFF are usable. Exclude $FD00–$FFFF. Each page holds one sector. These are upper bounds before reservations.
-
-| Total | Extra banks | $1000–$FCFF, 237 pages/bank | $4000–$FCFF, 189 pages/bank |
-|---|---:|---:|---:|
-| 128 KiB | 1 | 237 | 189 |
-| 256 KiB | 3 | 711 | 567 |
-| 512 KiB | 7 | 1659 | 1323 |
-| 1024 KiB | 15 | 3555 | 2835 |
-
-The ROM accepts three or fifteen extra banks and reserves space for the bank manager and metadata. One extra bank cannot hold a full D64. Seven banks could hold a D71 with a $1000 window, but the 512 KiB layout still needs alias and TED tests on 6502plus4.
+`make hannes-test` checks aliases, a $4000-only window and byte restoration with py65. At entry to the unpacker ($100D), `hannesBanks` counts usable banks excluding the home bank. Expect zero with 64 KiB, three with `-ramsize 256 -memoryexphack 2` and fifteen with `-ramsize 1024 -memoryexphack 3` in xplus4 3.10. Physical TED behavior and 512 KiB aliases remain unverified.
 
 ## Shared shadow
 
@@ -115,7 +102,7 @@ Run `make ted-vice` to build `build/ted-vice/xplus4` with the usual input patche
 
 `make yape-probe` builds three standalone [programs](../src/tests/ted-probe.s) in `build/yape/`. They replay the $9800–$BFFF bytes captured at MainLoop by the VICE test. No GEOS code runs during the comparison. The first two file bytes encode $1001, BASIC executes SYS 4109 ($100D) and the mapping loop runs at $0700. The largest ld65 map (hannes.map) ends at $3967, leaving 1687 bytes in the probe's $3000-byte output region. Production ROM usage is unchanged.
 
-1. Select PAL Plus/4 with 256 KiB Hannes. Split the matching geos.bin into two 16384-byte halves. For $FDDA (VICE C1), use **ROM C2 LOW** and **ROM C2 HIGH** in YAPE's INI. The C1 entries there did not select our image at $FDDA.
+1. Select PAL Plus/4 with 256 KiB Hannes. Split the matching geos.bin into two 16384-byte halves. For $FDDA (VICE C1), use **ROM C2 LOW** and **ROM C2 HIGH** in YAPE's INI. The C1 entries there did not select my image at $FDDA.
 2. Autostart home.prg, hannes.prg and rom.prg separately and capture Raw PNG with F6. Each program stops in a loop until reset. A red border means the CPU check failed. Discard that run. Hannes writes a marker to $7E:$9800 and checks that the home byte survived. ROM checks $9800 against geos.bin offset $1800.
 3. Compare each frame with its own emulator's home frame in RGB. In the 384×288 captures the active 320×200 area starts at (32,41) in YAPE and (32,40) in VICE.
 

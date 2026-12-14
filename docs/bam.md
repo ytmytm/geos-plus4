@@ -20,7 +20,7 @@ Sources in `~/Maciejdev/c128-geos-rom/geos`, version in the [source inventory](s
 | $9C80–$9D7F | 256 | dir3Head in drv/drv1581.s, the final $100 **within** the previous range |
 | $9D80–$9FFF | 640 | LOKERNAL in kernal/kernal_bsw.cfg and kernal_bsw128.cfg |
 
-The 1581 has $0C80 = 3200 bytes before dir3Head. The 1571 driver can use that last page. [Configure R C64](configure-vlir.md) record 4 occupies 3080 bytes from $9000 through $9C07, leaving 120 bytes before the buffer. Record 3 occupies 3419 bytes through $9D5A. The RAM drivers in records 5 and 6 of both 64/128 Configure 2.1.1 and R also read $8900,X and the pair $8910,X and $9C90,X respectively. Audit RAM1581 as well as IEC.
+The 1581 has $0C80 = 3200 bytes before dir3Head. The 1571 driver can use that last page. [Configure R C64](configure-vlir.md) record 4 occupies 3080 bytes from $9000 through $9C07, leaving 120 bytes before the buffer. Record 3 occupies 3419 bytes through $9D5A. The RAM drivers in records 5 and 6 of both 64/128 Configure 2.1.1 and R also read $8900,X and the pair $8910,X and $9C90,X respectively. On Plus/4, RAM1581 and IEC 1581 share the same paged BAM code.
 
 Shared LOKERNAL includes file code and the reu segment, plus ramexp2 on C64 and low_jmptab and banking on C128. Exclude these 640 bytes from the overlay budget. On Plus/4 [RAMOps entries have different meanings](configure-vlir.md). The common tail at $96D2 limits the [active overlay](drivers.md) to 1746 bytes.
 

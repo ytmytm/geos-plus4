@@ -12,7 +12,7 @@ In my GEOS 2000 +60K build I kept DeskTop records in expanded RAM. See also the 
 
 Run `make desktop-rebuild` with c1541, ca65, ld65 and cmp. The target extracts `build/desktop.cvt` from the clean image, assembles [record 0 regions](../src/desktop/desktop-record0.s), links with [desktop-record0.cfg](../src/desktop/desktop-record0.cfg) and compares `build/desktop-rebuilt.cvt` with the entire extracted file. No network access or C64 files are required. The local 30727-byte CVT has SHA-256 `f77eb8ed8e27489ebe792a38c86c40e151c6157c19da1db356ffcab3daca3a4e`. Keep private binaries under build/.
 
-The [layout include](../src/desktop/desktop-layout.inc) separates version-specific code boundaries and workspace addresses from instructions. It includes all remaining bytes from the original, including metadata, record padding and overlays. The original behavior is intentional in this reference target. Keep the comparison intact when adding a separate patched target. The test image still contains the original [TED conflict](bam.md) and [physical drive swap](devices.md#desktop-plus4).
+The [layout include](../src/desktop/desktop-layout.inc) separates version-specific code boundaries and workspace addresses from instructions. It includes all remaining bytes from the original, including metadata, record padding and overlays. The original behavior is intentional in this reference target. The paired disk and Magic128 build their patched copies separately. The test image still contains the original [TED conflict](bam.md) and [physical drive swap](devices.md#desktop-plus4).
 
 The ld65 map and monitor labels are in build/desktop-record0.map and build/desktop-record0.lbl. CVT and OTHER are file-only segments. CODE starts at file offset $02FA and loads at $1956. Its $41CE bytes occupy $1956–$5B23. The application entry is $51A8. The 34 bytes before the overlay at $5B46 have no verified free-space status. This rebuild adds zero resident bytes and changes no ROM allocation.
 
@@ -88,16 +88,13 @@ Run `make carousel-test` with ACME, ca65 and ld65. The [original patch and CVT](
 
 The [test layout](../src/experiments/carousel.cfg) fits within the existing 163-byte swap region. In build/carousel/carousel.map the code occupies $5374–$539C (41 bytes), leaving 118 bytes through $5412. The four-byte table occupies $5413–$5416. The raw test binary starts at offset zero for $5374 and the table is at offset $9F. Neither the boot disk nor the reference rebuild installs it.
 
-**Integration work.** Initialize the mapping from active devices, using zero for an absent position. Validate all intermediate and final addresses, perform supported device changes and verify the resulting assignments before committing the rotation. Preserve the old view on failure. The experiment returns to its caller, while the original success path redraws through $3B4B and $51A8. Add that UI handling and preserve the map across redraws. Audit both directions of icon conversion ($4819/$481C and $4822), the current-drive comparison at $4F61, the EOR #1 partner lookup at $5A4B, drive names, copy destinations and the $88C3 expansion gate. Test mixed A/B operations with both TCBM orders before enabling the patch.
-
-
 ## Boot drive and current drive
 
 In the two-1551 experiment (`make both-test`, xplus4 3.10, C1, DOS 318008-01), both disposable D64 images contain DeskTop. At the booter's OpenDisk call ($09A6), curDrive is 8 and turboFlags A/B are $80/$80. By MainLoop ($C2F6), curDrive is 9 and the flags are $80/$C0. The dumps are build/both/boot.bin and build/both/slots.bin, both starting at $8489. In the reverse mixed test with B initially empty, curDrive is still 8 at MainLoop.
 
 This distinction matters for reconstructing startup. A snapshot of curDrive taken after DeskTop initialization cannot reliably identify the boot device. Preserve the boot number before the first probe. The observations do not establish which icon the user sees selected.
 
-A later trace captured DeskTop calling $1AEC from $5A6F to select B and again from $5AB9 to return to A. The current build reaches $5A75 with B active and turbo flags $80/$C0. After the [1551 retry](drivers.md#reopening-a-1551-after-a-switch) it reached MainLoop on A with $C0/$80 and isGEOS=$FF. The test checks the partner at the point of use. Either configured drive can be current at MainLoop, where the active drive must have turbo enabled.
+A later trace captured DeskTop calling $1AEC from $5A6F to select B and again from $5AB9 to return to A. The current build reaches $5A75 with B active and turbo flags $80/$C0. After the [1551 retry](drivers.md#reopening-a-1551-after-a-switch) it reached MainLoop on A with $C0/$80 and isGEOS=$FF. The test checks the partner at the point of use. Either drive can be current at MainLoop. [Both servers can also be idle](drivers.md#reopening-a-1551-after-a-switch) until the next read.
 
 ### Why keyboard Help stopped two drives
 
