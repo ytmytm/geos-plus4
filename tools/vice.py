@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path("../Pi1551/Pi1541/tools").resolve()))
 from vice_session import Session, read_symbols
 
 exe = Path(sys.argv[1]).resolve()
-geos = Path("../kicad-tcbm2sd/Nowy folder/geos/bin")
+geos = Path("reference/plus4")
 work = Path("build/vice").resolve()
 work.mkdir(exist_ok=True)
 run(["acme", "-f", "cbm", "-l", work/"labels", "-o", work/"test.prg",

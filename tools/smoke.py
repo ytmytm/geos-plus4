@@ -4,7 +4,7 @@ from py65.devices.mpu6502 import MPU
 
 cpu = MPU()
 ram = cpu.memory
-high = Path("../kicad-tcbm2sd/Nowy folder/geos/bin/geoskernal.bf40-fcff.prg")
+high = Path("reference/plus4/geoskernal.bf40-fcff.prg")
 ram[0xbf40:0xfd00] = high.read_bytes()[2:]
 ram[0x96d2:0x9800] = Path("build/common.bin").read_bytes()
 payload = bytes(range(254))

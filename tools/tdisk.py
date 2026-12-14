@@ -3,7 +3,7 @@ from pathlib import Path
 from subprocess import run
 import sys
 
-source = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("../kicad-tcbm2sd/geos/tdisk 1551.usr")
+source = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("reference/plus4/tdisk 1551.usr")
 data = source.read_bytes()
 if source.suffix.lower() == ".d64":
     from tempfile import TemporaryDirectory

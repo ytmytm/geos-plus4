@@ -29,9 +29,7 @@ vice: check
 	python3 -B tools/vice.py build/pi/build/vice-browser/xplus4
 
 .PHONY: cart
-PCJOY_ARCHIVE ?= $(HOME)/Maciejdev/beamracer-geos/pcjoystick/PCjoy.d64
-INPUT_ARCHIVE ?= $(HOME)/Maciejdev/git-repo/c64/c64-GEOS128/docs/GEOS128Boot-Am.d64
-GEOS_BIN = ../kicad-tcbm2sd/Nowy folder/geos/bin
+GEOS_BIN = reference/plus4
 cart: iec-driver native-drivers ram-driver tdisk
 	printf "%s  %s\n" bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195 "$(GEOS_BIN)/geoskernal.bf40-fcff.prg" | sha256sum -c -
 	ca65 --bin-include-dir "$(GEOS_BIN)" src/kernel/kernel.s -o build/desktop.o
@@ -69,7 +67,7 @@ pair: cart desktop-rebuild
 	ld65 -C src/desktop/desktop-record0.cfg build/desktop-sparse.o -o build/desktop-sparse.cvt -m build/desktop-sparse.map
 	python3 tools/bootdisk.py "$(GEOS_BIN)/geos_3_53-clean.d64"
 	python3 tools/native-disks.py
-	python3 tools/input-files.py "$(INPUT_ARCHIVE)" "$(PCJOY_ARCHIVE)" build/GEOS.D64 build/GEOS.D71 build/GEOS.D81
+	python3 tools/input-files.py build/GEOS.D64 build/GEOS.D71 build/GEOS.D81
 	sha256sum build/geos.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
 
 cart-test: pair

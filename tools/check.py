@@ -36,16 +36,13 @@ calls = [(0x96de, 0x20, 0xc214, 0x9008),
          (0x976a, 0x4c, 0xc220, 0x9010),
          (0x976d, 0x20, 0xc214, 0x9008)]
 
-kernal = Path("../kicad-tcbm2sd/Nowy folder/geos/bin/geoskernal.bf40-fcff.prg")
-if kernal.exists():
-    high = kernal.read_bytes()
-    assert high[:2] == b"\x40\xbf"
-    for _, _, entry, vector in calls:
-        i = entry - 0xbf40 + 2
-        assert high[i:i+3] == b"\x6c" + vector.to_bytes(2, "little")
-    print("GEOS 3.53 indirect jumps OK")
-else:
-    print("External GEOS binary absent, skipping jump table check")
+kernal = Path("reference/plus4/geoskernal.bf40-fcff.prg")
+high = kernal.read_bytes()
+assert high[:2] == b"\x40\xbf"
+for _, _, entry, vector in calls:
+    i = entry - 0xbf40 + 2
+    assert high[i:i+3] == b"\x6c" + vector.to_bytes(2, "little")
+print("GEOS 3.53 indirect jumps OK")
 
 
 def split(name, image):

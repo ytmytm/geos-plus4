@@ -1,7 +1,6 @@
 """Build Plus/4 INPUT files and check each c1541 import against its CVT."""
 from pathlib import Path
 from subprocess import run
-from hashlib import sha256
 import sys
 
 out = Path("build/input")
@@ -34,14 +33,10 @@ def fingerprint(code):
     return bytes([a, b])
 
 
-def icon(disk, name):
-    path = out/("source-"+name+".cvt")
-    path.unlink(missing_ok=True)
-    run(["c1541", disk, "-geosread", name, path], check=True)
-    picture = path.read_bytes()[254:320]
-    path.unlink()
-    assert picture[:3] == bytes([3, 21, 191])
-    return picture
+def icon(name):
+    pixels = bytes.fromhex(Path(f"reference/icons/{name}.hex").read_text())
+    assert len(pixels) == 3*21
+    return bytes.fromhex("03 15 bf")+pixels
 
 
 def convert(name, description, picture, code):
@@ -95,14 +90,7 @@ if sys.argv[1] == "compile":
         rows.append(f'    .byte {a},{b},"{name}",0')
     (out/"names.inc").write_text("\n".join(rows)+"\n")
 else:
-    disk = Path(sys.argv[1])
-    assert sha256(disk.read_bytes()).hexdigest() == "acbe7166d7cc404f3f508a4b0baf6e6ea96965644b4047d05e5b31af4fa253b4"
-    joy, mouse = icon(disk, "128 JOYSTICK"), icon(disk, "128 COMM 1351")
-    # Clear the P in rows 12–18 of the 128 icon, keeping the right border.
-    mouse = bytearray(mouse)
-    assert mouse[3+12*3+2:3+19*3:3] == bytes.fromhex("f9 85 85 f9 81 81 81")
-    mouse[3+12*3+2:3+19*3:3] = bytes([1])*7
-    pc = icon(Path(sys.argv[2]), "PC-Joy")
+    joy, mouse, pc = icon("joystick"), icon("1351"), icon("pc-joy")
     # Original 24 by 21 tablet, two buttons above the active area.
     pad = bytes.fromhex("03 15 bf")+b"".join(bytes.fromhex(line) for line in
         ["ffffff", "800001", "800001", "9ffff9", "a00005", "a3c3c5", "a00005", "affff5"] +
@@ -111,5 +99,5 @@ else:
     for index, (name, description) in enumerate(drivers):
         code = (out/f"{index}.bin").read_bytes() if index else Path("build/high.prg").read_bytes()[-384:-3]
         convert(name, description, pictures[index], code)
-    for pathname in sys.argv[3:]:
+    for pathname in sys.argv[1:]:
         install(Path(pathname))

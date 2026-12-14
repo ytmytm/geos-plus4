@@ -13,13 +13,13 @@ for i in range(6):
 # The CVT info block contains two pieces of the page-management overlay.
 assert cvt[0x18c:0x19c] == records[3][:16]
 assert cvt[0x1d6:0x1fc] == records[3][74:112]
-disk = Path("../kicad-tcbm2sd/Nowy folder/geos/bin/geos_3_53-clean.d64").read_bytes()
+disk = Path("reference/plus4/geos_3_53-clean.d64").read_bytes()
 assert cvt[19:21] == bytes([6, 2])
 sector = (5*21+2)*256
 assert disk[sector+2:sector+256] == cvt[254:508]
 print("Info sector 6/2 matches CVT, including 16 + 38 bytes from VLIR record 3")
 
-utility = Path("../kicad-tcbm2sd/geos/tdisk 1551.usr").read_bytes()
+utility = Path("reference/plus4/tdisk 1551.usr").read_bytes()
 assert len(utility) == 508 and records[1][0x811:0xa0d] == utility
 payload = utility[3:253] + utility[257:507]
 assert payload == Path("build/tdisk-0400.bin").read_bytes()
@@ -79,7 +79,7 @@ print("13 M-R, N0, 13 M-W, status 00 reaches SaveFile and 74 skips it")
 def input_trace():
     cpu = MPU()
     m = cpu.memory
-    high = Path("../kicad-tcbm2sd/Nowy folder/geos/bin/geoskernal.bf40-fcff.prg").read_bytes()
+    high = Path("reference/plus4/geoskernal.bf40-fcff.prg").read_bytes()
     assert high[:2] == b"\x40\xbf" and len(high) == 0xfd00 - 0xbf40 + 2
     m[0xbf40:0xfd00] = high[2:]
     m[0x1956:0x1956+len(records[0])] = records[0]

@@ -2,7 +2,7 @@
 from pathlib import Path
 from py65.devices.mpu6502 import MPU
 
-geos = Path("../kicad-tcbm2sd/Nowy folder/geos/bin")
+geos = Path("reference/plus4")
 high = Path("build/high.prg").read_bytes()
 original = (geos/"geoskernal.bf40-fcff.prg").read_bytes()
 assert high[:0xc010-0xbf3e] == original[:0xc010-0xbf3e]
