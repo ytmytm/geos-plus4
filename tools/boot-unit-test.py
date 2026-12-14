@@ -17,7 +17,7 @@ with TemporaryDirectory(dir=work) as tmp:
         with (work/f"unit{unit}.log").open("w") as log:
             run([Path("build/emulation/gtk3/src/xplus4").resolve(), "-default", "-directory", Path("build/emulation/vice/data").resolve(),
                  "-console", "+sound", "-warp", "+drive8truedrive", "-drive8type", "0",
-                 f"+drive{unit}truedrive", f"-virtualdev{unit}", f"-{unit}", "probe.d64",
+                 f"+drive{unit}truedrive", f"-trapdevice{unit}", f"-{unit}", "probe.d64",
                  "-keybuf", f'load"unit",{unit},1\\nsys4608\\n', "-initbreak", "reset",
                  "-moncommands", "unit.mon", "-limitcycles", "6000000"],
                 cwd=folder, stdout=log, stderr=STDOUT, check=True, timeout=30)

@@ -24,11 +24,13 @@ build/emulation/.vice: tools/fetch.py vice/base/plus4.patch
 	python3 tools/fetch.py vice
 	mkdir -p build/emulation/vice
 	tar -xf build/downloads/vice.tar.gz -C build/emulation/vice --strip-components=2 --wildcards '*/vice/*'
-	patch -d build/emulation/vice --fuzz=0 -p2 < vice/base/plus4.patch
+	# These two files are created by the patch and absent from the archive.
+	rm -f build/emulation/vice/src/plus4/plus4burstcart.c build/emulation/vice/src/plus4/plus4burstcart.h
+	patch -d build/emulation/vice --batch --fuzz=0 -p2 < vice/base/plus4.patch
 	touch $@
 
-$(VICE_BUILD)/Makefile: build/emulation/.vice
-	cd build/emulation/vice && sh autogen.sh
+$(VICE_BUILD)/Makefile: build/emulation/.vice tools/autom4te.sh
+	cd build/emulation/vice && AUTOM4TE="$(abspath tools/autom4te.sh)" sh autogen.sh
 	mkdir -p $(VICE_BUILD)
 	cd $(VICE_BUILD) && ../vice/configure --enable-gtk3ui --disable-html-docs \
 		--without-alsa --without-pulse --without-resid --without-residfp \
@@ -202,8 +204,7 @@ iec-driver: check
 	ca65 -g src/drivers/iec1541.s -o build/iec1541.o
 	ld65 -C src/drivers/iec1541.cfg build/iec1541.o -o build/iec1541.overlay -m build/iec1541.map -Ln build/iec1541.lbl
 
-# Optional firmware co-simulation. Also accept locally extracted Ubuntu
-# libsimavr packages so the integration suite needs no system install.
+# Optional firmware co-simulation.
 SD2IEC_SRC = build/emulation/sd2iec
 $(SD2IEC_SRC)/.ready: tools/fetch.py
 	python3 tools/fetch.py sd2iec
@@ -214,7 +215,16 @@ $(SD2IEC_SRC)/.ready: tools/fetch.py
 SIMAVR_USR = $(abspath build/avr/usr)
 SIMAVR_LIB = $(SIMAVR_USR)/lib/$(shell cc -print-multiarch)
 .PHONY: sd2iec-test
-ifneq ($(wildcard build/avr/usr/include/simavr),)
+# On Linux amd64 unpack the tested packages privately. Other hosts
+# use their system libsimavr development package.
+ifeq ($(shell uname -sm),Linux x86_64)
+build/avr/.ready: tools/fetch.py
+	python3 tools/fetch.py simavr simavr-dev
+	dpkg-deb -x build/downloads/simavr.deb build/avr
+	dpkg-deb -x build/downloads/simavr-dev.deb build/avr
+	touch $@
+
+sd2iec-test: build/avr/.ready
 sd2iec-test: private export C_INCLUDE_PATH := $(SIMAVR_USR)/include
 sd2iec-test: private export LIBRARY_PATH := $(SIMAVR_LIB)
 sd2iec-test: private export LD_LIBRARY_PATH := $(SIMAVR_LIB)
