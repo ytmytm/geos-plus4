@@ -158,6 +158,7 @@ iec-test: pair
 .PHONY: shadow-test
 shadow-test: pair
 	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1541 256
+	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1551 256
 	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1571 256
 	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1581 256
 	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1581 1024

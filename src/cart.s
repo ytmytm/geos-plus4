@@ -187,6 +187,8 @@ transfer:
 done:
     rts
 
+    .include "tdisk-shadow.inc"
+.segment "START"
 copySystem:
     copy __MENU_LOAD__, setup, __MENU_SIZE__
     copy __PROBE_LOAD__, probe, __PROBE_SIZE__
@@ -195,6 +197,18 @@ copySystem:
     copy drive1581, $7306, (end1581-drive1581)
     copy drive1541, $5306, (driveEnd-drive1541)
     copy tdisk, $5c06, 500
+    lda RAM_REQUEST
+    cmp #'H'
+    bne :+
+    ldx #TDiskShadow::length-1
+copySensor:
+    lda TDiskShadow::patch,x
+    sta $5c06+$18d,x
+    dex
+    bpl copySensor
+    LoadB $5c06+1, $4c
+    LoadW $5c06+2, TDiskShadow::idle
+:
     copy system, $1001, (systemEnd-system)
     rts
 

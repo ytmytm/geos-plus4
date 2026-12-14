@@ -10,6 +10,7 @@
         .setcpu "6502"
 
 .include "geos.inc"
+.include "device.inc"
 
 z8b := $8b
 
@@ -384,28 +385,34 @@ __EnterTurbo:
 	ldx curDrive
 	lda _turboFlags,x
 	bmi EntTur0
-        jsr     DoRAMOp                         ; 927C	; ROM farjmp?
-	.word $eda9 	; $EDA9 = ROM check for TCBM device at X (8 or 9)
-        bcs     L92A0                           ; 9281
-        ldx     #<(DrvCodeBoot+1-DosCMDExe)		; DrvCodeBoot command but without initial '&'?
-        jsr     TCBM_OPEN                           ; 9285
-	LoadB STATUS, 0
-        jsr     TCBM_TALK
-        lda     #$60                            ; SECOND
-        jsr     TCBM_SECONDARY                           ; 9291
-        jsr     DoRAMOp                         ; 9294	; ROM farjmp?
-	.word $ec96		; $EC96 = ROM ???
-        jsr     TCBM_UNTALK
-        ldx     STATUS                          ; 929C
-        beq     L92A3                           ; 929E
-L92A0:  ldx     #DEV_NOT_FOUND
-        rts                                     ; 92A2
-
-L92A3:  ldx     #<(DrvCodeBoot-DosCMDExe)		; this calls DrvCodeBoot command
-        jsr     L9056                           ; 92A5
-	ldx curDrive
-	lda #%11000000
-	sta _turboFlags,x
+        ; The ROM loader supplies TDISK. Never fetch an incompatible
+        ; replacement from the current data disk after loss of residency.
+        ldx #DEV_NOT_FOUND
+        rts
+cacheRead:
+        lda SHADOW_MODE
+        beq physicalRead
+        tsx
+        cpx #$98
+        bcc physicalRead
+        php
+        sei
+        lda #$87
+        jsr _SendTSBytes
+        LoadW z8b, errStore
+        jsr Hst_RecvByte
+        lda errStore
+        jsr SHADOW_CALL
+        bne cached
+        jsr physicalRead
+        bne cached
+        lda #SHADOW_FILL
+        jsr SHADOW_CALL
+cached:
+        plp
+        txa
+        rts
+        .res $34-(*-cacheRead+3), $ea
 EntTur0:
 	and #%01000000
 	bne EntTur3
@@ -448,6 +455,8 @@ __GetBlock:
 __ReadBlock:
 	jsr CheckParams_1
 	bcc GetBlk0
+        bcs cacheRead
+physicalRead:
 RdBlock0:
 	lda #$83					; ; GEOS protocol ReadBlock command?
         jsr     _SendTSBytes                    ; 92FE
@@ -455,10 +464,9 @@ RdBlock0:
         jsr     _SendTSBytes                    ; 9303
 	MoveW r4, z8b
         jsr     Hst_RecvByte                           ; 930E	; XXX Hst_RecvByte?
-        ldx     #$00                            ; 9311
-        cpy     #$01                            ; 9313
-	bne RdBlock1
-        dey                                     ; 9317
+        ldx #0
+        dey
+        bne RdBlock1
         lda     (r4),y                          ; 9318
         jsr     L93D4                           ; 931A	; XXX GetDError?
 	inc errCount
@@ -469,6 +477,7 @@ RdBlock1:
 	txa
 GetBlk0:
 	rts
+.assert * = $9329, error, "TCBM send entry"
 
 ; ----------------------------------------------------------------------------
 _SendTSBytes:

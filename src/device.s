@@ -98,6 +98,7 @@ restore:
     jsr callROM
     sty SHADOW_HIT
     ldx #0
+    tya
     rts
 switchEnd:
     .res $cf7a-$cedb-(*-deviceBank), 0

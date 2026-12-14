@@ -65,8 +65,10 @@ run(["ca65", "src/1551.s", "-o", out/"1551-open.o"], check=True)
 run(["ld65", "-C", ref/"drv1551-disasm/drv1551.cfg", out/"1551-open.o",
      "-o", out/"1551-open.bin", "-m", out/"1551-open.map"], check=True)
 runtime = (out/"1551-open.bin").read_bytes()
-# Only OpenDisk differs from the original 2024 disassembly.
-assert runtime[:0x3f3] == original[:0x3f3]
+# The ROM replaces the TDISK fallback, ReadBlock and OpenDisk.
+assert runtime[:0x27c] == original[:0x27c]
+assert runtime[0x2b0:0x2fc] == original[0x2b0:0x2fc]
+assert runtime[0x327:0x3f3] == original[0x327:0x3f3]
 assert runtime[0x43b:] == original[0x43b:]
 tail = split("1551", runtime[:-1])
 assert patched[:2] == b"\x00\x90"
