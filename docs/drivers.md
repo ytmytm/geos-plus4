@@ -173,14 +173,19 @@ The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer a
 
 `make iec-test` runs the [1541 fixture](../tools/iec-test.py) on VICE 3.10 xplus4 with 64 KiB, DOS 325302-01+901229-05, true drive emulation, traps off and a fresh D64 per run. It covers C0 PAL #8, C2 NTSC #10 and C1 PAL #11. C1 PAL #9 was also tested separately. The monitor compared the uploaded drive bytes before decompression. It checked the BAM, name, slot, turbo flags and kernel integrity, then reloaded DeskTop. The [fixture](../src/tests/iec-test.s) wrote track 1 sector 0, verified it, deliberately changed one byte in RAM and received WR_VER_ERR. After stopping and restarting turbo it read back the original pattern. ToBASIC stopped the server and an ordinary DOS I command returned 00. After emulator exit the D64 matched the expected pattern and every other byte was unchanged. The silent-peer test in `make device-test` uses py65 and synthetic port inputs.
 
-A direct comparison in xplus4 3.10 used C1 PAL, 64 KiB, one true 1541 at #8, a disposable copy of the same GEOS.D64 and the default setup timeout. VICE stopwatch counts start at $D90A just before injecting F2. The new server needs two more upload packets. Time to MainLoop fell by 7.3% in this run. Disk rotation and the startup timer affect these results. Physical timing remains untested.
+### DeskTop timing on all three IEC drives
 
-| Milestone | 8086145, bit by bit | Shared GEOS protocol |
-|---|---:|---:|
-| Boot code $100D | 29,383,886 | 29,659,392 |
-| After OpenDisk $09A9 | 34,524,974 | 34,640,661 |
-| DeskTop entry $51A8 | 72,812,973 | 71,067,790 |
-| MainLoop $C2F6 | 101,732,111 | 94,326,223 |
+The comparison uses ROM 8086145 (custom bit-by-bit transfer) and 03de857 (GEOS pair transfer). Each run used xplus4 3.10 PAL, C1, 64 KiB, no Hannes cache, one true drive at #8, IEC traps disabled and a fresh copy of the same matching release image for both ROMs. The drive ROMs were 325302-01 + 901229-05, 310654-05 and 318045-02 respectively. Times are emulated seconds at 1,773,447 cycles per second.
+
+After cold boot, stop at MainLoop ($C2F6), resume with `g $c22c` (EnterDeskTop) and record the cycle counter at DeskTop entry ($51A8) and the next MainLoop. Repeat five times per ROM without resetting the drive. The table gives medians from the preceding MainLoop stop. Both columns include opening the disk. The final column includes DeskTop initialization and directory access.
+
+| Drive and image | Entry, custom → GEOS | Entry time saved | MainLoop, custom → GEOS | MainLoop time saved |
+|---|---:|---:|---:|---:|
+| 1541 D64 | 20.904 → 19.709 s | 5.7% | 37.239 → 32.613 s | 12.4% |
+| 1571 D71 | 19.502 → 18.489 s | 5.2% | 32.199 → 29.189 s | 9.3% |
+| 1581 D81 | 15.138 → 7.098 s | 53.1% | 28.445 → 15.945 s | 43.9% |
+
+One cold boot per configuration from F2 injection at $D90A through MainLoop, including the default setup timeout and drive upload, took 57.364 → 53.007 s on 1541, 49.914 → 47.598 s on 1571 and 46.122 → 34.170 s on 1581. Disk rotation, file layout and drive buffering can affect the result. These measurements cover the complete drivers and DeskTop workload. Physical hardware and raw IEC bandwidth remain unmeasured.
 
 Historical VICE stopwatch readings before multi-drive detection and menu support for unit 11 start at $D90A just before injecting F2. Both runs used the same paired D64. The old ROM was rebuilt from ec4abbe. Counts include the initial detection delay and drive upload where applicable.
 
