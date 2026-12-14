@@ -1,6 +1,9 @@
 """Run the linked GEOS overlay against the SD2IEC AVR code at IEC pin level."""
 from ctypes import CDLL
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from iec_workspace import workspace
 from py65.devices.mpu6502 import MPU
 
 work = Path("build/sd2iec")
@@ -50,6 +53,8 @@ def command(data):
 
 
 m = Bus([0]*65536)
+for addr, data in workspace():
+    m[addr:addr+len(data)] = data
 cpu = MPU(memory=m)
 m[0x9000:0x96d2] = Path("build/iec1541.overlay").read_bytes()
 m[0xbf40:0xfd00] = Path("build/high.prg").read_bytes()[2:]

@@ -18,30 +18,27 @@ sectors:
     .res 6,18
     .res 5,17
 .endrepeat
-    at $9097
+    at $9096
     ldx #0
     rts
-    at $909b
+    at $90aa
     ldx #verifyGate-readGate
     jmp transfer
-    at $90a5
+    at $90b4
     ldx #0
     rts
-    at $90b4
+    at $90b9
     LoadW r4, diskBlkBuf
-    at $90bc
+    at $90c1
     ldx #0
     jmp transfer
-    at $9101
+    at $9102
     rts
-    at $9111
+    at $9118
     LoadW r4, diskBlkBuf
-    at $9119
+    at $9120
     ldx #writeGate-readGate
     jmp transfer
-    at $915e
-    ldx #0                   ; the RAM disk follows its logical slot
-    rts
 .include "ram-gates.inc"
 .include "ram-transfer.inc"
 .assert * <= $92bd, lderror, "RAM transport overlaps native FS"

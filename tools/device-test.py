@@ -1,4 +1,5 @@
 """Execute SetDevice with a banked GEOS cartridge and RAM writes under ROM."""
+from iec_workspace import workspace
 from pathlib import Path
 from py65.devices.mpu6502 import MPU
 
@@ -88,10 +89,10 @@ def test(selector, masked):
                 if unit == 9 and m[0xcedd] == 3:
                     expected = (out/"tcbm2sd-9.overlay").read_bytes()
                 kind = m[0xcedc+unit-8]
-                if kind in (9, 10, 11, 12):
-                    model = 1571 if kind in (9, 11) else 1581
+                if kind in (9, 10, 11, 12, 14, 15):
+                    model = 1571 if kind in (9, 11, 14) else 1581
                     expected = (out/f"iec{model}.overlay").read_bytes()
-                    if kind >= 11:
+                    if kind in (11, 12):
                         transport = (out/"ram-native.bin").read_bytes()
                         expected = expected[:76]+transport[76:]+expected[len(transport):]
                 if kind == 4:
@@ -133,7 +134,7 @@ def test(selector, masked):
         m[0xcede:0xcee0] = bytes([kind, kind])
         select(10, 13)
         select(11, 13)
-    for kind in (5, 6, 7, 8, 9, 10, 11, 12, 13):
+    for kind in (5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
         m[0xcede] = kind
         select(10)
         select(8)
@@ -161,6 +162,8 @@ class SilentIEC(list):
 
 
 m = SilentIEC([0]*65536)
+for addr, data in workspace():
+    m[addr:addr+len(data)] = data
 m[0xbf40:0xfd00] = high
 m[0x9000:0x96d2] = drivers[11]
 m[0x8489] = 11

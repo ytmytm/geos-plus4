@@ -7,7 +7,15 @@
 initialize: .byte "I"
 transfer:
     sei
+.ifdef LAST
+    ; Prime the cache with the old contents before overwriting this sector.
+    LoadW r1, LAST
+    LoadW r4, $5100
+    jsr ReadBlock
+    stx $5208
+.else
     LoadW r1, $0001         ; track 1, sector 0
+.endif
     LoadW r4, $5000
     jsr WriteBlock
     stx $5200

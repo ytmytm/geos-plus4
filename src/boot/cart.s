@@ -181,7 +181,7 @@ copySystem:
     copy __PROBE_LOAD__, probe, __PROBE_SIZE__
     .assert systemEnd-system <= $4b06-$1001, error, "startup SFX overlaps staged 1571 code"
     copy drive1571, $4b06, (end1571-drive1571)
-    copy drive1581, $7306, (end1581-drive1581)
+    copy drive1581, $7b06, (end1581-drive1581)
     copy drive1541, $5306, (driveEnd-drive1541)
     copy tdisk, $5c06, 500
     copy system, $1001, (systemEnd-system)
@@ -260,7 +260,17 @@ startSerial:
     pla
     sta $ff0a
     pla
-    ldx #0                  ; callService restores its saved stack bytes
+    lda #10
+    sta CPU_DATA
+    ldy #0
+:   bit CPU_DATA
+    bpl :+
+    dey
+    bne :-
+    iny                     ; report timeout through callService
+    bne :++
+:   ldy #0
+:   ldx #0                  ; callService restores its saved stack bytes
     rts
 execCommand:
     .byte "M-E",0,3,"M-E"
@@ -271,8 +281,9 @@ switchDriver:
     cmp #IEC_START
     bcs startSerial
     cmp #PROFILE_SD2IEC
-    bne :+
-    jmp installIEC
+    bcc :+
+    beq select1541
+    sbc #PROFILE_SD71-PROFILE_1571
 :
     cmp #PROFILE_RAM71
     bcc :+
@@ -290,6 +301,7 @@ switchDriver:
 :
     cmp #PROFILE_1541
     bne :+
+select1541:
     jmp installIEC
 :
     cmp #PROFILE_1551_A
@@ -334,7 +346,52 @@ installSD:
     .include "summary.s"
     .include "../input/pc-config.s"
 .segment "START"
+; Restore the shared GEOS sampling window and pair tables after either
+; boot path. Keep the software sprites, preferences and vectors intact.
+    .export iecWindow, iecPairs
+iecWindow:
+    .org $ff94
+; Wait for a safe line before the CLK edge. TED fetches attributes on
+; scroll and scroll+1. Leave two more lines for the timed part of a byte.
+window:
+    lda #8
+    sta CPU_DATA
+    lda $ff1d
+    sec
+    sbc $ff06
+    and #6
+    beq window
+    cmp #6
+    bcs window
+    rts
+    .assert * = $ffa8, error, "IEC workspace"
+    .reloc
+iecPairs:
+; Each nibble holds an inverted IEC output pair and cassette idle.
+highPairs:
+.repeat 16,n
+    .byte $88 | ((n&1)<<1) | ((n&2)>>1) | ((n&4)<<3) | ((n&8)<<1)
+.endrepeat
+lowPairs:
+.repeat 16,n
+    .byte $88 | ((n&2)>>1) | ((n&8)>>2) | ((n&1)<<4) | ((n&4)<<3)
+.endrepeat
+decode:
+.repeat 16,n
+    .byte 15 ^ (((n&1)<<3) | (n&6) | ((n&8)>>3))
+.endrepeat
+    .assert *-iecPairs = 48, error, "IEC pair tables"
 installPointer:
+    ldx #19
+:   lda iecWindow,x
+    sta $ff94,x
+    dex
+    bpl :-
+    ldx #47
+:   lda iecPairs,x
+    sta $ffc0,x
+    dex
+    bpl :-
     ; SFX has already placed CONFIG and the input image in low RAM.
     lda inputChoice
     beq pointerReady
@@ -405,7 +462,14 @@ nextProfile:
     inc NUMDRV
     inc driveType,x
     cmp #PROFILE_SD2IEC
-    beq markTurbo
+    bcc :+
+    sbc #PROFILE_SD2IEC-DRV_1541
+    sta driveType,x
+    txa
+    ora #SHADOW_RESET
+    sta SD_OWNER+8,x
+    bne markTurbo
+:
     cmp #PROFILE_RAM71
     bcc :+
     sbc #PROFILE_RAM71-DRV_1571
@@ -621,8 +685,12 @@ loop:
     bne next
     dex
     bpl loop
+.if kind = PROFILE_SD2IEC
+    jmp mountedImage
+.else
     lda #kind
     rts
+.endif
 next:
 .endmacro
     match sdBanner, banner-sdBanner, PROFILE_SD2IEC
@@ -640,6 +708,28 @@ doubleSide: .byte "U0>M1"
     .include "../hannes/hannes-probe.s"
     .include "../hannes/ram-init.s"
     .segment "MENU"
+; SD2IEC G-P with no argument returns the current partition. The first
+; two bytes distinguish mounted images from DOS status text and FAT/DNP.
+    .export mountedImage, openStatus
+mountedImage:
+    lda #3
+    ldx #<partition
+    ldy #>partition
+    jsr openStatus
+    lda $0801
+    cmp #$e2
+    bne unknownImage
+    lda $0800
+    sec
+    sbc #2
+    cmp #3
+    bcs unknownImage
+    adc #PROFILE_SD2IEC
+    rts
+unknownImage:
+    lda #0
+    rts
+partition: .byte "G-P"
     .include "setup.s"
     .include "preferences.s"
     .include "../input/calibrate.s"
@@ -674,11 +764,11 @@ nextUpload:
     ora #SHADOW_RESET
     sta $5c06+(TDiskShadow::selector-$0400)
 :   sta $4b06+3
-    sta $7306+3
+    sta $7b06+3
     sta $5306+3
     lda profiles-8,y
     cmp #PROFILE_SD2IEC
-    bne :+
+    bcc :+
     lda #uploadFailed-sdSignature
     ldx #<sdSignature
     ldy #>sdSignature
@@ -708,7 +798,7 @@ send71:
     lda #<(end1571-drive1571)
     bne sendImage
 send81:
-    ldx #$73
+    ldx #$7b
     lda #<(end1581-drive1581)
     bne sendImage
 send51:
@@ -841,7 +931,7 @@ fs81: .incbin "build/iec1581.overlay", $2bd
 drive1581: .incbin "build/drive1581.bin"
 end1581:
 .assert (end1581-drive1581) .mod 25 = 0, error, "partial 1581 M-W chunk"
-.assert __MENU_SIZE__ <= $7306-$6800, lderror, "menu overlaps staged 1581 code"
+.assert __MENU_SIZE__ <= $7b06-$6800, lderror, "menu overlaps staged 1581 code"
 .segment "RAMDISK"
 installRAM:
     ; RAM1541 has long NOP gaps between fixed D64 entry points.
@@ -897,16 +987,13 @@ installLargeRAM:
     jmp patchRAM
 :   jsr install1581
 patchRAM:
-    ; The active driver must preserve GEOS zero page. Copy two pages
-    ; plus the short tail directly under ROM and return with X zero.
+    ; Preserve GEOS zero page and return with X zero.
 :   lda ramParts,x
     sta $904c,x
-    lda ramParts+$100,x
-    sta $914c,x
     inx
     bne :-
-:   lda ramParts+$200,x
-    sta $924c,x
+:   lda ramParts+$100,x
+    sta $914c,x
     inx
     cpx #<(ramPartsEnd-ramParts)
     bne :-
@@ -914,7 +1001,7 @@ patchRAM:
     rts
 ramParts: .incbin "build/ram-native.bin", $4c
 ramPartsEnd:
-.assert ramPartsEnd-ramParts > $200 .and ramPartsEnd-ramParts <= $271, error, "transport size"
+.assert ramPartsEnd-ramParts > $100 .and ramPartsEnd-ramParts <= $200, error, "transport size"
 .import __CACHECODE_LOAD__, __CACHECODE_SIZE__
 swapSave = $b0
 swapRestore = $c0

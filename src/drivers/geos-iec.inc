@@ -32,8 +32,6 @@ active:
     lda op
     bmi success
     beq quit
-    cmp #TURBO_INIT
-    beq success
     cmp #TURBO_LISTEN
     bcc disk
     lda #3
@@ -66,10 +64,10 @@ finish:
 ; load_geos dispatches the combined 1571 operations for all three models.
 ; Keep the 1541 bit timings selected by M-W.
 disk:
-    ; Only an uploaded 1541 implements the sensor command. Its reply
+    ; Only uploaded drive code implements the sensor command. Its reply
     ; includes the original slot, even after a physical renumbering.
-    cmp #TURBO_READ
-    bne physical
+    cmp #VERIFY_BLOCK
+    beq physical
     jsr cache
     bne success
 physical:
@@ -89,7 +87,7 @@ physical:
 :   dey
     jsr receive
     ldx op
-    cpx #4
+    cpx #VERIFY_BLOCK
     beq compare
     sta (r4),y
 compare:
@@ -135,17 +133,29 @@ mismatchError:
 cache:
     ldx SHADOW_MODE
     beq ready
-    ldx ACTIVE_KIND
-    cpx #PROFILE_SD2IEC
-    beq ready
     cmp #SHADOW_FILL
     beq dispatch
+    ldx ACTIVE_KIND
+    cpx #PROFILE_SD2IEC
+    bcs imageCache
+    cmp #TURBO_WRITE
+    beq ready
     lda #2
     jsr length
     lda #$87
     jsr small
     jsr lastByte
     jmp cacheReply
+; Use the original slot as the cache owner after a DeskTop drive swap.
+; SD2IEC has no sensor in GEOS mode. A write drops this owner's pages.
+imageCache:
+    ldy curDrive
+    cmp #TURBO_WRITE
+    lda SD_OWNER,y
+    and #$83
+    bcs :+
+    ora #$10
+:
 dispatch:
     jmp SHADOW_CALL
 sendBoundary:
@@ -157,6 +167,9 @@ sync:
     stx ticks
 :   bit CPU_DATA
     bmi ready
+.ifdef NATIVE
+    jsr delay               ; allow a 1581 seek and track cache refresh
+.endif
     dex
     bne :-
     inc ticks
@@ -166,18 +179,3 @@ stall:
 
 ready:
     rts
-changeUnit:
-    cmp #16
-    beq park
-    tax
-    and #$fc
-    cmp #8
-    beq :+
-    ldx #DEV_NOT_FOUND
-    rts
-:   txa
-park:
-    ora #TURBO_LISTEN
-    jmp transaction
-    .out .sprintf("GEOS link spare: %d", $6d2-(*-base))
-    pad $96d2

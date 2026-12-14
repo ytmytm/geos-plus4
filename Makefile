@@ -261,11 +261,11 @@ native-drivers: check
 	ld65 -C src/drivers/iec1541.cfg build/iec1581.o -o build/iec1581.overlay -m build/iec1581.map -Ln build/iec1581.lbl
 	cmp -i 76 -n 625 build/iec1571.overlay build/iec1581.overlay
 	ca65 -g src/drivers/drive-native.s -o build/drive1571.o
-	ld65 -C src/drivers/drive1541.cfg build/drive1571.o -o build/drive1571.bin -m build/drive1571.map
+	ld65 -C src/drivers/drive1541.cfg build/drive1571.o -o build/drive1571.bin -m build/drive1571.map -Ln build/drive1571.lbl
 	ca65 -g -D D81 src/drivers/drive-native.s -o build/drive1581.o
-	ld65 -C src/drivers/drive1541.cfg build/drive1581.o -o build/drive1581.bin -m build/drive1581.map
+	ld65 -C src/drivers/drive1541.cfg build/drive1581.o -o build/drive1581.bin -m build/drive1581.map -Ln build/drive1581.lbl
 
-native-sector-test: native-drivers
+native-sector-test: pair
 	python3 tools/native-test.py "$(VICE_BUILD)/src/xplus4" 1571
 	python3 tools/native-test.py "$(VICE_BUILD)/src/xplus4" 1581
 

@@ -153,7 +153,23 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
     assert m[base:base+4] == profiles
 
 
-exercise([13, 0, 0, 0], 3, 8, "S", 8, cache="N/A")
+# Stub the channel 15 call. Unknown image types and text errors must not
+# install a D64 driver on a FAT directory or an unsupported disk.
+for reply, profile in [(b"00", 0), (b"73", 0), (b"\x02\0", 0),
+                       *((bytes([i, 0xe2]), {2:13, 3:14, 4:15}.get(i, 0)) for i in range(7))]:
+    memory = menu_memory()
+    memory[0x800:0x802] = reply
+    memory[labels["openStatus"]] = 0x60
+    cpu = MPU(memory=memory, pc=labels["mountedImage"])
+    cpu.stPushWord(0x3fff)
+    for _ in range(30):
+        if cpu.pc == 0x4000:
+            break
+        cpu.step()
+    assert cpu.pc == 0x4000 and cpu.a == profile, reply
+
+for profile in (13, 14, 15):
+    exercise([profile, 0, 0, 0], 3, 8, "S", 8, cache=684)
 exercise([13, 1, 0, 0], 3, 8, "S", 8, cache=684)
 for choice, size in enumerate((3420, 2737, 2054, 220, 3420)):
     exercise([1, 10, 0, 0], 15, 8, "S"+"R"*choice, 8, choice%4,

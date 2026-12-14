@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+from iec_workspace import workspace
 
 vice, model = sys.argv[1:]
 ext, tracks, sectors = {"1571": ("d71", 70, 17), "1581": ("d81", 80, 40)}[model]
@@ -31,10 +32,15 @@ labels = {name.lstrip("."): value for _, value, name in
 result = work/"result.bin"
 result.unlink(missing_ok=True)
 monitor = work/"boot.mon"
+tables = "\n".join(f"> ${addr:04x} {data.hex(' ')}" for addr, data in workspace())
 monitor.write_text(f"""break $d90a
 g
 delete
 bank ram
+load "build/high.prg" 0
+> $cedb 0a
+> $cee0 {9 if model=="1571" else 10:02x}
+{tables}
 bload "{drive}" 0 $5306
 bload "{fixture}" 0 $2000
 bload "build/iec{model}.overlay" 0 $9000
@@ -53,7 +59,7 @@ quit
 """)
 with (work/"vice.log").open("w") as log:
     run([vice, "-default", "-directory", "/usr/local/share/vice", "-console", "+sound",
-         "-warp", "+trapdevice8", "-drive8type", model, "-drive8truedrive",
+         "-warp", "-c1", "build/geos.bin", "+trapdevice8", "-drive8type", model, "-drive8truedrive",
          "-8", disk.resolve(), "-initbreak", "reset", "-moncommands", monitor.resolve(),
          "-limitcycles", "24000000"], stdout=log, stderr=STDOUT, check=True, timeout=60)
 data = result.read_bytes()

@@ -23,116 +23,76 @@ state: .byte SHADOW_RESET
 start:
     php
     sei
-    lda $73
-    pha
     lda #0
     sta via
-    jsr turnaround
-    lda #1
-    jsr sendByte
-    jmp loop
-change:
+    ldy #0
+:   dey
+    bne :-
+    jsr busy
+    lda #4
+:   bit via
+    beq :-
+loop:
+.ifndef D81
+    jsr sense
+.endif
+    lda #4
+    bit via
+    bne loop
+    ldy #1
+    jsr recv
+    cmp #5
+    bcs exit
+    tay
+    beq exit
+    jsr recv
+    cmp #$20
+    beq exit
+    cmp #$39
+    bne :+
+    lda cmd+2
     sta $77
     eor #$60
     sta $78
-exit:
-    jsr turnaround
-    lda #1
-    jsr sendByte
-    pla
-    sta $73
-    plp
-    rts
-invalidate:
-    lda #SHADOW_RESET
-    sta state
-loop:
-.ifdef D81
-    bit $4000               ; PA7 retains a change until the next seek
-    bmi :+
-.else
-    ; DOS IRQ $F9A2 -> $A634 -> $AB96 also runs during submit.
-    ; Check its latch before trusting the sample it left in $1E.
-    lda enable
-    beq :+
-    lsr $1c
-    bcs invalidate
-    lda $1c00
-    and #$10
-    cmp $1e
-    sta $1e
-    beq :+
-.endif
-    lda #SHADOW_RESET
-    sta state
-:   lda via
-    and #5
-    beq loop
-    jsr recvByte
-    beq exit
-    cmp #TURBO_INIT
-    bne :+
-    jmp ready
-:
-    cmp #TURBO_LISTEN
-    bcs change
-    pha
-    jsr recvByte
-    sta track
-    jsr recvByte
-    sta track+1
-    pla
-    cmp #TURBO_WRITE
-    bne :+
-    jmp write
-:   cmp #TURBO_READ
-    bne uncached
-    lda enable
-    beq uncached
-    jsr turnaround
+    bne loop
+:   cmp #$87
+    bne sector
+    jsr sense
     lda state
     ora enable
-    jsr sendByte
+    jsr sendOne
+.ifdef D81
+    ; A low PA7 has already been reported to the cache owner.
+    lda $4000
+    sta media
+.endif
     lda #SHADOW_LOOKUP
     sta state
-    jsr recvByte
-    bne loop
-uncached:
-.ifdef D81
-    bit $4000
-    bmi :+
-    jsr refresh
-    lda job
-    cmp #1
-    beq :+
-    jsr report
-    jmp invalidate
-:
-.endif
-    lda #$80
-    jsr submit
-    jsr report
-    lda job
-    cmp #1
-    beq :+
-    jmp invalidate
-:   ldy #0
-:   lda buffer,y
-    jsr sendByte
-    iny
-    bne :-
     jmp loop
-write:
-    lda #SHADOW_RESET
-    sta state
+exit:
+    jsr waitClock
+    lda #0
+    sta via
+    plp
+    rts
+sector:
+    ldx cmd+2
+    stx track
+    ldx cmd+3
+    stx track+1
+    cmp #$fe
+    bne read
+    lda cmd+1
+    cmp #5
+    bne exit
+    jsr invalidate
     jsr Drv_RecvWord
 .ifdef D81
     bit $4000
     bmi :+
-    lda #$0b                ; disk changed, do not write to the new medium
+    lda #$0b                ; reject a write after a media change
     sta job
-    jsr report
-    jmp loop
+    bne status
 :
 .endif
     lda #$90
@@ -140,20 +100,73 @@ write:
 .ifdef D81
     lda job
     cmp #1
-    bne :+
+    bne status
     ldx #3
     jsr $ff6c
     lda #$86
     jsr submit
-:
 .endif
-    jsr report
-    jmp loop
-ready:
-    jsr turnaround
-    lda #1
+    jmp status
+read:
+.ifdef D81
+    bit $4000
+    bmi unchanged
+    ; A verify can trigger a seek without a preceding sensor query.
+    bit media
+    bpl :+
+    jsr invalidate
+:   jsr refresh
+    lda #$80
+    sta media
+    lda job
+    cmp #1
+    bne data
+unchanged:
+.endif
+    lda #$80
+    jsr submit
+data:
+    lda job
+    cmp #1
+    beq :+
+    jsr invalidate
+:   ldy #0
+:   dey
+    lda buffer,y
     jsr sendByte
-    jmp loop                ; NewDisk alone is not a sensor transition
+    tya
+    bne :-
+    jsr busy
+status:
+    lda #1
+    jsr sendOne
+    lda job
+    jsr sendOne
+.ifdef D81
+    jsr delay20              ; wait for host CLK hold after the status byte
+.endif
+    jmp loop
+
+sense:
+.ifdef D81
+    bit $4000
+    bmi sensed
+.else
+    lda enable
+    beq sensed
+    lsr $1c
+    bcs invalidate
+    lda $1c00
+    and #$10
+    cmp $1e
+    sta $1e
+    beq sensed
+.endif
+invalidate:
+    lda #SHADOW_RESET
+    sta state
+sensed:
+    rts
 
 .ifdef D81
 ; CIA PA7 stays low until a seek. DOS 318045-02 can return the previous
@@ -192,10 +205,6 @@ alternate:
     sta track
     rts
 .endif
-report:
-    jsr turnaround
-    lda job
-    jmp sendByte
 submit:
     sta job
 .ifdef D81
@@ -213,5 +222,12 @@ submit:
     sei
 .endif
     rts
+cmd: .res 4,0
+pairHigh: .byte 0
+.ifdef D81
+media: .byte $80
+.endif
+DOUBLE_CLOCK = 1
 .include "iec-wire.inc"
     .res (25-((*-entry) .mod 25)) .mod 25, 0
+    .assert * <= buffer, lderror, "drive code overlaps sector buffer"
