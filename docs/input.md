@@ -116,7 +116,7 @@ Run [`make pcjoy-test`](../tools/pcjoy-test.py) with py65. The test runs both ap
 
 ### Plus/4 calibration
 
-In the automatic startup menu press **I** to cycle through JOYSTICK, 1351, KOALAPAD, PC JOY and PC CAL. Confirm PC CAL with Return. Release the stick and press Return. The [calibrator](../src/calibrate.s) measures 256 POT samples and extends each idle range by two counts at each end. Hold full left, up, right and down in turn, pressing Return each time. Space cancels during the prompts. The final Return requests a save to the selected boot volume.
+In the automatic startup menu press **I** to cycle through JOYSTICK, 1351, KOALAPAD, PC JOY and LIGHTPEN. With PC JOY selected, press **K** to calibrate. Release the stick and press Return. The [calibrator](../src/calibrate.s) measures 256 POT samples and extends each idle range by two counts at each end. Hold full left, up, right and down in turn, pressing Return each time. Space cancels during the prompts. The final Return requests a save to the selected boot volume.
 
 Each direction requires at least eight counts of travel beyond its idle boundary. The divisor is floor(travel / 8). Motion is ceil(distance beyond the boundary / divisor), capped at eight pixels per update. Y increases downwards. Fire is active low on bit 2.
 
@@ -130,11 +130,11 @@ Run `make archaeology`. The py65 test checks the menu and overlay pointers, star
 
 ## SID cartridge prototype
 
-Press **I** during keyboard setup to choose joystick, 1351, KoalaPad or PC analog input. The joystick remains the default. The other choices install [a shared input driver](../src/input.s) after SFX and before the original JSR $FB80. The mode at $FB89 selects wrapping relative counters or absolute coordinates with lift rejection. Holding the button generates a single transition. No device is detected automatically. The analog driver uses the calibration above.
+Press **I** during keyboard setup to choose joystick, 1351, KoalaPad, PC analog input or a virtual SID light pen. The joystick remains the default. The other choices install [a shared input driver](../src/input.s) after SFX and before the original JSR $FB80. The mode at $FB89 selects wrapping relative counters or absolute coordinates with lift rejection. Holding the button generates a single transition. No device is detected automatically. The analog driver uses the calibration above.
 
 The address assumption follows the local VICE 3.10 plus4/cart/plus4-sidcart.c configuration with SID at $FD40 and the extra joystick port at $FD80. POTX and POTY are $FD59 and $FD5A. The 1351 button uses active-low bit 4 and the tablet uses bit 2. Cards with different wiring need a different profile. Neither button mapping nor axis ranges have been verified on hardware.
 
-The [ROM map](rom.md#memory-map-and-reservations) assigns 368 bytes at $FB80–$FCEF in RAM, leaving 10 of the conservative 378 bytes. Setup moves to $6800 above the temporary TED screen. Its code is disposable after selection. The bridge keeps the choice at $0783. `make setup-test` checks keyboard cycling, signed wrap, motion bounds, buttons and lift with simulated contacts and registers. `make ramdisk-test` injects the 1351 choice and compares the installed code in xplus4. This tests installation only.
+The [ROM map](rom.md#memory-map-and-reservations) assigns 368 bytes at $FB80–$FCEF in RAM, leaving 10 of the conservative 378 bytes. Setup moves to $6800 above the temporary TED screen. Its code is disposable after selection. The bridge keeps the choice at $078D. `make setup-test` checks keyboard cycling, signed wrap, motion bounds, buttons and lift with simulated contacts and registers. `make ramdisk-test` injects the 1351 choice and compares the installed code in xplus4. This tests installation only.
 
 ## Private xplus4 for SID input
 
@@ -150,9 +150,15 @@ Replace the final option as needed. Use F2 for C1 and select the corresponding d
 
 | Patch | Options | GEOS selection and behavior |
 |---|---|---|
-| 1351.patch | `-sid1351` | 1351. Shortcut for the existing mouse on SIDCart port 11 with mouse capture |
+| 1351.patch | `-sid1351` | 1351. SIDCart port 11 with capture. Even counter values reserve bit zero for SID conversion noise |
 | koalapad.patch | `-sidcart -sidcartjoy -controlport11device koala -mouse` | KOALAPAD. Adjusts range and vertical direction |
-| analog.patch | `-sidcart -sidcartjoy -controlport11device 2 -paddles1inputjoyaxis` | PC CAL then PC JOY. Assign the host joystick axes to port 11 |
-| lightpen.patch | `-sidcart -sidcartjoy -controlport11device lightpenup` | KOALAPAD. Virtual pen converts PAL coordinates (32,40)–(351,239) into SID POT readings and button bit 2 |
+| analog.patch | `-sidcart -sidcartjoy -controlport11device 2 -paddles1inputjoyaxis` | PC JOY and K for calibration. Assign the host joystick axes to port 11 |
+| lightpen.patch | `-sidcart -sidcartjoy -controlport11device lightpenup` | LIGHTPEN. Virtual pen converts PAL coordinates (32,40)–(351,239) into SID POT readings and button bit 2 |
+
+Setup checks all rows for 1024 consecutive released samples after I, K, R or S. The py65 test interleaves short gaps with repeated key contacts. PC calibration uses a separate save flag. Both LIGHTPEN and KOALAPAD install mode 2.
+
+Under WSLg, [wslg-motion.patch](../vice/wslg-motion.patch) changes GTK capture to use consecutive window coordinates and skips recentering. The first event after grabbing establishes the origin. This avoids feeding synthetic XWarpPointer events back into the emulated mouse. Movement stops at the window edge. Release capture and reposition if necessary. This patch is independent of the four device patches. Without WSL_DISTRO_NAME the normal GTK behavior remains.
+
+With the patched VICE 3.10 and a disposable GEOS D64 on 1541, injected host deltas of (+20,+8) advanced DeskTop by (+10,+4) after settling. Three such moves produced (+30,+12). The GTK delta calculation was also checked in isolation with repeated positions and a fresh grab. Neither test establishes how a real WSLg session delivers pointer events.
 
 The virtual pen models no TED interrupt or physical pen interface. `make input-cart-test` links a separate xplus4-test with injected VICE host events and reads $FD59, $FD5A and $FD80 from Plus/4 code. This bypasses the GTK event source. Manual host device assignment and physical SID cards remain unverified.

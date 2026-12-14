@@ -18,15 +18,15 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 `make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and creates DeskTop-only `build/GEOS.D71` and `build/GEOS.D81` volumes with c1541. Checksums cover all four files in `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on the selected TCBM2SD (#8 or #9). Tests use a copy of geos_3_53-clean.d64 with DeskTop. On a mount error the loader displays the channel 15 code. Press Return to retry or choose another detected drive with A–D.
 
-**[Startup menu](docs/rom.md#keyboard-setup).** After detection the menu opens automatically. GEOS starts after ten seconds using BASIC’s last recognized device or the lowest available unit. Any key cancels the countdown for this session. **A–D** select the boot drive, **I** cycles through the input drivers and PC calibration, **R** toggles a fresh RAM disk if available and **Return** starts immediately. The first key also performs its menu action.
+**[Startup menu](docs/rom.md#keyboard-setup).** After detection the menu opens automatically. GEOS starts after ten seconds using BASIC’s last recognized device or the lowest available unit. Any key cancels the countdown for this session. **A–D** select the boot drive, **I** cycles through the input drivers, **K** calibrates PC JOY, **R** selects a RAM disk, **S** toggles shadow and **Return** starts immediately. The first key also performs its menu action.
 
 **DeskTop drive selection.** With A, B and C configured, drag the bottom C icon onto A or B, or press **SHIFT + Commodore + A** or **B** to swap that drive with C. The other icon stays in place. When D is present, D moves to C and the outgoing drive moves to D. Keep IEC #16 free during swaps. IEC drives change their DOS unit number. A TCBM drive keeps its physical port. In other configurations **SHIFT + Commodore + A/B/C/D** selects a configured drive and displays its pair.
 
-**Optional [Hannes RAM1541](docs/hannes.md#requesting-a-ram-disk).** To initialize a new empty RAM disk, enter `POKE 1536,82` in BASIC before pressing the GEOS function key. This replaces any previous RAM disk. Tested with VICE Hannes 256 KiB.
+**[Hannes](docs/hannes.md#requesting-a-ram-disk).** Setup shows the verified capacity. Press **R** for OFF or RAM1541 on 256 KiB. On 1 MiB the list also includes RAM1571 and RAM1581. Starting with a RAM disk selected formats it. Press **S** to enable or disable [shadow](docs/hannes.md#native-1571-1581-and-1551-shadow). Watch the cache capacity change with the RAM disk selection. Leave shadow off when the media sensor cannot detect image changes.
 
-**Experimental [1541, 1551, 1571 and 1581 shadow](docs/hannes.md#native-1571-1581-and-1551-shadow).** Use `POKE 1536,72` before the function key in xplus4 with Hannes 256 KiB or 1 MiB. The latter can cache a whole D81 without RAM1541. Leave it disabled when media changes may be invisible to the write-protect sensor.
+**[Boot summary](docs/rom.md#boot-handoff-and-input-selection).** While loading DESK TOP, GEOS displays the source letter, all four drive slots, Hannes capacity, shadow state and input device.
 
-**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. On 64 KiB, [native IEC](docs/drivers.md#native-iec-sector-tests) boot and file tests also pass with 1571/D71 on A and 1581/D81 on B. Avoid whole-disk copy, erase and format on these experimental volumes. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linked ROM has 2532 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. On 64 KiB, [native IEC](docs/drivers.md#native-iec-sector-tests) boot and file tests also pass with 1571/D71 on A and 1581/D81 on B. Avoid whole-disk copy, erase and format on these experimental volumes. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linked ROM has 705 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 
@@ -42,12 +42,12 @@ Use focused tests while editing. At a milestone, `make stage-check stage-vice` b
 | `make native-sector-test` | Exercise both native IEC servers, including media replacement and persistent writes in xplus4. |
 | `make native-file-test` | Boot each native volume and check GEOS file operations on both drives. |
 | `make bam-test` | Check every D71 and D81 bitmap position and paging errors with py65. |
-| `make stage-vice` | Stock xplus4 with two 1551s, IEC boot on D, four slots, RAM1541 and multi-sector files. |
+| `make stage-vice` | Stock xplus4 with two 1551s, IEC boot on D, four slots, RAM drives and multi-sector files. |
 | `make pair` | Local ROM and patched D64, D71 and D81 with checksums. Requires the local GEOS inputs. |
 | `make setup-test` | Exercise startup keyboard selection, empty slots, RAM availability and TED register restoration. |
-| `make hannes-test` | Check alias rejection and all 683 RAM1541 sector addresses with py65. |
+| `make hannes-test` | Check alias rejection and all 683, 1366 and 3200 RAM disk sector addresses with py65. |
 | `make ramdisk-test` | Boot a 1541 with VICE Hannes 256 KiB, write and verify on B, switch to A and back, then reload DeskTop. |
-| `make file-test` | Create, reopen, read and delete a 509-byte GEOS file on RAM1541, IEC 1541 and 1551 in one session. |
+| `make file-test` | Create, reopen, read and delete a 509-byte GEOS file on all three RAM disks, IEC 1541 and 1551 in one session. |
 | `make phoenix-test` | Check the GEOS function key announcement after startup and both VICE resets in C0/C1/C2. |
 | `make shadow-test` | Check hits, same-ID replacement, write/verify and turbo restart on four drive types in VICE, plus 3200 Hannes pages. |
 | `make icon-copy-test` | Drag DESK TOP from a 1541 to a 1551, 1571 and 1581. Compare the header and six VLIR records. |
