@@ -318,6 +318,10 @@ input-vice:
 input-cart-test: input-vice
 	python3 tools/input-cart-test.py
 
+.PHONY: mouse-test
+mouse-test: input-vice pair
+	python3 tools/mouse-test.py
+
 .PHONY: pc-input-test
 pc-input-test: input-cart-test pair
 	python3 tools/pc-input-test.py
@@ -335,12 +339,15 @@ help:
 		'  sd2iec-test   Run GEOS against SD2IEC firmware in simavr and xplus4' \
 		'  max-cache-test Trace GeoWrite and DeskTop after two B/C swaps' \
 		'  input-disk-test  Boot D71/D81 and switch input files in DeskTop' \
+		'  mouse-test    Check AMIGA and SERIAL motion and clicks in DeskTop' \
 		'  pc-input-test Test SID input and PC JOY calibration on disk' \
 		'' \
 		'Launch xplus4 with C1. The default drive is a 1541 in A.' \
 		'Press F2, then I to select the matching driver and Return to boot.' \
 		'  joystick      Joystick on port 2 (numpad, 0 fires)' \
 		'  mouse1351     1351 with mouse capture' \
+		'  amiga         AMIGA with NST counters on the SIDCart port' \
+		'  serial        SERIAL with a Microsoft mouse on the ACIA' \
 		'  koalapad      KoalaPad with mouse capture' \
 		'  pcjoy-mouse   PC JOY with mouse (no capture, K calibrates)' \
 		'  pcjoy         PC JOY with first analog controller on SID port 11' \
@@ -356,7 +363,7 @@ help:
 		'  make mouse1351-hannes-256k DRIVES=max'
 
 PC_TARGETS := pcjoy-mouse pcjoy
-OTHER_TARGETS := joystick mouse1351 koalapad
+OTHER_TARGETS := joystick mouse1351 amiga serial koalapad
 INPUT_TARGETS := $(OTHER_TARGETS) $(PC_TARGETS)
 HANNES_TARGETS := $(addsuffix -hannes,$(INPUT_TARGETS))
 HANNES_256K_TARGETS := $(addsuffix -256k,$(HANNES_TARGETS))
@@ -371,6 +378,8 @@ memory_1024 = -ramsize 1024 -memoryexphack 3
 sid_port = -sidcart -sidcartjoy -controlport11device
 input_joystick = -joydev2 1
 input_mouse1351 = -sid1351
+input_amiga = $(sid_port) amiga -mouse
+input_serial = -acia -serialmouse
 input_koalapad = $(sid_port) koala -mouse
 input_pcjoy-mouse = $(sid_port) pcjoy
 input_pcjoy = $(sid_port) 2 -paddles1inputjoyaxis -extrajoydev3 4
