@@ -1,68 +1,125 @@
-# GEOS 3.53 on the Commodore Plus/4
+# GEOS 3.53 for the Commodore Plus/4
 
-[Draft release notes](docs/release.md) · [Local build requirements](docs/sources.md) · [Source layout](#source-layout)
+**Boot GEOS from a 1541 on a stock 64 KiB Plus/4.** Press a function key in BASIC and open geoWrite or geoPaint. The original Plus/4 release required a 1551. This ROM lets you mix up to four IEC and TCBM drives, even without a RAM expansion.
 
-This private build runs on a **64 KiB Plus/4** with a standard 32 KiB GEOS ROM or a 64 or 128 KiB Magic Cart. A single IEC drive at #11 is enough. The [startup menu](docs/rom.md#keyboard-setup) detects IEC 1541/1571/1581 and both TCBM positions independently. Each parallel port can use the 1551 or TCBM2SD protocol. The experimental [SD2IEC driver](docs/drivers.md#sd2iec-compatibility) uses stock GEOS fastloader support with a pre-mounted D64, D71 or D81. Optional Hannes memory adds a RAM disk, shared cache and desk accessory storage.
+[Get the files](#get-the-files) · [First boot](#first-boot) · [Using GEOS](#using-geos) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Make targets](docs/make.md)
 
-[GEOS slots A–D](docs/devices.md#boot-from-basic) correspond to #8–11. All ROMs include the kernel, disk drivers and joystick. The standard 32 KiB ROM fits one half of a TCBM2SD ROM or replaces 3-PLUS-1. It loads [additional input drivers](docs/input.md#keyboard-only-startup) from the selected disk.
+![Startup menu with a 1541 at device 8 and the joystick selected](docs/screenshots/startup.png) ![German DeskTop showing geoWrite, geoPaint and Plus/4 input drivers](docs/screenshots/desktop.png)
 
-Both [Magic Cart builds](docs/rom.md#magic-cart) include all six startup input drivers. **Magic64** and the standard ROM need the paired `DESK TOP` on the boot disk and on any active drive when returning from an application. **Magic128** includes DeskTop and all its overlays. Even a blank formatted D64 works. Run `make magiccart pair` to build both cartridges and the shared disks. Launch xplus4 with `make magic` (128 KiB) or `make magic MAGIC=64`, then press F2.
+* **Boot from any drive.** Choose A–D (#8–11). A single IEC drive at #11 works. A 1551, Pi1551 or TCBM2SD can occupy either TCBM port (#8 or #9).
+* **Pick your input device.** Use the joystick, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. You can switch inside DeskTop.
+* **Put extra RAM to work.** With Hannes, create a RAM disk or share a cache across drives. The cache keeps recently used sectors even when a whole disk won't fit.
+* **Load DeskTop from ROM.** Magic128 includes all six DeskTop records. You can boot with a blank formatted disk and return from applications without looking for a system disk.
 
-## Digital archaeology
+I captured both screens in PAL xplus4 3.8 with 64 KiB and one emulated 1541. The startup menu is in English. DeskTop retains the original German interface. See [release notes and hardware test status](docs/release.md).
 
-[The disk inside DeskTop](docs/archaeology.md) follows the Plus/4 conversion through its credits, a hidden copy of TDISK 1551, three drive icons and a memory address shared by two incompatible uses. It includes a reproducible trace of the original formatter.
+## Get the files
 
-[The missing mouse driver](docs/input.md) traces the German input selector to the resident joystick and compares mouse interfaces. The [keyboard setup](docs/input.md#keyboard-only-startup) covers KoalaPad selection and saving analog PC joystick calibration on the boot disk. See the [PC joystick adapter pinout](docs/input.md#pc-joystick-adapter) for the SID cartridge connection.
+On GitHub, use **Code → Download ZIP** and extract the archive, or clone the repository. The [build instructions](#build-from-source) produce the ROM and disk images locally. If you already have matching images, skip to [first boot](#first-boot).
 
-## Building from a fresh clone
+For a first run, choose **`geos.bin` and `GEOS.D64`**. The D64 includes DeskTop, geoWrite and geoPaint. The D71 and D81 boot images contain DeskTop and the six input drivers.
 
-Run `make pair` from the repository root with GNU Make, Python 3, ca65, ld65, Exomizer, c1541 and sha256sum on PATH. The ROM and all three boot disks build offline. `make stage-check` runs the CPU tests with the included py65 subset. No other project checkout is required.
+| ROM image | Where it goes | What the boot disk supplies |
+|---|---|---|
+| `geos.bin` · 32 KiB | C0 in place of 3-PLUS-1, C1 or C2, including one half of a TCBM2SD ROM | Patched `DESK TOP` and any input driver beyond the joystick |
+| `magic64.bin` · 64 KiB | Four-bank Magic Cart | Patched `DESK TOP` |
+| `magic128.bin` · 128 KiB | Eight-bank Magic Cart | A readable volume. Applications and documents can stay on disk. |
 
-Emulator targets download [pinned sources](docs/sources.md#optional-emulators) as needed. Run `make fetch` once to cache all optional downloads before going offline. The first launch compiles GTK3 xplus4. See the [tool requirements](docs/sources.md#optional-emulators) before starting.
+All versions need a drive and the ROM must stay installed. [Magic Cart](docs/rom.md#magic-cart) uses the default bank register at `$FDFE`. Both sizes include every startup input driver.
 
-This private tree contains original GEOS files and test images. Check distribution rights before publishing the repository or a release.
+## First boot
 
-## Running GEOS
+### In VICE
 
-The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobek. Reset leaves BASIC active. Press **F1 for C0** (`SYS1525`), **F2 for C1** (`SYS1578`) or **F3 for C2** (`SYS1546`). Starting GEOS overwrites the BASIC program in RAM.
+Install VICE and open a terminal in the folder containing `geos.bin` and `GEOS.D64`. On Linux, run these commands to create a writable copy and start xplus4 with the setup shown above.
 
-`make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and creates `build/GEOS.D71` and `build/GEOS.D81` volumes with c1541. All three include six type-10 files exported as CVTs under build/input. The [input icons](reference/icons/) are stored as 24×21 bitmaps. Checksums cover all four files in `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on the selected TCBM2SD (#8 or #9). Tests use a copy of geos_3_53-clean.d64 with DeskTop. On a mount error the loader displays the channel 15 code. Press Return to retry or choose another detected drive with A–D.
+```sh
+cp GEOS.D64 work.d64
+xplus4 -default -pal -cart geos.bin -drive8type 1541 -drive8truedrive -8 work.d64 -joydev2 1
+```
 
-**[Startup menu](docs/rom.md#keyboard-setup).** After detection the menu opens automatically. GEOS starts after ten seconds using the [last accepted setup in RAM](docs/reset.md#relaunch-from-basic), falling back to BASIC’s last recognized device or the lowest available unit. Any key cancels the countdown for this session. **A–D** select the boot drive directly, **I** cycles through the input drivers, **K** calibrates PC JOY, **R** cycles RAM disk types in the first free slot from B through D, **S** toggles the shared cache and **Return** starts immediately. The first key also performs its menu action. In [PC JOY calibration](docs/input.md#plus4-calibration), either FIRE confirms each position. The last measurement returns to setup. Start with PC JOY selected to save the measurements inside the driver on the selected writable boot disk. On Magic Cart, a missing `PC JOY` file leaves new measurements in RAM. A fresh install without the file uses center (128, 128) and full travel on both axes.
+Press **F2** at the BASIC prompt, then **Return** in setup. Use the numeric keypad to move the pointer and **0** for fire. Double-click geoWrite or geoPaint. For mouse emulation or a multi-drive setup, use the [project launchers](#vice-drive-profiles).
 
-Run `make help` for build, test and [input launch commands](docs/input.md#launching-input-drivers). For example, `make mouse1351` starts with 64 KiB, `make mouse1351-hannes-256k` with 256 KiB and `make mouse1351 HANNES=1024` with 1 MiB. Press **F2**, select the matching driver with **I** and press **Return**.
+### On a Plus/4
+
+1. Install the [ROM](docs/rom.md#starting-from-basic) and insert a working copy of the disk. Use D64 for a 1541 or 1551, D71 for a double-sided 1571 and D81 for a 1581. For **TCBM2SD**, put `GEOS.D64` in the current directory. For [SD2IEC](docs/drivers.md#sd2iec-compatibility), mount the image before starting GEOS.
+2. Reset to BASIC. Save any BASIC program before starting GEOS. The startup message identifies the function key.
+3. Press the key for your ROM. The default input is a joystick in **port 2**.
+
+| ROM position | Key | BASIC command |
+|---|---|---|
+| C0 | **F1** | `SYS1525` |
+| C1 or Magic Cart | **F2** | `SYS1578` |
+| C2 | **F3** | `SYS1546` |
+
+## Using GEOS
+
+Setup starts automatically after drive detection. **Any key stops the ten-second countdown** and performs its action. Setup remembers the last accepted choices in RAM. On a cold start it prefers BASIC's last detected drive, then the lowest available number.
+
+| Key | Action |
+|---|---|
+| **A–D** | Select the boot drive, #8–11 |
+| **I** | Cycle through input drivers |
+| **K** | Calibrate PC JOY. Press fire at center, left, right, up and down. You return to setup. |
+| **R** | Cycle through RAM disk types in the first free slot from B to D |
+| **S** | Toggle the shared disk cache |
+| **Return** | Accept the settings and start GEOS |
+
+**Changing disks.** Once DeskTop opens you can remove the boot disk. For the standard ROM or Magic64, keep the matching `DESK TOP` on any active drive when leaving an application. GEOS checks RAM disks first. Magic128 always uses its built-in copy. **Options → BASIC** exits GEOS.
+
+**Finding drive D.** DeskTop has three drive icons. With A, B and C present, drag C onto A or B, or press **Shift + Commodore + A** or **B**. With four drives, D takes C's place. Repeat the same swap to bring D into the working pair. Keep IEC #16 free for swaps. [TCBM drives retain their physical ports](docs/devices.md#mapping-geos-numbers-to-hardware). If A, B or C is missing, **Shift + Commodore + A–D** directly selects a populated slot.
+
+**Changing the pointer.** Open a disk containing the driver and choose **geos → Eingabe wählen**. This menu reads a file even on Magic Cart. See [input hardware and wiring](docs/input.md#pc-joystick-adapter). To save calibration, start with PC JOY selected and its driver on the writable boot disk. Without that file Magic Cart keeps new measurements in RAM and uses center (128, 128) with full travel on a fresh install.
+
+**Choosing a RAM disk or cache.** Setup hides **R** and **S** without compatible Hannes memory. With 256 KiB, choose RAM1541 or up to 684 cache sectors. With 1 MiB, RAM1571 and RAM1581 are also available. RAM1581 leaves 220 cache sectors. Save important files before changing or disabling the RAM disk. [Memory and cache details](docs/hannes.md#shared-shadow)
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| BASIC appears after reset | This is normal. Look for the GEOS function key announcement. If missing, check the ROM slot and that both halves of the 32 KiB image are mapped. |
+| TCBM2SD reports a mount error | Check the filename `GEOS.D64` and current directory. **Return** retries. **A–D** selects another drive. |
+| A drive is missing | Enable true drive emulation in VICE. Check the [drive and image combinations](docs/release.md#drives-and-desktop). A responding TCBM port takes priority over IEC at the same number. |
+| VICE exits when enabling Hannes | I reproduced this in console mode with xplus4 3.8 SVN r44935. Use the [project launcher](#vice-drive-profiles) for Hannes or try the 64 KiB setup above. |
+| No RAM disk slot | With all four drives occupied, use Hannes for caching. The RAM disk needs a free B, C or D. |
+| The mouse does not move | Select the matching GEOS driver with **I**. The [patched emulator](docs/input.md#launching-input-drivers) supplies the corresponding interface. |
+| An application asks for DeskTop | Insert the matching disk on any active drive. Use the patched DeskTop for four-drive support and a reliable exit to BASIC. |
+| A disk still spins with caching on | GEOS checks disk headers. TCBM2SD and RAM disks bypass the cache. Disable caching when switching between images with identical headers that can change undetected. |
+
+Use copies of valuable disks. Avoid whole-disk copy, erase and format on D71 and D81. SD2IEC support is experimental and needs firmware with the GEOS fastloader. After Next or Previous, reopen the disk. Restart setup if the image format changes.
+
+## Build from source
+
+Install GNU Make, Python 3, ca65 and ld65 from cc65, Exomizer, c1541 with GEOS support and sha256sum. Run the following from the repository root.
+
+```sh
+make pair
+sha256sum -c build/pair.sha256
+```
+
+This builds `build/geos.bin` and `build/GEOS.D64`, `build/GEOS.D71` and `build/GEOS.D81` offline. Run `make magiccart` for both Magic Cart ROMs and verify with `sha256sum -c build/magic.sha256`. For Magic64 in xplus4 use the padded `build/magic64-vice.bin`.
+
+Keep working disks separate. Rebuilding replaces the generated boot images. The [source inventory](docs/sources.md) lists the included GEOS files and third-party material. Distribution rights for the original GEOS files remain unresolved.
 
 ### VICE drive profiles
 
-Use the commands below for joystick input, or add `DRIVES=<profile>` to an [input launcher](docs/input.md#launching-input-drivers). For example, `make mouse1351-hannes-256k DRIVES=max` starts with all four drives, 256 KiB and a 1351. Press **F2** and choose 1351 with **I**. A cold start defaults to A.
+Run `make joystick` to build and launch the project's GTK3 xplus4 with a 1541 at #8. The first launch downloads and compiles [pinned sources](docs/sources.md#optional-emulators). On Linux or WSL2, install the listed build dependencies and use a graphical session. Press **F2**, select the matching input with **I**, then press **Return**.
 
-| Command | A (#8) | B (#9) | C (#10) | D (#11) |
-|---|---|---|---|---|
-| `make 1571-1551` | 1571 / D71 | 1551 / D64 | — | — |
-| `make 1571-1541` | 1571 / D71 | 1541 / D64 | — | — |
-| `make max` | 1551 / D64 | 1541 / D64 | 1571 / D71 | 1581 / D81 |
+| Command | Setup |
+|---|---|
+| `make mouse1351-hannes-256k` | 1351 mouse, 1541 and 256 KiB Hannes |
+| `make pcjoy-mouse HANNES=1024` | [PC joystick controlled by a mouse](docs/input.md#pc-joy-without-a-physical-controller), 1 MiB Hannes |
+| `make 1571-1551` or `make 1571-1541` | 1571 A and a 1551 or 1541 B |
+| `make max` | 1551 A, 1541 B, 1571 C and 1581 D |
+| `make magic` or `make magic MAGIC=64` | Magic128 or Magic64 with joystick |
+| `make amiga-hannes HANNES=1024 DRIVES=max MAGIC=128` | Amiga mouse, four drives and Magic128 with 1 MiB Hannes |
+| `make parobek` | GEOS C1 and Parobek VIA C2. Choose **1** in Parobek, then **F2**. |
 
-Each profile uses true drive emulation and keeps writable copies under `build/<profile>/`, such as `build/max/10.D71`. Only missing images are copied from the paired GEOS volumes. All input launchers using the same profile share these copies, including any PC JOY calibration. Close VICE before reusing a profile. With all four slots occupied, Hannes can provide cache but has no free slot for a RAM drive.
+Launchers reuse writable disks. The single-drive defaults are `build/input.d64` and `build/pcjoy.d64`. Multi-drive profiles use files such as `build/max/10.D71`. To try updated disks, close VICE and move the old working copies somewhere safe before relaunching.
 
-In patched GTK3 xplus4 3.10 (PAL), all three profiles booted from #8 and reached the DeskTop main loop at $C2F6. Tests used disposable images with the joystick on 64 KiB and with the 1351 emulator option and 256 KiB Hannes.
+## Development and testing
 
-### DeskTop
-
-**Options → BASIC.** Use the paired DeskTop on boot volumes for the standard ROM and Magic64. The original menu can hang with an IEC partner. Exit to BASIC clears the high kernel. A soft reset followed by the GEOS function key can reuse 15 KiB of kernel RAM. Both paths still need a working boot volume.
-
-**DeskTop drive selection.** With A, B and C configured, drag the bottom C icon onto A or B, or press **SHIFT + Commodore + A** or **B** to swap that drive with C. The other icon stays in place. When D is present, D moves to C and the outgoing drive moves to D. Keep IEC #16 free during swaps. IEC drives change their DOS unit number. A TCBM drive keeps its physical port. In other configurations **SHIFT + Commodore + A/B/C/D** selects a configured drive and displays its pair.
-
-**[Hannes](docs/hannes.md#requesting-a-ram-disk).** Setup shows the verified capacity and hides both RAM drive and Cache options without Hannes. Press **R** for OFF or RAM1541 on 256 KiB. On 1 MiB the list also includes RAM1571 and RAM1581. A soft reset keeps the RAM disk when its saved type, memory size and marker match. Changing type or booting with it off can destroy its contents. Press **S** to enable or disable [the cache](docs/hannes.md#shared-shadow). The RAM drive row shows the assigned letter and model. The Cache row shows the remaining sector capacity. On 256 KiB a 1541 and a 1551 can share all 684 slots, or RAM1541 can use the expansion instead. Leave the cache off when the media sensor cannot detect image changes.
-
-**[Boot summary](docs/rom.md#boot-handoff-and-input-selection).** The standard ROM and Magic64 show the source drive, all four slots, Hannes capacity, cache state and input device. Magic128 shows only the patterned background while loading DeskTop from ROM.
-
-**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. On 64 KiB, [native IEC](docs/drivers.md#native-iec-sector-tests) boot and file tests also pass with 1571/D71 on A and 1581/D81 on B. Avoid whole-disk copy, erase and format on these experimental volumes. Use disposable images while testing. On the standard ROM and Magic64, use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The [ROM map](docs/rom.md#memory-map-and-reservations) lists the remaining space.
-
-The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
-
-The design swaps code in RAM and stores configuration and slot state separately. The [Configure R VLIR analysis](docs/configure-vlir.md) shows how to separate RAM disk and cache logic from Hannes access.
-
-The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switches 1746-byte overlays while retaining the 302-byte common tail. In VICE a test profile switches TCBM2SD → 1551 → TCBM2SD after DeskTop starts. A [separate test](docs/drivers.md#tcbm2sd-on-both-ports) reads A → B → A through two Pi1551 browser instances after replacing the boot image.
+Run `make help` for common commands. The [Make target reference](docs/make.md) groups the full list by task. Start with `make check` for the reference build, `make stage-check` for CPU tests and `make stage-vice` for emulator integration. See the [ROM maps](docs/rom.md#memory-map-and-reservations) and [reset paths](docs/reset.md) when debugging.
 
 ## Source layout
 
@@ -77,58 +134,6 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 | [include](src/include/) | Shared GEOS definitions and device constants |
 | [tests](src/tests/) | Machine-code test fixtures. Host tests live in [tools](tools/). |
 
-## Building and testing
+## Digital archaeology
 
-Use focused tests while editing. At a milestone, `make stage-check stage-vice` builds one pair for the shared tests. Make builds the browser and mixed Pi1551 backends for the tests that need them. Run the relevant backend tests after a transport or startup change.
-
-| Command from the repository root | Result |
-|---|---|
-| `make stage-check` | Reference checks and smoke, DeskTop, drive discovery, setup, SetDevice and Hannes on py65. |
-| `make native-sector-test` | Exercise both native IEC servers, including media replacement and persistent writes in xplus4. |
-| `make native-file-test` | Boot each native volume and check GEOS file operations on both drives. |
-| `make bam-test` | Check every D71 and D81 bitmap position and paging errors with py65. |
-| `make sd2iec-test` | Run SD2IEC firmware routines in simavr against py65 and a private xplus4. See [test prerequisites](docs/drivers.md#reproducing-the-sd2iec-test). |
-| `make stage-vice` | Stock xplus4 with two 1551s, IEC boot on D, four slots, RAM drives and multi-sector files. |
-| `make pair` | Local ROM and patched D64, D71 and D81 with checksums. Requires the local GEOS inputs. |
-| `make warm-test` | Relaunch from C1 after soft reset and after Options → BASIC. Check preferences, kernel reuse, full unpacking and the RAM disk label. |
-| `make setup-test` | Exercise startup keyboard selection, empty slots, RAM availability and TED register restoration. |
-| `make hannes-test` | Check alias rejection and all 683, 1366 and 3200 RAM disk sector addresses with py65. |
-| `make ramdisk-test` | Boot a 1541 with VICE Hannes 256 KiB, write and verify on B, switch to A and back, then reload DeskTop. |
-| `make file-test` | Create, reopen, read and delete a 509-byte GEOS file on all three RAM disks, IEC 1541 and 1551 in one session. |
-| `make phoenix-test` | Check the GEOS function key announcement after startup and both VICE resets in C0/C1/C2. |
-| `make shadow-test` | Check DeskTop page changes on both D64 transports, hits, same-ID replacement, write/verify and turbo restart on four drive types in VICE, plus 3200 Hannes pages. |
-| `make icon-copy-test` | Drag DESK TOP from a 1541 to a 1551, 1571 and 1581. Compare the header and six VLIR records. |
-| `make input-vice` | Build [private Linux xplus4](docs/input.md#private-xplus4-for-sid-input) with four independent SID input patches. |
-| `make input-disk-test` | Check boot and manual driver replacement on D71 and D81 in xplus4. |
-| `make mouse-test` | Check AMIGA and SERIAL movement and left clicks in DeskTop using patched xplus4. |
-| `make input-cart-test` | Check movement and buttons through the SID cartridge registers with injected host events. |
-| `make pc-input-test` | Check in-place calibration and reload on disposable 1541 and 1551 disks, plus recalibration, write protection and warm restart on 1541. |
-| `make swap-test` | Check three icons, keyboard and drop handlers, drive identities and 1541 addresses. |
-| `make slots-test` | Boot D with four true drives and check independent sector contents across both buses. |
-| `make boot-b-test` | Cold boot and reload with just TCBM B. Uses the Pi1551 browser for U0. |
-| `make iec-test` | Cold boot with just one 1541 at #11, check the BAM, name and icon mapping, reload DeskTop and test turbo writes and readback on a disposable disk. |
-| `make probe-test` | Check both TCBM probes with scripted KERNAL status replies in py65. |
-| `make device-test` | Run the linked RAM and ROM SetDevice code in py65 with modeled bank switching. |
-| `make cart` | 32 KiB image and ld65 map. Requires original GEOS fragments and TDISK. |
-| `make cart-test` | Reset to BASIC, expand KEY and boot GEOS in C0, C1 and C2. Compare RAM after decompression and reach MainLoop. |
-| `make dual-test` | Build a private two-port VICE with GNU binutils and verify GEOS ReadFile on two disposable D64 images. |
-| `make upload-test` | Compare all 500 TDISK bytes in VICE 1551 RAM before M-E. |
-| `make native-test` | Read A → B → A with the standard VICE 1551 on B after DOS initialization. |
-| `make reverse-test` | Boot a VICE 1551 on A and use Pi1551 browser mode on B. |
-| `make both-test` | Boot two VICE 1551 drives and verify both TDISK copies and A → B → A reads. |
-| `make mixed-test` | [Read A → B → A](docs/drivers.md#mixed-tcbm-pair) with Pi1551 browser on A and Pi1551 emulating 1551 on B. |
-| `make pcjoy-test` | [PCJ Calibrator](docs/input.md#the-original-pcj-calibrator). Run the C64 and C128 binaries from PCjoy.d64 with synthetic POT readings in py65. |
-| `make boot-unit-test` | Check BASIC LOAD → SYS for devices 8–11 in the pinned xplus4 with virtual disks. |
-| `make renumber-test` | Trace [1551 device number limits](docs/devices.md#physical-renumbering) in py65 using TDISK and DOS ROM 318008-01. |
-| `make archaeology` | Check DeskTop metadata and embedded TDISK, then trace the formatter and joystick in py65 with simulated I/O. |
-| `make desktop-rebuild` | [Partial ca65 rebuild of DeskTop P/4](docs/desktop.md) from a local clean D64. Compare the entire CVT byte for byte. |
-| `make carousel-test` | [Three icons and four drives](docs/desktop.md#three-icons-and-four-drives). Compare the release DeskTop with my 1997 DeskTop128 patch in py65. Requires ACME. |
-| `make desktop-test` | py65 and c1541. [DeskTop search on A–D and swap conditions for C](docs/devices.md#desktop-plus4), [BAM conflict with color memory](docs/bam.md). |
-| `make vlir` and `make geo-test` | Inspect local MagicDesk CVTs, measure Exomizer output and run GeoRAM routines in py65. |
-| `make check` | Python 3, ca65 and ld65. Rebuild both drivers and boot code, verify SHA-256 and generate `build/*.overlay` and `build/common.bin`. Verify KERNAL JMP instructions against the tracked high fragment. |
-| `make smoke` | Uses the included py65 1.2.0 core and high GEOS fragment. Tests one block, a read error, writing and the verify call. |
-| `make vice` | ACME and the automatically built Pi1551 browser. Confirmed 254-byte read through ReadFile → U0 in xplus4. |
-| `make tdisk` | Validate local USR records and extract 500 bytes of drive code to `build/tdisk-0400.bin`. |
-| `make configure` | c1541 and local Area6510 D81. Extract the directory and nine CVTs into `build/configure/`. |
-
-Keep Python assertions enabled. See the [source inventory](docs/sources.md) for paths, provenance and versions.
+[The disk inside DeskTop](docs/archaeology.md) follows the hidden copy of TDISK 1551, the three drive icons and the conflict between disk allocation maps and TED colors. [The missing mouse driver](docs/input.md) traces the original input selector. [Inside Configure R](docs/configure-vlir.md) shows where the C64 version stored its GeoRAM code and RAM disk drivers.

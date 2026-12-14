@@ -1,0 +1,135 @@
+# Make targets
+
+[First boot](../README.md#first-boot) · [Requirements](sources.md) · [Makefile](../Makefile)
+
+Run `make` followed by a target from the repository root. Plain `make` runs `check`. The `help` target prints a short list of commands. For a first build use `make pair`. Keep Python assertions enabled for tests.
+
+## Build images
+
+| Target | Result |
+|---|---|
+| `pair` | Standard ROM, paired D64/D71/D81 boot disks, six input CVTs and `build/pair.sha256` |
+| `cart` | Standard 32 KiB ROM in `build/geos.bin` and [linker maps](rom.md#memory-map-and-reservations) |
+| `magic64` | Four-bank Magic Cart image and a padded copy for VICE |
+| `magic128` | Eight-bank Magic Cart image with DeskTop in ROM |
+| `magiccart` | Both Magic Cart sizes and `build/magic.sha256`. Use `make magiccart pair` to include disks. |
+| `desktop-rebuild` | Reassemble the original DeskTop CVT and compare it byte for byte |
+| `tdisk` | Extract and verify 500 bytes of 1551 drive code |
+| `iec-driver` | Assemble the 1541 overlay and drive code |
+| `native-drivers` | Assemble 1571 and 1581 overlays and drive code, checking their shared region |
+| `ram-driver` | Assemble the RAM1541 overlay and native RAM disk transport |
+
+## Launch xplus4
+
+These targets start the [patched GTK3 emulator](input.md#launching-input-drivers) with writable disk copies. Press **F2** in BASIC, **I** to select the matching driver and **Return** to boot. The launcher configures the emulator. GEOS remembers its own input selection separately.
+
+| Default 64 KiB | 256 KiB Hannes | Input |
+|---|---|---|
+| `joystick` | `joystick-hannes-256k` | Numeric keypad on port 2, **0** fires |
+| `mouse1351` | `mouse1351-hannes-256k` | Captured mouse on the SID cartridge |
+| `amiga` | `amiga-hannes-256k` | Amiga mouse with NST counters |
+| `serial` | `serial-hannes-256k` | Microsoft mouse on the ACIA |
+| `koalapad` | `koalapad-hannes-256k` | Mouse as a tablet |
+| `pcjoy-mouse` | `pcjoy-mouse-hannes-256k` | [Mouse as an analog stick](input.md#pc-joy-without-a-physical-controller), capture off |
+| `pcjoy` | `pcjoy-hannes-256k` | First analog controller on SID port 11 |
+
+Each 256 KiB target also works with the shorter `-hannes` suffix. An explicit `HANNES=0`, `HANNES=256` or `HANNES=1024` overrides the suffix. For example, `make amiga-hannes HANNES=1024 DRIVES=max MAGIC=128` uses 1 MiB.
+
+| Shortcut with joystick | Option for any input launcher | Configuration |
+|---|---|---|
+| `1571-1551` | `DRIVES=1571-1551` | D71 on A, TCBM D64 on B |
+| `1571-1541` | `DRIVES=1571-1541` | D71 on A, IEC D64 on B |
+| `max` | `DRIVES=max` | 1551, 1541, 1571 and 1581 on A–D |
+| `magic` | `MAGIC=128` or `MAGIC=1` | Magic128. Use `make magic MAGIC=64` or add `MAGIC=64` for Magic64. |
+| `parobek` | `PAROBEK=1` | [GEOS C1 and Parobek VIA C2](rom.md#geos-c1-with-parobek-via-c2). Press **1** before **F2**. |
+
+Magic Cart and the Parobek dual-ROM image both use C1. Choose one. Without a drive profile the launcher supplies a 1541 at #8. See [working disk locations](../README.md#vice-drive-profiles).
+
+## Emulator builds
+
+The first run downloads [pinned sources](sources.md#optional-emulators) as needed. Set `VICE_JOBS` to change the default of six build jobs.
+
+| Target | Result |
+|---|---|
+| `fetch` | Cache verified downloads under `build/downloads/` for offline builds |
+| `xplus4` | Build GTK3 xplus4 with the project's Plus/4 base patch |
+| `input-vice` | Relink xplus4 with the [input patches](../vice/) |
+| `ted-vice` | Build a diagnostic variant for TED attribute reads |
+| `vice-build` | Build the Pi1551 browser backend |
+| `dual-build` | Link two independent browser instances |
+| `mixed-build` | Link browser and emulated 1551 backends |
+
+## Test suites
+
+`make stage-check stage-vice` shares a single build of the ROM and disks. The two tables below list the dependencies of each suite. Run individual targets while debugging. Tests use disposable images.
+
+### stage-check
+
+| Target | Coverage |
+|---|---|
+| `check` | Reference driver and boot bytes, SHA-256 and GEOS vectors. Also runs before `smoke`. |
+| `smoke` | ReadFile, write, verify, transfer errors and 1551 retry in py65 |
+| `desktop-test` | DeskTop swaps, reset, EnterDeskTop and [BAM conflicts](bam.md) |
+| `bam-test` | Every D71 and D81 bitmap position and injected paging failures |
+| `probe-test` | TCBM identification, 1551 upload and mount error recovery |
+| `setup-test` | Keyboard input, countdown, menu choices and input driver installation |
+| `device-test` | SetDevice, cartridge banking, IRQ and stack preservation |
+| `hannes-test` | Bank aliases, RAM disk addresses and shared LRU cache |
+
+### stage-vice
+
+| Target | Coverage |
+|---|---|
+| `phoenix-test` | BASIC key announcements and reset in C0, C1 and C2 |
+| `both-test` | Two 1551s, TDISK uploads and A → B → A reads |
+| `iec-test` | Single 1541 on A, C or D, including NTSC on C |
+| `native-sector-test` | 1571 and 1581 sector transfers and media replacement |
+| `native-file-test` | Native boot volumes, file operations and allocation across BAM boundaries |
+| `slots-test` | Boot D, swap drives and verify distinct sectors on four drives |
+| `swap-test` | Keyboard and drag swaps, physical IEC numbers and fixed TCBM port |
+| `shadow-test` | [Cache](hannes.md#shared-shadow), app returns, media changes, writes and accessory storage. Includes `max-cache-test`. |
+| `max-cache-test` | GeoWrite and DeskTop after two B/C swaps |
+| `ramdisk-test` | RAM1541, RAM1571 and RAM1581 readback and switching |
+| `file-test` | File round trips on 1541, 1551 and RAM disks |
+| `warm-test` | Soft reset, preferences, kernel reuse and exit to BASIC |
+| `input-disk-test` | Boot and manual driver changes on D71 and D81 |
+
+## Additional tests and diagnostics
+
+These targets run separately from the two suites.
+
+| Target | Coverage |
+|---|---|
+| `magic-test` | [Both Magic Cart sizes](rom.md#magic-cart-tests), including Magic128 with a blank D64 |
+| `magic-pc-test` | PC JOY calibration on both cartridges with and without a driver file |
+| `magic-tcbm-test` | Magic128 with Pi1551 browser and 1551 in both orders |
+| `parobek-test` | Dual-ROM announcements, keys and F2 boot |
+| `sd2iec-test` | [AVR firmware simulation](drivers.md#reproducing-the-sd2iec-test) and xplus4. Accepts `MAGIC=64` or `MAGIC=128`. |
+| `cart-test` | ROM startup, decompressed bytes, DeskTop and switching via Pi1551 browser |
+| `boot-unit-test` | BASIC LOAD and SYS for devices #8–11 |
+| `boot-b-test` | Boot and reload with only TCBM B, via both protocols |
+| `vice` | One-block ReadFile through Pi1551 browser U0 |
+| `dual-test` | Two Pi1551 browser instances |
+| `upload-test` | All 500 TDISK bytes in 1551 RAM before M-E |
+| `native-test` | Browser A and VICE 1551 B |
+| `reverse-test` | VICE 1551 A and browser B |
+| `mixed-test` | Pi1551 browser A and Pi1551 emulating a 1551 on B |
+| `renumber-test` | [1551 device number limits](devices.md#physical-renumbering) with TDISK and DOS ROM 318008-01 |
+| `tcbm-reset-test` | [Standalone TCBM2SD disk reset](reset.md#standalone-geos-on-tcbm2sd) without the cartridge |
+| `icon-copy-test` | Drag DeskTop onto 1551, 1571 and 1581 volumes and copy GeoWrite from a 1551 to a 1571 |
+| `input-cart-test` | Inject host events and read SID cartridge registers |
+| `mouse-test` | Amiga and serial mouse motion and clicks in DeskTop |
+| `pc-input-test` | SID input, calibration, persistence and read-only fallback |
+| `ted-test` | [TED attribute fetches](hannes.md#isolating-ted-fetches-in-vice) in two emulator builds |
+| `yape-probe` | Run `ted-test` and build three PRGs for [manual tests in YAPE](hannes.md#yape-130-cross-check) |
+
+## Historical comparisons
+
+| Target | Result |
+|---|---|
+| `archaeology` | Trace DeskTop metadata, embedded TDISK, formatter and joystick |
+| `carousel-test` | Compare the release DeskTop with my 1997 DeskTop128 patch using ACME and py65 |
+| `pcjoy-test` | Exercise my C64 and C128 calibrators with synthetic POT readings |
+| `configure` | Extract nine GEOSCONF64 documents and the directory from the included D81 |
+| `vlir` | Inspect [Configure R records](configure-vlir.md) and measure compression |
+| `geo-test` | Run the original GeoRAM routines in py65 |
