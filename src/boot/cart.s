@@ -763,7 +763,52 @@ end1581:
 .assert __MENU_SIZE__ <= $7306-$6800, lderror, "menu overlaps staged 1581 code"
 .segment "RAMDISK"
 installRAM:
-    d64Overlay "build/ramdisk.overlay"
+    ; RAM1541 has long NOP gaps between fixed D64 entry points.
+    ; Rebuild those gaps in RAM and copy only the live spans from ROM.
+    jsr installSD
+    lda #$ea
+:   sta $960f,x
+    inx
+    cpx #$c3
+    bne :-
+    ldx #$5a
+:   sta $9270,x
+    sta $92d6,x
+    dex
+    bpl :-
+    ldx #$23
+:   sta $90ae,x
+    dex
+    bpl :-
+    inx
+:   lda ramHead,x
+    sta $9000,x
+    lda ramBody,x
+    sta $957a,x
+    inx
+    cpx #$95
+    bne :-
+:   lda ramHead,x
+    sta $9000,x
+    inx
+    cpx #$ae
+    bne :-
+    ldx #$31
+:   lda ramRead,x
+    sta $923e,x
+    dex
+    bpl :-
+    ldx #$11
+:   lda ramWrite,x
+    sta $92cb,x
+    dex
+    bpl :-
+    inx
+    rts
+ramHead:  .incbin "build/ramdisk.overlay", 0, $ae
+ramRead:  .incbin "build/ramdisk.overlay", $23e, $32
+ramWrite: .incbin "build/ramdisk.overlay", $2cb, $12
+ramBody:  .incbin "build/ramdisk.overlay", $57a, $95
 installLargeRAM:
     cmp #PROFILE_RAM81
     beq :+
