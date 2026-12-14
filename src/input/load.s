@@ -1,5 +1,4 @@
-; Disposable startup code. The joystick remains live until a complete,
-; matching input file has been read from the selected GEOS drive.
+; Stage the selected driver before replacing the live joystick.
 .segment "INPUTLOAD"
 .export limits
 .scope Loader
@@ -13,6 +12,7 @@ loadInput:
 select:
     ldy inputChoice
     beq finished
+.ifndef MAGIC
     ldx #0
 next:
     dey
@@ -24,12 +24,34 @@ next:
     beq next
 selected:
     stx row
+.endif
     lda rememberedInput
     cmp inputChoice
     bne readInput
     jsr validate
     beq installInput
 readInput:
+.ifdef MAGIC
+    php
+    sei
+    lda inputChoice
+    ora #ROM_INPUT
+    jsr CALL_SERVICE
+    plp
+    lda inputChoice
+    cmp #3
+    bne installInput
+    lda saveCalibration
+    bne installInput
+    jsr readProfile
+    bne installInput
+    ldx #7
+:   lda profile,x
+    sta buffer+(limits-inputBase),x
+    dex
+    bpl :-
+    bmi installInput
+.else
     jsr locate
     bne failed
     LoadW r2, inputLength
@@ -43,6 +65,7 @@ readInput:
     beq installInput
 failed:
     LoadB inputChoice, 0
+.endif
 finished:
     rts
 installInput:
@@ -74,6 +97,9 @@ inputReady:
 ; Z set on a matching GEOS sequential file, r1 points to its first block.
 ; Repeat the lookup when saving even if the driver was retained in RAM.
 locate:
+.ifdef MAGIC
+    LoadW r6, names
+.else
     lda row
     clc
     adc #<names
@@ -81,6 +107,7 @@ locate:
     lda #>names
     adc #0
     sta r6H
+.endif
     jsr FindFile
     bnex return
     lda dirEntryBuf+OFF_GFILE_TYPE
@@ -120,8 +147,12 @@ done:
 expected:
     .byte $80 | USR, INPUT_DEVICE, 0
     .word inputBase, inputBase+inputLength
+.ifdef MAGIC
+names: .byte "PC JOY",0
+.else
 row: .byte 0
 names:
     .include "../../build/input/names.inc"
+.endif
     .include "pc-config.s"
 .endscope

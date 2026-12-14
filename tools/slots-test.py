@@ -2,7 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
-from vice_cart import cartridge
+from vice_cart import cartridge, root
 
 vice = sys.argv[1]
 types = sys.argv[2:]
@@ -83,7 +83,7 @@ for number, selected, visible in [(8, 8, b"CBD"), (10, 8, b"CBD"),
     order = b"CBDA" if selected == 8 else b"CDAB"
     assert state[0] == selected and state[4] == 2, state[:13]
     assert state[5:9] == bytes(models[c-65] for c in order), state[:13]
-    assert state[0xbf40-0x8489:] == Path("build/high.prg").read_bytes()[2:2+0xc09d-0xbf40]
+    assert state[0xbf40-0x8489:] == (root/"high.prg").read_bytes()[2:2+0xc09d-0xbf40]
 result = (work/"result.bin").read_bytes()
 assert result[:8] == bytes([10,11,8,9,11,10,9,8]), result
 print(*types, "boot D, DeskTop carousel A/C/B/D, SetDevice, OpenDisk and T1 S0 on A/B/C/D/B/A/D/C OK")

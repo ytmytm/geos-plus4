@@ -25,6 +25,9 @@ CACHE_OWNER = $88bf            ; indexed by GEOS unit, swapped by DeskTop
 ACTIVE_KIND = BANK_SAVE+5
 CALL_SERVICE = $cf48
 LOAD_DIALOG = $40
+ROM_INPUT = $40             ; add 1..5 for the Magic Cart input drivers
+ROM_DESKTOP = $50           ; add 0..5 for Magic128 DeskTop records
+ROM_DESKTOP_LOAD = $c071    ; Magic128 kernel entry for boot and restart
 IEC_PAIRS = $c010
 IEC_WINDOW = $c040
 ; The two sprite backgrounds at $FF40 and $FF94 extend through $FFE7.

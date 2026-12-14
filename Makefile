@@ -73,31 +73,50 @@ mixed-test: mixed-build
 
 .PHONY: cart
 GEOS_BIN = reference/plus4
+# Kernel and booter for the disk DeskTop or Magic128's built-in DeskTop.
+define build_kernel
+	ca65 $(2) --bin-include-dir "$(GEOS_BIN)" src/kernel/kernel.s -o $(1)/desktop.o
+	ld65 -C src/kernel/kernel.cfg $(1)/desktop.o -o $(1)/high.prg -m $(1)/desktop.map -Ln $(1)/desktop.lbl
+	ca65 $(2) src/boot/cart-boot.s -o $(1)/cart-boot.o
+	ld65 -C reference/geos/geosboot.cfg $(1)/cart-boot.o -o $(1)/cart-boot.bin -m $(1)/cart-boot.map
+	python3 tools/kernel-image.py $(1)
+	exomizer sfx 0x0700 -t4 -Di_load_addr=8193 -n -q -o $(1)/resident-sfx.prg $(1)/resident.prg
+endef
+
+# Link the startup payload at its execution addresses before compressing it.
+define build_rom
+	ca65 $(2) --bin-include-dir $(1) --bin-include-dir build --bin-include-dir "$(GEOS_BIN)" -D PRELINK src/boot/cart.s -o $(1)/prelink.o
+	ld65 -C src/boot/$(3).cfg $(1)/prelink.o -o $(1)/prelink.bin
+	exomizer sfx 0x1360 -t4 -n -q -s "lda #0 sta 65286" -o $(1)/system.prg \
+		$(4)/cart-boot.bin "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
+		build/common.prg $(1)/prelink.bin.boot.prg
+	ca65 $(2) --bin-include-dir $(1) --bin-include-dir build --bin-include-dir "$(GEOS_BIN)" src/boot/cart.s -o $(5).o
+	ld65 -C src/boot/$(3).cfg $(5).o -o $(6) -m $(5).map -Ln $(5).lbl
+	cmp $(1)/prelink.bin.boot.prg $(6).boot.prg
+endef
+
 cart: iec-driver native-drivers ram-driver tdisk
 	printf "%s  %s\n" bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195 "$(GEOS_BIN)/geoskernal.bf40-fcff.prg" | sha256sum -c -
-	ca65 --bin-include-dir "$(GEOS_BIN)" src/kernel/kernel.s -o build/desktop.o
-	ld65 -C src/kernel/kernel.cfg build/desktop.o -o build/high.prg -m build/desktop.map -Ln build/desktop.lbl
-	ca65 src/boot/cart-boot.s -o build/cart-boot.o
-	ld65 -C reference/geos/geosboot.cfg build/cart-boot.o -o build/cart-boot.bin -m build/cart-boot.map
-	python3 tools/kernel-image.py
-	exomizer sfx 0x0700 -t4 -Di_load_addr=8193 -n -q -o build/resident-sfx.prg build/resident.prg
+	$(call build_kernel,build)
 	python3 tools/input-files.py compile
-	# Resolve CACHECODE, INPUTLOAD and CONFIG at their RAM addresses before packing the SFX.
-	ca65 --bin-include-dir "$(GEOS_BIN)" -D PRELINK src/boot/cart.s -o build/prelink.o
-	ld65 -C src/boot/cart.cfg build/prelink.o -o build/prelink.bin
-	exomizer sfx 0x1360 -t4 -n -q -s "lda #0 sta 65286" -o build/system.prg \
-		build/cart-boot.bin "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
-		build/common.prg build/prelink.bin.boot.prg
-	ca65 --bin-include-dir "$(GEOS_BIN)" src/boot/cart.s -o build/cart.o
-	ld65 -C src/boot/cart.cfg build/cart.o -o build/geos.bin -m build/cart.map -Ln build/cart.lbl
-	cmp build/prelink.bin.boot.prg build/geos.bin.boot.prg
+	$(call build_rom,build,,cart,build,build/cart,build/geos.bin)
 
-.PHONY: magiccart
-magiccart: cart
-	ca65 --bin-include-dir "$(GEOS_BIN)" -D MAGIC src/boot/cart.s -o build/magic.o
-	ld65 -C src/boot/magic.cfg build/magic.o -o build/magic.raw -m build/magic.map -Ln build/magic.lbl
-	cmp build/geos.bin.boot.prg build/magic.raw.boot.prg
-	python3 tools/magic.py
+.PHONY: magiccart magic64 magic128
+magic64: cart
+	mkdir -p build/compact
+	$(call build_rom,build/compact,-D MAGIC,magic,build,build/magic,build/magic.raw)
+	python3 tools/magic.py 64
+
+magic128: cart desktop-rebuild
+	mkdir -p build/embedded
+	ca65 -D SPARSE -D EMBEDDED --bin-include-dir build src/desktop/desktop-record0.s -o build/embedded/record0.o
+	ld65 -C src/desktop/desktop-record0.cfg build/embedded/record0.o -o build/embedded/desktop.cvt -m build/embedded/record0.map
+	python3 tools/magic.py records
+	$(call build_kernel,build/embedded,-D EMBEDDED)
+	$(call build_rom,build/embedded,-D MAGIC -D EMBEDDED,magic,build/embedded,build/embedded/magic,build/embedded/magic.raw)
+	python3 tools/magic.py 128
+
+magiccart: magic64 magic128
 	sha256sum build/magic64.bin build/magic128.bin > build/magic.sha256
 
 .PHONY: cart-test vlir desktop-test desktop-rebuild
@@ -237,9 +256,10 @@ sd2iec-test: private export C_INCLUDE_PATH := $(SIMAVR_USR)/include
 sd2iec-test: private export LIBRARY_PATH := $(SIMAVR_LIB)
 sd2iec-test: private export LD_LIBRARY_PATH := $(SIMAVR_LIB)
 endif
-ifeq ($(MAGIC),1)
+magic_size = $(if $(filter 64,$(MAGIC)),64,128)
+ifneq ($(filter 1 64 128,$(MAGIC)),)
 sd2iec-test: magiccart
-sd2iec-test: private export GEOS_TEST_MAGIC = 1
+sd2iec-test: private export GEOS_TEST_MAGIC = $(magic_size)
 endif
 sd2iec-test: pair $(SD2IEC_SRC)/.ready
 	python3 tools/sd2iec/build.py "$(SD2IEC_SRC)"
@@ -413,9 +433,10 @@ help:
 		'' \
 		'Launch xplus4 with C1. The default drive is a 1541 in A.' \
 		'  magiccart     Build 64 KiB and 128 KiB Magic Cart ROMs' \
-		'  magic         Start Magic Cart in C1. Press F2.' \
-		'  make mouse1351-hannes-256k DRIVES=max MAGIC=1' \
-		'  magic-test    Test Magic Cart banking, drives, cache and restart' \
+		'  magic         Magic128 with DeskTop in ROM. Press F2.' \
+		'  make magic MAGIC=64   Load DeskTop from disk. Both sizes include inputs.' \
+		'  make mouse1351-hannes-256k DRIVES=max MAGIC=128' \
+		'  magic-test    Test both sizes, including Magic128 with a blank D64' \
 		'  magic-tcbm-test  Test Magic Cart with the Pi1551 browser' \
 		'  parobek       GEOS C1 + Parobek VIA C2. Press 1, then F2.' \
 		'  parobek-test  Check BASIC keys and boot GEOS with both ROMs' \
@@ -492,9 +513,10 @@ endif
 
 .PHONY: magic magic-test magic-tcbm-test
 magic:
-	$(MAKE) joystick MAGIC=1
+	$(MAKE) joystick MAGIC=$(magic_size)
 
-magic-test magic-tcbm-test: export GEOS_TEST_MAGIC = 1
+magic-test: export GEOS_TEST_MAGIC = 64
+magic-tcbm-test: export GEOS_TEST_MAGIC = 128
 magic-test: magiccart pair $(XPLUS4)
 	python3 tools/phoenix-test.py "$(XPLUS4)"
 	python3 tools/device-test.py
@@ -506,6 +528,10 @@ magic-test: magiccart pair $(XPLUS4)
 	python3 tools/shadow-test.py "$(XPLUS4)" 1581 256 --switch
 	python3 tools/input-disk-test.py "$(XPLUS4)"
 	python3 tools/warm-test.py "$(XPLUS4)"
+	GEOS_TEST_MAGIC=128 python3 tools/iec-test.py "$(XPLUS4)" 11
+	GEOS_TEST_MAGIC=128 python3 tools/slots-test.py "$(XPLUS4)" 1571 1581 1541 1541
+	GEOS_TEST_MAGIC=128 python3 tools/input-disk-test.py "$(XPLUS4)"
+	GEOS_TEST_MAGIC=128 python3 tools/warm-test.py "$(XPLUS4)"
 
 magic-tcbm-test: magiccart pair vice-build
 	python3 tools/dual-test.py --native
@@ -520,12 +546,12 @@ parobek-test: pair $(XPLUS4)
 	python3 tools/parobek-crt.py
 	python3 tools/parobek-test.py "$(XPLUS4)" $(parobek_flags)
 
-ifeq ($(MAGIC),1)
+ifneq ($(filter 1 64 128,$(MAGIC)),)
 ifeq ($(PAROBEK),1)
 $(error Magic Cart and the dual-ROM Parobek CRT both occupy C1)
 endif
-prepare_cart = $(MAKE) magiccart
-cart_flags = -cartmagic build/magic128.bin
+prepare_cart = $(MAKE) magic$(magic_size)
+cart_flags = -cartmagic build/$(if $(filter 64,$(MAGIC)),magic64-vice,magic128).bin
 else ifeq ($(PAROBEK),1)
 prepare_cart = python3 tools/parobek-crt.py
 cart_flags = $(parobek_flags)

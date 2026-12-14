@@ -20,5 +20,13 @@ tedControl = $c31d+6        ; register table used by $C332
     jmp loadDesktop
     .res $e8-$b8-20, 0
 loadDesktop:
+.ifdef EMBEDDED
+    .include "../include/device.inc"
+    jsr ROM_DESKTOP_LOAD
+    jmp $09fa               ; original screen initialization and StartAppl
+    .res $12-(*-loadDesktop), 0
+    .incbin "build/boot.bin", $ea+$12, $0a11-$09fa
+.else
     .incbin "build/boot.bin", $ea
+.endif
     .assert * <= $0b00, lderror, "booter overlaps SFX payload"

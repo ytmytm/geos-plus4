@@ -6,7 +6,7 @@ import os
 import re
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from setup_return import setup_return
-from vice_cart import cartridge
+from vice_cart import cartridge, embedded
 
 here = Path(__file__).resolve().parent
 work = Path("build/sd2iec").resolve()
@@ -96,7 +96,11 @@ def test(kind, ext, model, bam, last, cache=True):
         changed = (work/"samples.bin").read_bytes()
         assert changed == bytes([image[2], image[2]^255, image[2], 1, 0, 1]), changed
         print(ext, "Next/Prev same-ID replacement, return and single-sector drop OK")
-        assert calls.count("94")-calls.count("a0") >= 60 and calls.count("a0") == (3 if kind == 4 else 1), calls
+        if embedded:
+            # The trace ends at DeskTop entry. No disk reads on ROM reload.
+            assert not calls, calls
+        else:
+            assert calls.count("94")-calls.count("a0") >= 60 and calls.count("a0") == (3 if kind == 4 else 1), calls
     else:
         assert not calls, calls
     print(ext, "cache hits", calls.count("94")-calls.count("a0"), "SD2IEC AVR + xplus4 PAL C1, DeskTop, reload, write, verify, M-E restart, readback and BASIC OK")

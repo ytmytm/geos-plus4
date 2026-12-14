@@ -5,7 +5,7 @@ from subprocess import run, STDOUT
 from tempfile import TemporaryDirectory
 import os
 import argparse
-from vice_cart import cartridge
+from vice_cart import cartridge, symbols
 
 parser = argparse.ArgumentParser(description=__doc__)
 modes = parser.add_mutually_exclusive_group()
@@ -49,7 +49,7 @@ break $31f2
 g
 delete
 bsave "{work}/reopen.bin" 0 $8489 $8495"""
-profiles = next(int(line.split()[1], 16) for line in Path("build/cart.lbl").read_text().splitlines()
+profiles = next(int(line.split()[1], 16) for line in symbols.read_text().splitlines()
                 if line.endswith(" .profiles"))
 after = f'bsave "{work}/after.bin" 0 $8489 $8495' if args.both else ""
 monitor.write_text(f"""break $d90a

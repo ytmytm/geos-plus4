@@ -191,7 +191,7 @@ if magic:
         assert mem.ram[addr:addr+len(payload)] == payload, name
 
     stage("copySystem", [3, 0]*4)
-    check_payload(0x1001, "system.prg")
+    check_payload(0x1001, "compact/system.prg")
     check_payload(0x4b06, "drive1571.bin")
     check_payload(0x7b06, "drive1581.bin")
     check_payload(0x5306, "drive1541.bin")

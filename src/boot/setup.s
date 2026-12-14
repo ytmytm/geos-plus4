@@ -235,9 +235,11 @@ commonOptions:
     cpy #12
     bne :-
     lda #titleColor         ; built-in joystick
+.ifndef MAGIC
     ldx inputChoice
     beq :+
     lda #valueColor         ; disk drivers
+.endif
 :   dey
     sta colors+40*15+20,y
     bne :-

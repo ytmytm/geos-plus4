@@ -47,6 +47,17 @@ getDialog:
 savedDrive = $8868       ; restored by the original GetFile caller at $C0BE
 .segment "SEARCH"
 search:
+.ifdef EMBEDDED
+    jsr ROM_DESKTOP_LOAD
+    jmp $c0c4               ; original successful EnterDeskTop handoff
+    .assert * = ROM_DESKTOP_LOAD, lderror, "DeskTop load service"
+    php
+    sei
+    lda #ROM_DESKTOP
+    jsr CALL_SERVICE
+    plp
+    rts
+.else
     MoveB curDrive, savedDrive
 retry:
     ldx #$fc             ; negative pass for RAM, then 0..3 for physical drives
@@ -72,6 +83,7 @@ skip:
     jsr getDialog
     jsr DoDlgBox
     jmp retry
+.endif
     .res $32-(*-search), $ea
 
 .segment "REST"

@@ -2,6 +2,9 @@
 from os import environ
 from pathlib import Path
 
-magic = environ.get("GEOS_TEST_MAGIC") == "1"
-cartridge = ["-cartmagic", "build/magic128.bin"] if magic else ["-c1", "build/geos.bin"]
-symbols = Path("build/magic.lbl" if magic else "build/cart.lbl")
+variant = environ.get("GEOS_TEST_MAGIC")
+magic = variant in ("64", "128")
+embedded = variant == "128"
+root = Path("build/embedded" if embedded else "build")
+cartridge = ["-cartmagic", "build/magic128.bin" if embedded else "build/magic64-vice.bin"] if magic else ["-c1", "build/geos.bin"]
+symbols = root/("magic.lbl" if magic else "cart.lbl")

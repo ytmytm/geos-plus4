@@ -78,12 +78,12 @@ unpackKernel:
     jsr stageKernel
     sta $fdd0
     jmp $2001
-checksum: .incbin "build/resident.sum"
-pointerImage: .incbin "build/high.prg", 2+$3c00
+checksum: .incbin "resident.sum"
+pointerImage: .incbin "high.prg", 2+$3c00
 .macro fix addr, count
     .byte >addr, <addr, count-1
     .repeat count,i
-        .incbin "build/high.prg", 2+addr-$bf40+count-1-i, 1
+        .incbin "high.prg", 2+addr-$bf40+count-1-i, 1
     .endrepeat
 .endmacro
 fixes:

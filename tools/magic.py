@@ -1,15 +1,35 @@
-"""Pack the four C1LO banks and pad a second copy for 27C010 and xplus4."""
+"""Extract the six VLIR records or mirror START across populated C1LO banks."""
 from pathlib import Path
+import sys
 
 build = Path("build")
-raw = (build/"magic.raw").read_bytes()
+embedded = build/"embedded"
+if sys.argv[1] == "records":
+    cvt = (embedded/"desktop.cvt").read_bytes()
+    start = 3*254
+    for i in range(6):
+        blocks, end = cvt[508+2*i:510+2*i]
+        length = (blocks-1)*254+end-1
+        assert blocks and 1 <= end <= 255 and start+length <= len(cvt)
+        (embedded/f"record{i}").write_bytes(cvt[start:start+length])
+        start += blocks*254
+    assert cvt[520:522] == bytes(2) and len(cvt) <= start
+    sys.exit()
+
+size = int(sys.argv[1])
+directory = embedded if size == 128 else build
+raw = (directory/"magic.raw").read_bytes()
 window, prefix = 0x4000, 0x500
 payload = window-prefix
 assert len(raw) == window+3*payload
+if size == 128:
+    raw += (directory/"magic.raw.assets").read_bytes()
+    assert len(raw) == window+5*payload
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
-          (line.split() for line in (build/"magic.lbl").read_text().splitlines())}
+          (line.split() for line in (directory/"magic.lbl").read_text().splitlines())}
 common = raw[:labels["__START_SIZE__"]].ljust(prefix, b"\xff")
 image = raw[:window]+b"".join(common+raw[i:i+payload] for i in range(window, len(raw), payload))
-assert len(image) == 65536
-(build/"magic64.bin").write_bytes(image)
-(build/"magic128.bin").write_bytes(image.ljust(131072, b"\xff"))
+(build/f"magic{size}.bin").write_bytes(image.ljust(size*1024, b"\xff"))
+if size == 64:
+    # VICE requires at least a 128 KiB raw image.
+    (build/"magic64-vice.bin").write_bytes(image.ljust(131072, b"\xff"))

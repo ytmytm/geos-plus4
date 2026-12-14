@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from py65.devices.mpu6502 import MPU
-from vice_cart import magic
+from vice_cart import magic, embedded, root
 
 work = Path("build/sd2iec")
 avr = CDLL(str(work/"bus.so"))
@@ -19,7 +19,7 @@ class Bus(list):
     visible = False
     bank = 0
     latch = 0
-    rom = Path("build/magic64.bin" if magic else "build/geos.bin").read_bytes()
+    rom = Path("build/magic128.bin" if embedded else "build/magic64.bin" if magic else "build/geos.bin").read_bytes()
 
     def clock(self):
         return 20000 + int((cpu.processorCycles+3)*8/0.886724)
@@ -58,7 +58,7 @@ def command(data):
 m = Bus([0]*65536)
 cpu = MPU(memory=m)
 m[0x9000:0x96d2] = Path("build/iec1541.overlay").read_bytes()
-m[0xbf40:0xfd00] = Path("build/high.prg").read_bytes()[2:]
+m[0xbf40:0xfd00] = (root/"high.prg").read_bytes()[2:]
 m[0xcedb] = 10
 m[0xcee0] = 13
 m[0x96d2:0x9800] = Path("build/common.bin").read_bytes()

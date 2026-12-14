@@ -14,10 +14,12 @@ draw:
     .byte 12,184
     .word 20,299
     .byte $ff              ; inline border pattern at $C742
+.ifndef EMBEDDED
     lda curDrive
     clc
     adc #'A'-8
     sta bootLetter
+.endif
     ldx #3
 drive:
     stx slot
@@ -99,7 +101,11 @@ inputName: .res 12,0
     jsr i_PutString
     .word 40
     .byte 152,BOLDON,"Loading DESK TOP from "
+.ifdef EMBEDDED
+    .byte "ROM",PLAINTEXT,0
+.else
 bootLetter: .byte "A",PLAINTEXT,0
+.endif
     jsr i_PutString
     .word 37               ; center the 243-pixel bold outline in the system font
     .byte 172,BOLDON,OUTLINEON,"Enhanced by YTM/Elysium in 2026",PLAINTEXT,0

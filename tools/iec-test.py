@@ -2,7 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
-from vice_cart import cartridge
+from vice_cart import cartridge, root
 from py65.devices.mpu6502 import MPU
 
 unit = int(sys.argv[2])
@@ -73,7 +73,7 @@ assert opened[0x8200:0x8300] == bam
 name = (0x841e, 0x8430, 0x88dc, 0x88ee)[unit-8]
 assert opened[name:name+18] == bam[0x90:0xa2]
 loop = bytes(0x3800) + (work/"loop.bin").read_bytes()
-high = Path("build/high.prg").read_bytes()[2:]
+high = (root/"high.prg").read_bytes()[2:]
 assert loop[0xbf40:0xc09d] == high[:0xc09d-0xbf40]
 for state in (opened[0x8489:0x8492], loop[0x8489:0x8492]):
     assert state[0] == unit and state[4] == 1

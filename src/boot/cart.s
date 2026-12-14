@@ -813,13 +813,13 @@ uploadError: .byte " DRIVE - UPLOAD FAILED    RETURN RETRY  "
 .segment "SYSTEM"
 system:
 .ifndef PRELINK
-    .incbin "build/system.prg", 2
+    .incbin "system.prg", 2
 .endif
 systemEnd:
 .ifdef MAGIC
     .segment "KERNEL"
 .endif
-kernelSFX: .incbin "build/resident-sfx.prg", 2
+kernelSFX: .incbin "resident-sfx.prg", 2
 kernelEnd:
 .assert kernelEnd-kernelSFX <= $8000-$2001, error, "resident SFX exceeds low RAM"
 
@@ -1120,7 +1120,9 @@ restoreEnd:
     .assert restoreEnd-restorePart <= $d622-restoreEntry, error, "RstrAppl size"
 bankStart: .byte $70,$70,$75,$7e,$7c
 startPage: .byte $10,$10,$f2,$18,$10
-.ifndef MAGIC
+.ifdef MAGIC
+    .include "embedded.inc"
+.else
 .segment "PAD"
     .byte $ff
 .endif

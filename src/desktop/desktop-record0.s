@@ -482,7 +482,21 @@ moved:
 slotLow:  .byte $00,$80,$00,$80
 slotHigh: .byte $83,$90,$9e,$ab
 .endif
+.ifdef EMBEDDED
+original swapEnd, loadNewRecord
+    sty activeRecord
+    tya
+    ora #ROM_DESKTOP
+    php
+    sei
+    jsr CALL_SERVICE
+    plp
+    jmp recordReady
+    .res recordReady-recordStart-(*-main), $ea
+original recordReady, basicAfterMenu
+.else
 original swapEnd, basicAfterMenu
+.endif
 .ifdef SPARSE
     ; Record 4 assumes that the other drive has 1551 routines at $9074 etc.
     ; ToBASIC already stops the active server through the GEOS vector.

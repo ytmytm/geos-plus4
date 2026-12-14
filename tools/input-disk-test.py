@@ -2,7 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
-from vice_cart import cartridge, symbols
+from vice_cart import cartridge, symbols, magic
 from setup_return import setup_return
 
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
@@ -46,7 +46,7 @@ def exercise(model, choice, switches):
     for path, index in checks:
         image = path.read_bytes()
         code = Path(f"build/input/{names[index]}.cvt").read_bytes()[508:]
-        if choice == index == 5:
+        if choice == index == 5 and not magic:
             code = code[:-1]+bytes([code[-1] ^ 0x55])
         assert image[:9] == code[:9] and image[24:len(code)] == code[24:], (path, image[:10])
         assert (image[-2:] == b"\xe2\xf7") == (index != 5), (path, image[-2:])
