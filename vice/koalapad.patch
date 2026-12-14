@@ -1,0 +1,32 @@
+--- a/src/joyport/mouse_paddle.c
++++ b/src/joyport/mouse_paddle.c
+@@ -500,7 +500,20 @@
+ 
+ static uint8_t joyport_koalapad_pot_x(int port)
+ {
++    if (machine_class == VICE_MACHINE_PLUS4 && port == JOYPORT_PLUS4_SIDCART) {
++        return _mouse_enabled ? (uint8_t)(45 + (255 - mouse_get_paddle_x(port)) * 181 / 255) : 0xff;
++    }
+     return _mouse_enabled ? (uint8_t)(255 - mouse_get_paddle_x(port)) : 0xff;
++}
++
++/* Map the host's downward Y movement to decreasing tablet voltage.
++   Keep the full input range inside the GEOS driver's active surface. */
++static uint8_t joyport_koalapad_pot_y(int port)
++{
++    if (machine_class == VICE_MACHINE_PLUS4 && port == JOYPORT_PLUS4_SIDCART) {
++        return _mouse_enabled ? (uint8_t)(249 - mouse_get_paddle_y(port) * 199 / 255) : 0xff;
++    }
++    return mouse_get_paddle_y(port);
+ }
+ 
+ static uint8_t joyport_mouse_value(int port)
+@@ -530,7 +543,7 @@
+     joyport_mouse_value,        /* digital line read function */
+     NULL,                       /* NO digital line store function */
+     joyport_koalapad_pot_x,     /* pot-x read function */
+-    mouse_get_paddle_y,         /* pot-y read function */
++    joyport_koalapad_pot_y,         /* pot-y read function */
+     NULL,                       /* NO powerup function */
+     koalapad_write_snapshot,    /* device write snapshot function */
+     koalapad_read_snapshot,     /* device read snapshot function */
