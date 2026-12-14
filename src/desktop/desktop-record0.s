@@ -4,6 +4,7 @@
 .include "../include/geos.inc"
 .include "../include/device.inc"
 .include "desktop-layout.inc"
+.include "../input/layout.inc"
 profiles = BANK_SAVE+1
 .segment "CVT"
     .incbin "desktop.cvt", 0, recordOffset
@@ -65,7 +66,11 @@ clearMaps:
     ldy eraseType
     cpy #DRV_1571
     bcc cleared
+.ifdef SPARSE
+    bne cleared
+.else
     bne twoMaps
+.endif
     ldy #0
 :   sta bam2,y
     iny
@@ -74,6 +79,9 @@ clearMaps:
 twoMaps:
 .ifdef SPARSE
     ; D81 pages are selected by the driver. Never touch TED color RAM.
+stopSerial:
+    LoadW IRQ_VECTOR, $f7e2
+    rts
     .res eraseMapsEnd-recordStart-(*-main), $ea
 .else
     ldy #$10
@@ -157,7 +165,26 @@ restoreMaps:
 .endif
 restored:
     rts
-original restoreMapsEnd, copyVolumeName
+original restoreMapsEnd, autoInput
+.ifdef SPARSE
+    ; Startup owns the selection. Never load the first type-10 file.
+    rts
+copyInput:
+    stx $fd02
+    jsr stopSerial
+    ; The two BAM snapshots are idle while the input picker is open.
+:   lda savedBam2,x
+    sta inputBase,x
+    lda savedBam2+joystickLength-256,x
+    sta inputBase+joystickLength-256,x
+    inx
+    bne :-
+    jmp inputBase
+    .res copyFirstName-recordStart-(*-main), $ea
+.else
+original autoInput, copyFirstName
+.endif
+original copyFirstName, copyVolumeName
 .ifdef SPARSE
     jsr volumeName
     stx r0H
@@ -221,7 +248,58 @@ iconUnit:
 .else
 original nameLookup, nameLookupEnd
 .endif
-original nameLookupEnd, unitToIcon
+original nameLookupEnd, findFirstInput
+.ifdef SPARSE
+    ; No need to remember the first candidate for automatic loading.
+    jmp nextFileType
+activateInput:
+    lda r2H
+    bne :+
+    lda r2L
+    beq installInput
+    cmp #joystickLength-inputLength
+    bne :+
+installInput:
+    php
+    sei
+    jsr copyInput
+    plp
+    ldx #0
+:   rts
+    .res nextFileType-recordStart-(*-main), $ea
+.else
+original findFirstInput, nextFileType
+.endif
+original nextFileType, selectInput
+.ifdef SPARSE
+    ; Stage the complete file before switching. An IRQ must never enter
+    ; a partially loaded driver or the outgoing serial handler.
+    LoadW r6, inputFilename
+    jsr FindFile
+    bnex inputDone
+    stx r9L
+    LoadB r9H, >dirEntryBuf
+    jsr GetFHdrInfo
+    bnex inputDone
+    lda r7H
+    cmp #>inputBase
+    bne inputDone
+    lda r7L
+    cmp #<inputBase
+    bne inputDone
+    stx r7L
+    LoadB r7H, >savedBam2
+    LoadW r2, joystickLength
+    jsr ReadFile
+    bnex inputDone
+    jsr activateInput
+inputDone:
+    jmp refreshDrive
+    .res afterInput-recordStart-(*-main), $ea
+.else
+original selectInput, afterInput
+.endif
+original afterInput, unitToIcon
 .ifdef SPARSE
     lda curDrive
     jsr iconIndex
