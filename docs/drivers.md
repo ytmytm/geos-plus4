@@ -154,7 +154,7 @@ OpenDisk retries the NewDisk and GetDirHead sequence once on X=$21. It saves dri
 
 ## IEC 1541 turbo
 
-With no recognized TCBM drives, the loader waits about 2.6 million CPU cycles for drive reset. In VICE, an immediate LISTEN after reset could stall before the first secondary address. The delay is empirical. Startup tries the saved BASIC unit ($AE) if valid and then scans #8–11. It skips parallel ports with register readback. The first matching channel 15 banner wins (`73,CBM DOS V2.6 1541,00,00`, with U9 attempted after 00). This selects a single drive by DOS identity. It does not search for a bootable volume across multiple drives. Unsupported DOS variants and bus timeouts need separate handling.
+After probing both TCBM ports, the loader waits about 2.6 million CPU cycles for drive reset. In VICE, an immediate LISTEN after reset could stall before the first secondary address. The delay is empirical. Startup scans #8–11. It skips parallel ports with register readback. Every matching channel 15 banner triggers an upload (`73,CBM DOS V2.6 1541,00,00`, with U9 attempted after 00). Among all recognized drives the loader prefers the saved BASIC unit ($AE), falling back to the lowest ready number. It does not search for a bootable volume across multiple drives. Unsupported DOS variants and bus timeouts need separate handling.
 
 ### Installation and transport
 

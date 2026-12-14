@@ -168,16 +168,14 @@ selectBank:
     ldx #0
     sta $fdd0,x
     stx BANK_SAVE
-foundB:
-    lda #0
-    sta BANK_SAVE+2
-    ldx #0
-    stx BANK_SAVE+1
+    ldx #3
+:   lda profiles,x
+    sta BANK_SAVE+1,x
+    dex
+    bpl :-
 bootUnit:
     ldy #8
-foundA:
-    lda #0
-    sta BANK_SAVE+1-8,y
+    lda profiles-8,y
     sta BANK_SAVE+5         ; activeKind
     jsr switchDriver
     ldx #<initDrives
@@ -189,34 +187,26 @@ foundA:
     jmp $0900
 .export initDrives
 initDrives:
-    lda BANK_SAVE+5
-    cmp #PROFILE_1541
-    bne parallel
-    ldy bootUnit+1
-    ldx #0
-    stx driveType
-    .assert PROFILE_1541 = DRV_1541, error, "IEC startup reuses the profile byte"
-    sta _driveType,y
-    lda #$80                ; M-W succeeded, M-E pending
-    sta _turboFlags,y
-    tya
-    jmp SetDevice
-parallel:
-    lda BANK_SAVE+2
-    beq :+
-    inc NUMDRV
-    inc driveType+1
-:   ldx #1
+    ldx #3
+    lda #0
+    sta NUMDRV
+    sta driveType           ; undo the booter's default A
 :   lda BANK_SAVE+1,x
-    cmp #PROFILE_1551
-    bne skipTurbo
-    lda #$80                ; resident in drive RAM, M-E still pending
+    beq skipTurbo
+    inc NUMDRV
+    inc driveType,x
+    cmp #PROFILE_SD
+    beq skipTurbo
+    lda #$80                ; M-W succeeded, M-E pending
     sta turboFlags,x
 skipTurbo:
     dex
     bpl :-
-    lda #8
+    lda bootUnit+1
+    sta curDrive
     jmp SetDevice
+.export profiles
+profiles: .res 4,0
     .include "upload.s"
 
 .segment "PROBE"
@@ -229,38 +219,11 @@ mount:
     ldx #$30
     ldy #8
     jsr probe
-    sta foundA+1
+    sta profiles
     ldx #0
     ldy #9
     jsr probe
-    sta foundB+1
-    lda foundA+1
-    cmp #PROFILE_1551
-    beq launch
-    cmp #PROFILE_SD
-    beq :+
-    jmp findIEC
-:
-    lda #endName-name
-    ldx #<name
-    ldy #>name
-    jsr $ffbd
-    lda #15
-    ldx #8
-    ldy #15
-    jsr $ffba
-    jsr $ffc0
-    lda #15
-    jsr $ffc3
-launch:
-    jmp $100d               ; SYS4109 from the SFX header
-name: .byte "CD:GEOS.D64"
-endName:
-
-; Try the last BASIC unit first, then scan in numerical order.
-findIEC:
-    lda foundB+1
-    bne unknown
+    sta profiles+1
     ; Allow a cold 1541 to finish its reset before the first ATN.
     lda #8
     ldx #0
@@ -272,26 +235,64 @@ findIEC:
     sec
     sbc #1
     bne :-
-hint:
-    ldy #0
-    cpy #8
-    bcc scanIEC
-    cpy #12
-    bcs scanIEC
-    jsr identifyIEC
-    beq useIEC
-scanIEC:
+    LoadB uploadPage+1, $53
+    LoadB uploadEnd+1, <(driveEnd-drive1541)
     ldy #8
-:   jsr identifyIEC
-    beq useIEC
+scanIEC:
+    sty unit+1
+    lda profiles-8,y
+    bne advance
+    jsr identifyIEC
+    bne advance
+    jsr upload
+    beq advance
+    ldy unit+1
+    lda #PROFILE_1541
+    sta profiles-8,y
+advance:
     ldy unit+1
     iny
     cpy #12
+    bne scanIEC
+
+; Prefer BASIC's last device only if its driver is ready.
+hint:
+    ldy #0
+    cpy #8
+    bcc first
+    cpy #12
+    bcs first
+    lda profiles-8,y
+    bne select
+first:
+    ldy #8
+:   lda profiles-8,y
+    bne select
+    iny
+    cpy #12
     bne :-
-unknown:
     jmp $fff6
+select:
+    sty bootUnit+1
+    cmp #PROFILE_SD
+    bne launch
+    lda #endName-name
+    ldx #<name
+    ldy #>name
+    jsr $ffbd
+    lda #15
+    ldx bootUnit+1
+    ldy #15
+    jsr $ffba
+    jsr $ffc0
+    lda #15
+    jsr $ffc3
+launch:
+    jmp $100d               ; SYS4109 from the SFX header
+name: .byte "CD:GEOS.D64"
+endName:
+
 identifyIEC:
-    sty unit+1
     ; A parallel port with unknown firmware must never get an IEC reset.
     cpy #10
     bcs serialOnly
@@ -325,16 +326,6 @@ matchIEC:
 noMatch:
     ldx #1
     rts
-useIEC:
-    LoadB uploadPage+1, $53
-    LoadB uploadEnd+1, <(driveEnd-drive1541)
-    jsr upload
-    beq unknown
-    lda unit+1
-    sta bootUnit+1
-    lda #PROFILE_1541
-    sta foundA+1
-    jmp launch
 banner: .byte "73,CBM DOS V2.6 1541,00,00",0
 bannerEnd:
 .assert __PROBE_SIZE__ >= 256, lderror, "probe size"

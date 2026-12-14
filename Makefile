@@ -152,3 +152,8 @@ iec-driver: check
 .PHONY: iec-test
 iec-test: pair
 	python3 tools/iec-test.py "$(VICE_BUILD)/src/xplus4" 11
+
+.PHONY: slots-test
+slots-test: pair
+	python3 tools/slots-test.py "$(VICE_BUILD)/src/xplus4" 1541 1541 1541 1541
+	python3 tools/slots-test.py "$(VICE_BUILD)/src/xplus4" 1551 1541 1541 1541

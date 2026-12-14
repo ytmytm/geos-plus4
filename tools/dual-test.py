@@ -31,7 +31,7 @@ done = next(line.split()[2] for line in (work/"labels").read_text().splitlines()
             if line.split()[0] == "done")
 result = work/"result.bin"
 drives = {unit: work/f"drive{unit}.bin" for unit in real}
-for dump in (*drives.values(), result, work/"status.bin", work/"slots.bin", work/"boot.bin"):
+for dump in (*drives.values(), result, work/"profiles.bin", work/"slots.bin", work/"boot.bin"):
     dump.unlink(missing_ok=True)
 monitor = work/"dual.mon"
 snapshot = "\n".join(f'bsave "{drives[unit]}" 0 {unit}:$0400 {unit}:$05f3' for unit in native)
@@ -43,6 +43,8 @@ if args.both:
 g
 delete
 bsave "{work}/partner.bin" 0 $8489 $8495"""
+profiles = next(int(line.split()[1], 16) for line in Path("build/cart.lbl").read_text().splitlines()
+                if line.endswith(" .profiles"))
 monitor.write_text(f"""break $d90a
 g
 delete
@@ -50,7 +52,7 @@ delete
 break $100d
 g
 delete
-bsave "{work}/status.bin" 0 $0800 $083f
+bsave "{work}/profiles.bin" 0 ${profiles:04x} ${profiles+3:04x}
 {snapshot}
 break $09a6
 g
@@ -95,14 +97,11 @@ with TemporaryDirectory() as card:
              "-dos1551", data/"DRIVES/dos1551-318008-01.bin", "-c1", Path("build/geos.bin").resolve(),
              "-initbreak", "reset", "-moncommands", monitor, "-limitcycles", "90000000" if 8 in real else "40000000"],
             env=env, stdout=log, stderr=STDOUT, check=True, timeout=180)
-status = (work/"status.bin").read_bytes().split(b"\0")[0]
+found = (work/"profiles.bin").read_bytes()
 for unit in native:
     assert drives[unit].read_bytes() == Path("build/tdisk-0400.bin").read_bytes()
     print(f"VICE 1551 #{unit} RAM $0400-$05F3 matches all 500 TDISK bytes before M-E")
-if 9 in real:
-    assert status.startswith(b"00,"), status
-else:
-    assert status.startswith(b"73,") and b"TCBM2SD" in status, status
+assert found == bytes([2 if u in real else 3 for u in (8, 9)] + [0, 0]), found
 if args.upload:
     raise SystemExit
 if args.mixed:

@@ -88,15 +88,10 @@ restored:
     rts
 original $237b, $38be
 .ifdef SPARSE
-; A/B share the first two descriptors with an isolated C/D boot.
-; Keep the original three name buffers and share their common suffix.
+; Index the two visible name buffers by the same parity as the icons.
     lda curDrive
-    cmp #8
-    beq firstName
-    cmp #9
-    beq secondName
-    lda #$36
-    bne storeName
+    and #1
+    bne secondName
 firstName:
     lda #$12
     bne storeName

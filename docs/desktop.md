@@ -113,3 +113,9 @@ A fourth visible icon could keep A–D directly selectable without moving a driv
 * Audit the icon count and storage together. In the original code $478A clears 46 bytes starting at $03C4, $4794 loads the count $17, and $47B2 stops the loop before icon $17. The pointer writer at $4829 doubles the icon index. D would write to $03F2–$03F3, just beyond the cleared array. Establish ownership of those bytes or relocate the array before increasing the count.
 * Give D a separate name buffer. The original lookup at $38C1 maps both C and D to $0236. Check the surrounding workspace before allocating another 18 bytes. The kernel already has separate names at $88DC and $88EE.
 * Exercise click, keyboard selection, drag and drop, disk copy and return to DeskTop for every populated slot mask. Check both unit-to-icon conversions, physical device numbers, distinct volume names and the bytes at $BF40–$C09C after redraw. Keep explicit drive swaps separate from icon selection.
+
+### Four configured devices and two visible names
+
+With four true drives in xplus4, booting D gives NUMDRV=4 at $09A9 but 2 at the first DeskTop MainLoop. All four driveType bytes remain 1. Record 0 at $5A48 flips the low bit of curDrive to find the partner, then increments NUMDRV at $5A55. The paired build applies that same parity to the two name buffers at $0212 and $0224. The original fallback at $38BE would give both C and D the same $0236 buffer. Keep the two-icon count separate from the four configured entries when interpreting a memory dump.
+
+`make slots-test` selects D by setting FA before F2, reaches DeskTop and runs a GEOS client over A/B/C/D/B/A/D/C. Each disposable image has a different byte at T1 S0 offset 2. Both four 1541s and one 1551 plus three 1541s returned the expected sequence. This exercises the driver switch without physical renumbering. Moving between the two visible pairs from the UI remains open.
