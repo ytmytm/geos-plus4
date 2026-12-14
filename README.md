@@ -1,5 +1,7 @@
 # GEOS 3.53 for the Commodore Plus/4
 
+Plus/4 enhancements by **Maciej 'YTM/Elysium' Witkowiak**
+
 **Boot GEOS from a 1541 on a stock 64 KiB Plus/4.** Press a function key in BASIC and open geoWrite or geoPaint. The original Plus/4 release required a 1551. This ROM lets you mix up to four IEC and TCBM drives, even without a RAM expansion.
 
 [Get the files](#get-the-files) · [First boot](#first-boot) · [Using GEOS](#using-geos) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Make targets](docs/make.md)
