@@ -4,14 +4,14 @@
 
 [Get the files](#get-the-files) · [First boot](#first-boot) · [Using GEOS](#using-geos) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Make targets](docs/make.md)
 
-![Startup menu with a 1541 at device 8 and the joystick selected](docs/screenshots/startup.png) ![German DeskTop showing geoWrite, geoPaint and Plus/4 input drivers](docs/screenshots/desktop.png)
+![Startup with a 1551, 1541, 1571 and 1581, 1024 KiB Hannes, a 3420-sector cache and a 1351 mouse](docs/screenshots/startup.png) ![DeskTop with a 1571 on A, a 1551 open on B and RAM1581 on C](docs/screenshots/desktop.png)
 
 * **Boot from any drive.** Choose A–D (#8–11). A single IEC drive at #11 works. A 1551, Pi1551 or TCBM2SD can occupy either TCBM port (#8 or #9).
 * **Pick your input device.** Use the joystick, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. You can switch inside DeskTop.
 * **Put extra RAM to work.** With Hannes, create a RAM disk or share a cache across drives. The cache keeps recently used sectors even when a whole disk won't fit.
 * **Load DeskTop from ROM.** Magic128 includes all six DeskTop records. You can boot with a blank formatted disk and return from applications without looking for a system disk.
 
-I captured both screens in PAL xplus4 3.8 with 64 KiB and one emulated 1541. The startup menu is in English. DeskTop retains the original German interface. See [release notes and hardware test status](docs/release.md).
+I captured both screens in PAL xplus4 3.10 with 1 MiB Hannes and a 1351 mouse. **Startup** shows the four-drive `max` profile with the cache enabled. **DeskTop** shows a 1571 on A, a 1551 on B and a RAM1581 on C. The original DeskTop menus are in German. See [release notes and hardware test status](docs/release.md).
 
 ## Get the files
 
@@ -31,7 +31,7 @@ All versions need a drive and the ROM must stay installed. [Magic Cart](docs/rom
 
 ### In VICE
 
-Install VICE and open a terminal in the folder containing `geos.bin` and `GEOS.D64`. On Linux, run these commands to create a writable copy and start xplus4 with the setup shown above.
+Install VICE and open a terminal in the folder containing `geos.bin` and `GEOS.D64`. On Linux, run these commands to create a writable copy and start xplus4 with 64 KiB, a 1541 and joystick controls.
 
 ```sh
 cp GEOS.D64 work.d64
@@ -114,6 +114,8 @@ Run `make joystick` to build and launch the project's GTK3 xplus4 with a 1541 at
 | `make magic` or `make magic MAGIC=64` | Magic128 or Magic64 with joystick |
 | `make amiga-hannes HANNES=1024 DRIVES=max MAGIC=128` | Amiga mouse, four drives and Magic128 with 1 MiB Hannes |
 | `make parobek` | GEOS C1 and Parobek VIA C2. Choose **1** in Parobek, then **F2**. |
+
+To reproduce the screenshots, run `make mouse1351 HANNES=1024 DRIVES=max` for Startup or `make mouse1351 HANNES=1024 DRIVES=1571-1551` for DeskTop. Select **1351 MOUSE** and enable the cache with **S**. For DeskTop, press **R** until C shows RAM1581, then **B** and **Return**.
 
 Launchers reuse writable disks. The single-drive defaults are `build/input.d64` and `build/pcjoy.d64`. Multi-drive profiles use files such as `build/max/10.D71`. To try updated disks, close VICE and move the old working copies somewhere safe before relaunching.
 
