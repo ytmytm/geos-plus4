@@ -68,12 +68,23 @@ def install(path):
     for name, _ in drivers:
         src = out/(name+".cvt")
         check = out/"readback.cvt"
-        check.unlink(missing_ok=True)
-        run(["c1541", path, "-geoswrite", src, "-geosread", name, check], check=True)
-        actual = bytearray(check.read_bytes())
-        for i in (1, 19):
-            actual[i:i+2] = bytes(2)
-        assert actual == src.read_bytes(), (path, name, len(actual))
+        expected = src.read_bytes()
+        before = path.read_bytes()
+        for attempt in range(2):
+            check.unlink(missing_ok=True)
+            run(["c1541", path, "-geoswrite", src, "-geosread", name, check], check=True)
+            actual = bytearray(check.read_bytes())
+            for i in (1, 19):
+                actual[i:i+2] = bytes(2)
+            if actual == expected:
+                break
+            path.write_bytes(before)
+            # VICE 3.10 internal_write_geos_file tests an uninitialized
+            # vlirBlock[0] after a full first SEQ data block. Retry once
+            # only for an exact directory + info + first-block prefix.
+            if attempt or actual != expected[:3*254]:
+                raise AssertionError((path, name, len(actual)))
+            print(f"Retrying truncated c1541 import of {name} on {path}", file=sys.stderr)
     check.unlink()
 
 
