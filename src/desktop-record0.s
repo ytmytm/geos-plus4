@@ -321,6 +321,11 @@ redraw:
     jmp desktopEntry
 ignored:
     rts
+; Help is read-only. Use the same skip flag as an already loaded record
+; so the partner volume check cannot stop the current turbo server.
+loadHelp:
+    jsr skipVolumeCheck
+    jmp loadHelpRecord
     .res swapEnd-recordStart-(*-main), $ea
 .else
 original keyHook, swapEntry
@@ -399,7 +404,13 @@ moved:
 slotLow:  .byte $00,$80,$00,$80
 slotHigh: .byte $83,$90,$9e,$ab
 .endif
-original swapEnd, iconVolumeName
+original swapEnd, helpLoadCall
+.ifdef SPARSE
+    jsr loadHelp
+.else
+original helpLoadCall, helpLoadCall+3
+.endif
+original helpLoadCall+3, iconVolumeName
 .ifdef SPARSE
     jsr volumeName
     stx r2H

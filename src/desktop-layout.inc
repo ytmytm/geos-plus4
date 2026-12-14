@@ -51,3 +51,6 @@ swapImagesEnd      = $1b7c
 copyVolumeName     = $3376
 renameVolume       = $33a0
 iconVolumeName     = $5a09
+helpLoadCall       = $55a3
+loadHelpRecord     = $5423
+skipVolumeCheck    = $55a9
