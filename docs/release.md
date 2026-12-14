@@ -16,7 +16,7 @@ The [two-port test](drivers.md#tcbm2sd-on-both-ports) passes the media replaceme
 
 Step 3 now reaches MainLoop and reloads the [paired DeskTop](desktop.md#how-a-fourth-icon-overwrote-enterdesktop) through $C22C on each solitary 1541. The test enters $C22C from the monitor on the same disk. After reloading, the [turbo test](drivers.md#iec-1541-turbo) verifies a single sector write and an independent readback on a disposable D64. Application launch, interactive operation, file and directory writes, media replacement and retry remain open.
 
-Keep the compressed kernel in ROM for these tests. The current [map](rom.md) has 614 unassigned bytes after 10240 bytes of reservations. The reservations are estimates. Before moving the kernel to disk, prove that the system PRG can be loaded from the boot volume on each transport. A second file outside the mounted D64 would change the deployment requirements.
+Keep the compressed kernel in ROM for these tests. The current [map](rom.md) has 462 unassigned bytes after 10240 bytes of reservations. The reservations are estimates. Before moving the kernel to disk, prove that the system PRG can be loaded from the boot volume on each transport. A second file outside the mounted D64 would change the deployment requirements.
 
 ## Decisions shared by the components
 

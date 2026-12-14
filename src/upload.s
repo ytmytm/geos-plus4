@@ -1,4 +1,4 @@
-; Preserve the staged image at $0C06 for a possible second 1551.
+; Preserve the staged image at $5C06 for a possible second 1551.
 upload:
     ; Let DOS find track 18 before the resident code takes over.
     lda #1
@@ -8,7 +8,7 @@ upload:
     lda #0
     sta $02
 uploadPage:
-    lda #$0c
+    lda #$5c
     sta $03
 chunk:
     ldy #30
@@ -24,7 +24,7 @@ chunk:
     lda $02
     sta $0843
     lda $03
-    and #7                  ; $0C06 maps to $0400, $5306 maps to $0300
+    and #7                  ; $5C06 maps to $0400, $5306 maps to $0300
     sta $0844
     lda #31
     ldx #$40

@@ -6,12 +6,11 @@ Keep the [Configure R GeoRAM interface](configure-vlir.md). The driver catalog s
 
 GeoRAM exposes a small window. Hannes switches a region containing the driver itself, buffers, the high GEOS code and possibly the display. Local VICE uses $FD16 bit 7 to set the lower boundary to $1000 when clear or $4000 when set. In 256 KiB mode the low two bits select a bank, with bank 3 as home. In 1 MiB mode the emulator computes `(v & 3) + 4*(3-((v >> 2) & 3))`. Register reads force bit 6. The local 6502plus4 notes describe home bank 7, bits 0–2 and separate TED behavior. The 512 KiB profile still needs hardware verification. This VICE version also leaves 128 KiB unconfirmed.
 
-**Probe before GEOS starts** in dedicated memory before creating user data. Leave banking disabled unless the expansion is confirmed. Select a hardware profile with a known home bank value. Reading $FD16 alone is insufficient.
+### Startup probe
 
-1. Place common code and the transfer buffer below the boundary, clear of the stack, zero page and screen. For $1000 check the booter at $0900–$0A24 and color memory. A permanent runtime address is still open.
-2. Save all candidate test bytes before writing any. Write distinct patterns, check aliases after all writes, then repeat in reverse order. Test both sides of each boundary, RAM under ROM and return to the home bank. Restore contents even on failure.
-3. Observe TED, display, IRQs after return and reset behavior separately. For each revision record $FD16 value, physical bank, boundary, CPU/TED visibility and aliases. Admit only verified pages to the pool.
-4. Start with one page. Copy from the base bank into the common buffer, switch banks, copy to the destination and return. Reverse for reads. Preserve interrupt state, ROM mapping, GEOS registers and the software copy of the bank register. Avoid calling $9000 code while switched. Measure time with IRQs masked. Use smaller chunks if a common page is unavailable.
+[The ROM probe](../src/hannes-probe.s) runs below $1000 with IRQs masked before unpacking GEOS. It requires the reset value $FF at $FD16, saves all twelve sample bytes before changing any, writes two complementary sets of bank markers, then restores the bytes, bank, ROM and interrupt state. Selectors $7C–$7F must give independent storage at $1000, $4000 and $F3FF. A failed check disables allocation. Temporary drive code now starts at $5C06, leaving $0A00–$0FFF for startup.
+
+`make hannes-test` checks aliases, a $4000-only window and byte restoration with py65. In xplus4 with a true 1541 on A and the paired D64, the count at $100D was zero with 64 KiB and three with both `-ramsize 256 -memoryexphack 2` and `-ramsize 1024 -memoryexphack 3`. All three reached $09A9. This measures a usable subset, not total installed capacity. Physical TED behavior and 512 KiB aliases remain unverified.
 
 ## Capacity estimates
 

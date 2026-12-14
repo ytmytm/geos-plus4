@@ -141,7 +141,7 @@ DeskTop P/4 also embeds the complete 508-byte USR in VLIR record 1. Its [formatt
 
 The [startup uploader](../src/upload.s) recognizes the exact reply `73,CBM DOS V2.6 TDISK,00,00` from 318008-01 on either port. Similar strings or a syntax error alone do not trigger drive RAM writes. The banner is a compatibility heuristic, not a ROM checksum.
 
-The cartridge copies the decoded 500 bytes from the last 500 bytes of the DRIVERS segment in [ROM](rom.md#memory-map-and-reservations) to temporary host RAM $0C06–$0DF9. Each M-W command is assembled separately at $0840–$085E so the same source bytes can serve both drives. Twenty 31-byte OPEN commands each carry 25 data bytes. A nonzero DOS status stops the upload and rejects that drive. [The py65 test](../tools/probe-test.py) checks every packet and early termination.
+The cartridge copies the decoded 500 bytes from the last 500 bytes of the DRIVERS segment in [ROM](rom.md#memory-map-and-reservations) to temporary host RAM $5C06–$5DF9. Each M-W command is assembled separately at $0840–$085E so the same source bytes can serve both drives. Twenty 31-byte OPEN commands each carry 25 data bytes. A nonzero DOS status stops the upload and rejects that drive. [The py65 test](../tools/probe-test.py) checks every packet and early termination.
 
 After all twenty acknowledgments, initDrives sets the corresponding turboFlags byte ($8492 or $8493) to $80. The original EnterTurbo path sends M-E $0400 and sets bit 6. ExitTurbo clears bit 6 while retaining bit 7 for later reentry. This bypasses the file lookup on cold boot. PurgeTurbo clears both bits. Reinstallation after purge or drive-only reset still needs a runtime path.
 

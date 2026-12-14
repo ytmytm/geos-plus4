@@ -14,7 +14,7 @@ def probe(replies, expected, busy=False, writes=0, unit=9):
         start, run, size = (labels[f"__{part}_{key}__"] for key in ("LOAD", "RUN", "SIZE"))
         m[run:run+size] = rom[start-0x8000:start-0x8000+size]
     code = Path("build/tdisk-0400.bin").read_bytes()
-    m[0x0c06:0x0dfa] = code
+    m[0x5c06:0x5dfa] = code
     cpu.x = 0x30 if unit == 8 else 0
     cpu.y = unit
     m[0xfec1 + cpu.x] = 2 if busy else 0
@@ -53,7 +53,7 @@ def probe(replies, expected, busy=False, writes=0, unit=9):
     else:
         assert names == [b"", b"U9"][:len(replies)]
     assert cpu.a == expected
-    assert bytes(m[0xc06:0xdfa]) == code
+    assert bytes(m[0x5c06:0x5dfa]) == code
 
 
 ok = b"00, OK,00,00\r"

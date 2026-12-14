@@ -119,7 +119,7 @@ copySystem:
     copy __PROBE_LOAD__, probe, __PROBE_SIZE__
     .assert systemEnd-system <= $5306-$1001, error, "SFX overlaps staged 1541 code"
     copy drive1541, $5306, (driveEnd-drive1541)
-    copy tdisk, $0c06, 500
+    copy tdisk, $5c06, 500
     copy system, $1001, (systemEnd-system)
     rts
 
@@ -288,6 +288,7 @@ select:
     lda #15
     jsr $ffc3
 launch:
+    jsr detectHannes
     jmp $100d               ; SYS4109 from the SFX header
 name: .byte "CD:GEOS.D64"
 endName:
@@ -328,6 +329,7 @@ noMatch:
     rts
 banner: .byte "73,CBM DOS V2.6 1541,00,00",0
 bannerEnd:
+    .include "hannes-probe.s"
 .assert __PROBE_SIZE__ >= 256, lderror, "probe size"
 .assert __BRIDGE_SIZE__ < 256, lderror, "bridge size"
 
