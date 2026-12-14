@@ -66,19 +66,19 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 
 | CPU read address | Bytes | Contents |
 |---|---:|---|
-| $8000–$8454 | 1109 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
-| $8455–$8507 | 179 | BRIDGE, runs at $0700–$07B2 |
-| $8508–$8AE2 | 1499 | PROBE, runs at $0A00–$0FDA |
-| $8AE3–$961A | 2872 | MENU, runs at $6800–$7337 |
-| $961B–$A334 | 3354 | Startup SFX excluding the PRG header |
-| $A335–$D01B | 11495 | Resident kernel SFX excluding the PRG header |
-| $D01C–$DFB3 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $DFB4–$E719 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
-| $E71A–$EFFD | 2276 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
-| $EFFE–$F6E9 | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
-| $F6EA–$FAB6 | 973 | RAM disk installers, D64 and shared D71/D81 transport |
-| $FAB7–$FBB3 | 253 | SHADOW, bank installer and index initialization |
-| $FBB4–$FBFF | **76** | Unallocated |
+| $8000–$844E | 1103 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
+| $844F–$8501 | 179 | BRIDGE, runs at $0700–$07B2 |
+| $8502–$8ADC | 1499 | PROBE, runs at $0A00–$0FDA |
+| $8ADD–$9613 | 2871 | MENU, runs at $6800–$7336 |
+| $9614–$A324 | 3345 | Startup SFX excluding the PRG header |
+| $A325–$D00B | 11495 | Resident kernel SFX excluding the PRG header |
+| $D00C–$DFA3 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $DFA4–$E709 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
+| $E70A–$EFED | 2276 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
+| $EFEE–$F6D9 | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
+| $F6DA–$FAA6 | 973 | RAM disk installers, D64 and shared D71/D81 transport |
+| $FAA7–$FBA3 | 253 | SHADOW, bank installer and index initialization |
+| $FBA4–$FBFF | **92** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -98,11 +98,11 @@ The first ld65 pass omits the startup SFX and emits build/prelink.bin.boot.prg w
 | $0002–$02AB | $0B00–$0DA9 | CACHECODE below the Hannes window, copied to $F400–$F6A9 in each participating bank |
 | $02AC–$041B | $0DAA–$0F19 | INPUT copied to $FB80–$FCEF when replacing the joystick |
 | $041C–$0501 | $0F1A–$0FFF | Padding to CONFIG |
-| $0502–$0713 | $1000–$1211 | CONFIG executes in place for the summary |
-| $0714–$0861 | $1212–$135F | Padding to RESUME |
+| $0502–$070B | $1000–$1209 | CONFIG executes in place for the summary |
+| $070C–$0861 | $120A–$135F | Padding to RESUME |
 | $0862–$0B1D | $1360–$161B | RESUME verifies the resident kernel and restores the input area |
 
-The booter ends at $0A24. BOOTCFG has 484 bytes free through $17FF. The startup SFX stages at $1001–$1D1A. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 1224 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
+The booter ends at $0A24. BOOTCFG has 484 bytes free through $17FF. The startup SFX stages at $1001–$1D11. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 1225 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
 
 The sprite collision fix costs 48 ROM bytes compared with 637442b. Run `make vlir` to check the stored fragments and unused ROM tail. See build/cart.map and build/desktop.map for ROM and resident addresses.
 
@@ -112,8 +112,8 @@ An experiment put M-E startup code in RAM under ROM at $FF40. In xplus4 a store 
 
 ## If the code outgrows ROM
 
-1. The system package occupies 14849 bytes including both decompressors. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. The linker map above gives actual Plus/4 installer sizes.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. Moving both streams would free 14849 bytes for **14925 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires the bridge and the cartridge service that stages the second SFX. A disk version would need a separate loader for it. Disk loading is a fallback design.
+1. The system package occupies 14840 bytes including both decompressors. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. The linker map above gives actual Plus/4 installer sizes.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. Moving both streams would free 14840 bytes for **14932 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires the bridge and the cartridge service that stages the second SFX. A disk version would need a separate loader for it. Disk loading is a fallback design.
 3. Keep all runtime installers accessible after boot disk removal. The kernel searches active drives for DESK TOP. No other system file can be assumed present on a replacement volume.
 
 ## Verification

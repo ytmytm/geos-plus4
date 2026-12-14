@@ -34,8 +34,11 @@ readPreferences:
     cmp #1
     bne prefsDone
     lda savedInput
-    cmp #5
-    bcs prefsDone
+    cmp #4
+    bcc :+
+    bne prefsDone
+    LoadB savedInput, 0      ; keep disk settings from a retired input profile
+:
     lda savedShadow
     cmp #2
     bcs prefsDone

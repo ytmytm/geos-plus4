@@ -129,7 +129,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
         assert polls == 4*fps*10-1
     else:
         assert manual
-    assert m[labels["inputChoice"]] == (keys or "").count("I") % 5
+    assert m[labels["inputChoice"]] == (keys or "").count("I") % 4
     assert m[labels["ramChoice"]] == int(ram)
     assert m[labels["ramUnit"]] == unit_ram
     assert m[labels["cacheMode"]] == int(str(cache).isdigit())
@@ -211,13 +211,17 @@ def restored(prefs, profiles, banks):
             ("inputChoice", "cacheRequest", "ramChoice", "ramUnit")]
 
 
-saved = list(b"P4\x01\x09\x04\x01\x0f\x03")
+saved = list(b"P4\x01\x09\x02\x01\x0f\x03")
 saved.append(0)
 for value in saved[:-1]:
     saved[-1] ^= value
-assert restored(saved, [1, 2, 0, 0], 15) == [9, 4, 1, 3, 10]
-assert restored(saved, [1, 2, 1, 1], 15) == [9, 4, 1, 0, 0]
-assert restored(saved, [1, 0, 0, 0], 3) == [8, 4, 1, 0, 0]
+assert restored(saved, [1, 2, 0, 0], 15) == [9, 2, 1, 3, 10]
+assert restored(saved, [1, 2, 1, 1], 15) == [9, 2, 1, 0, 0]
+assert restored(saved, [1, 0, 0, 0], 3) == [8, 2, 1, 0, 0]
+stale = saved.copy()
+stale[4] = 4
+stale[-1] ^= 2 ^ 4
+assert restored(stale, [1, 2, 0, 0], 15) == [9, 0, 1, 3, 10]
 for i in range(len(saved)):
     corrupt = saved.copy()
     corrupt[i] ^= 1

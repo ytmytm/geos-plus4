@@ -46,8 +46,6 @@ The name `inputVector` is easy to misread. At $F792 the event dispatcher checks 
 | Commodore 1351 in proportional mode | A card exposing SID POTX/POTY and button lines, such as NST Audio Extension. The release notes flag right-click uncertainty on other cards. | Start with one known card. Check both axes, wraparound and the actual button mapping. Test with both TCBM addresses active. |
 | Amiga mouse or compatible USB adapter | NST Audio Extension. The author tested a TIKUS adapter in Amiga mode. Atari mode is listed as tentative. | Verify card-specific counters and button reads separately from the 1351 path. |
 
-TED register charts sometimes label bit 2 of $FF09/$FF0A as a light-pen interrupt. The [TED register notes](https://plus4world.powweb.com/plus4encyclopedia/500024) explicitly mark it unimplemented. There is no VIC-II style capture of the beam coordinates. [Trojan Light Pen users](https://plus4world.powweb.com/forum/47039) nevertheless report drawing on a Plus/4. The [hardware discussion](https://plus4world.powweb.com/forum/50853/Hardware) distinguishes the joystick-port pen from YAPE's user-port emulation. A CRT experiment would need its own position search and a check of how that interacts with the GEOS display.
-
 ## Three uses of POTX and POTY
 
 The Commodore [KoalaPad manual](https://www.atarimania.com/documents/Koala_Pad_Touch_Tablet_Owners_Manual.pdf#page=7) describes reading coordinates through the two SID potentiometer registers. The [GEnie archive](https://cbmfiles.com/genie/GEOSDriversListing.php) lists several GEOS versions. Its [KOALA PAD 1](https://cbmfiles.com/genie/geniefiles/GEOSDrivers/KOALAPAD-1.CVT) is a useful compatibility test. This 896-byte CVT is type 10 but targets $FE80. Its initial jumps differ from the local source build. Reject it on Plus/4 even though DeskTop recognizes the file type.
@@ -149,11 +147,11 @@ With PC JOY selected, setup calls KERNAL LOAD ($FFD5, secondary address zero) on
 
 ## Current test boundary
 
-Run `make archaeology`. The py65 test checks the menu and overlay pointers, starts at $3B6C with a simulated successful GetFile, forces the StashRAM branch and follows the original initialization. It supplies $77 (right and fire) and $FF (idle) at the TED read. The second sample changes state, a further sample advances X, and two idle samples release fire. This checks CPU code only. It does not exercise the file chooser, a real file replacement, TED timing, mouse hardware or a light pen.
+Run `make archaeology`. The py65 test checks the menu and overlay pointers, starts at $3B6C with a simulated successful GetFile, forces the StashRAM branch and follows the original initialization. It supplies $77 (right and fire) and $FF (idle) at the TED read. The second sample changes state, a further sample advances X, and two idle samples release fire. This checks CPU code only. It does not exercise the file chooser, a real file replacement, TED timing or mouse hardware.
 
 ## SID cartridge prototype
 
-Press **I** during keyboard setup to choose joystick, 1351, KoalaPad, PC analog input or a virtual SID light pen. The joystick remains the default. The other choices install [a shared input driver](../src/input/input.s) after SFX and before the original JSR $FB80. The mode at $FB89 selects wrapping relative counters or absolute coordinates with lift rejection. Holding the button generates a single transition. No device is detected automatically. The analog driver uses the calibration above.
+Press **I** during keyboard setup to choose joystick, 1351, KoalaPad or PC analog input. The joystick remains the default. The other choices install [a shared input driver](../src/input/input.s) after SFX and before the original JSR $FB80. The mode at $FB89 selects wrapping relative counters or absolute coordinates with lift rejection. Holding the button generates a single transition. No device is detected automatically. The analog driver uses the calibration above.
 
 The address assumption follows the local VICE 3.10 plus4/cart/plus4-sidcart.c configuration with SID at $FD40 and the extra joystick port at $FD80. POTX and POTY are $FD59 and $FD5A. The 1351 button uses active-low bit 4 and the tablet uses bit 2. Cards with different wiring need a different profile. Neither button mapping nor axis ranges have been verified on hardware.
 
@@ -168,7 +166,6 @@ Run `make help` for a summary. Each launcher starts the patched GTK3 xplus4 in P
 | `make joystick` | `make joystick-hannes-256k` | JOYSTICK | Numeric keypad on port 2, 0 fires |
 | `make mouse1351` | `make mouse1351-hannes-256k` | 1351 | Captured mouse |
 | `make koalapad` | `make koalapad-hannes-256k` | KOALAPAD | Captured mouse |
-| `make lightpen` | `make lightpen-hannes-256k` | LIGHTPEN | Absolute mouse position, capture off |
 | `make pcjoy-mouse` | `make pcjoy-mouse-hannes-256k` | PC JOY | [Mouse as stick](#pc-joy-without-a-physical-controller), capture off |
 | `make pcjoy` | `make pcjoy-hannes-256k` | PC JOY | First analog controller on SID port 11 |
 
@@ -180,7 +177,7 @@ Run `make pcjoy-mouse` in the project directory. This uses the patched GTK3 xplu
 
 Press F2, select PC JOY with I and press K. Leave mouse grab off. Place the host pointer near the middle of the emulated screen (both POT readings around 128) and click. Move toward the left, right, top and bottom edges in order, clicking at each extreme. Either button confirms a reading. Move back to the middle before pressing Return in setup.
 
-Mouse position represents stick deflection. Moving farther from center increases the GEOS pointer speed. Return to center to stop, then left-click for FIRE 1. The emulator maps the right button to FIRE 2. This mode uses the absolute GTK pen event path with a neutral region of ±16 emulated pixels per axis. The other virtual pen and physical analog controller modes remain available.
+Mouse position represents stick deflection. Moving farther from center increases the GEOS pointer speed. Return to center to stop, then left-click for FIRE 1. The emulator maps the right button to FIRE 2. This mode uses absolute GTK coordinates with a neutral region of ±16 emulated pixels per axis.
 
 In the Linux GTK3 build of xplus4 3.10 under Xvfb, simulated X11 mouse moves and clicks on the unmodified emulator window completed all five prompts, returned to setup and produced the previous GEOS profile on a disposable 1541 D64. Moving diagonally and returning to center moved and stopped the DeskTop pointer. Actual WSLg delivery remains unverified.
 
@@ -201,13 +198,12 @@ Replace the final option as needed. Use F2 for C1 and select the corresponding d
 | 1351.patch | `-sid1351` | 1351. SIDCart port 11 with capture. Even counter values reserve bit zero for SID conversion noise |
 | koalapad.patch | `-sidcart -sidcartjoy -controlport11device koala -mouse` | KOALAPAD. Adjusts range and vertical direction |
 | analog.patch | `-sidcart -sidcartjoy -controlport11device 2 -paddles1inputjoyaxis` | PC JOY and K for calibration. Assign the host joystick axes to port 11 |
-| lightpen.patch | `-sidcart -sidcartjoy -controlport11device pcjoy` | PC JOY with the mouse as a virtual analog stick |
-| lightpen.patch | `-sidcart -sidcartjoy -controlport11device lightpenup` | LIGHTPEN. Virtual pen converts PAL coordinates (32,40)–(351,239) into SID POT readings and button bit 2 |
+| pcjoy-mouse.patch | `-sidcart -sidcartjoy -controlport11device pcjoy` | PC JOY with the mouse as a virtual analog stick |
 
-Setup checks all rows for 1024 consecutive released samples after I, K, R or S. The py65 test interleaves short gaps with repeated key contacts. PC calibration uses a separate save flag. Both LIGHTPEN and KOALAPAD install mode 2.
+Setup checks all rows for 1024 consecutive released samples after I, K, R or S. The py65 test interleaves short gaps with repeated key contacts. PC calibration uses a separate save flag.
 
 Under WSLg, [wslg-motion.patch](../vice/wslg-motion.patch) changes GTK capture to use consecutive window coordinates and skips recentering. The first event after grabbing establishes the origin. This avoids feeding synthetic XWarpPointer events back into the emulated mouse. Movement stops at the window edge. Release capture and reposition if necessary. This patch is independent of the four device patches. Without WSL_DISTRO_NAME the normal GTK behavior remains.
 
 With the patched VICE 3.10 and a disposable GEOS D64 on 1541, injected host deltas of (+20,+8) advanced DeskTop by (+10,+4) after settling. Three such moves produced (+30,+12). The test binary also feeds absolute coordinates through the patched GTK capture and motion functions, including an unchanged position. Only SID bit zero varied at rest. The test bypasses delivery of real Windows pointer events through WSLg.
 
-The virtual pen models no TED interrupt or physical pen interface. `make input-cart-test` links a separate xplus4-test with injected VICE host events and reads $FD59, $FD5A and $FD80 from Plus/4 code. This bypasses the GTK event source. Manual host device assignment and physical SID cards remain unverified.
+`make input-cart-test` links a separate xplus4-test with injected VICE host events and reads $FD59, $FD5A and $FD80 from Plus/4 code. This bypasses the GTK event source. Manual host device assignment and physical SID cards remain unverified.

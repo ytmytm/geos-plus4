@@ -7,7 +7,7 @@
 * **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with stock GEOS fastloader support and optional Hannes caching.
 * **TCBM drives.** Keep the original 1551, use a Pi1551 in 1551 or compatible browser mode, or connect a TCBM2SD. Mix either protocol on the two parallel ports.
 * **Boot from A, B, C or D.** Choose any detected boot drive from #8 through #11, even with no drive at #8. DeskTop handles four drives with three icons.
-* **More input drivers.** Alongside the built-in joystick, choose a 1351 mouse, KoalaPad or analog PC joystick through a SID cartridge. A virtual light pen is available in the patched emulator.
+* **More input drivers.** Alongside the built-in joystick, choose a 1351 mouse, KoalaPad or analog PC joystick through a SID cartridge.
 * **Hannes RAM expansion.** Use verified expansion memory for a RAM disk, a disk cache or both. Desk accessories can also use spare expansion memory for temporary storage.
 * **Shared LRU disk cache.** Even when a disk image is larger than the available RAM, GEOS caches the sectors you actually read. When the pool fills, it replaces the least recently used sector across eligible drives. For example, a 256 KiB Plus/4 can cache 684 of a D81’s 3200 sectors.
 
@@ -57,7 +57,7 @@ The cache serves the 1541, 1551, 1571, 1581 and SD2IEC. Switching drives or retu
 
 ### Input
 
-The built-in joystick is the default. The SID cartridge profile adds a 1351 mouse, KoalaPad and analog PC joystick. A virtual light pen is available in the patched emulator. See [input hardware and emulator options](input.md#sid-cartridge-prototype).
+The built-in joystick is the default. The SID cartridge profile adds a 1351 mouse, KoalaPad and analog PC joystick. See [input hardware and emulator options](input.md#sid-cartridge-prototype).
 
 For [PC JOY](input.md#pc-joystick-adapter), press **K** and confirm center, left, right, up and down with either fire button. Calibration returns to setup. Start with PC JOY selected to save `PC-JOY CALIB` as a standard PRG on the selected writable boot disk. Recalibrate if you used the old GEOS profile.
 

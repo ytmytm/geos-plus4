@@ -10,7 +10,7 @@ This private build runs on a **64 KiB Plus/4 with a 32 KiB GEOS ROM and a matchi
 
 [The disk inside DeskTop](docs/archaeology.md) follows the Plus/4 conversion through its credits, a hidden copy of TDISK 1551, three drive icons and a memory address shared by two incompatible uses. It includes a reproducible trace of the original formatter.
 
-[The missing mouse driver](docs/input.md) traces the German input selector to the resident joystick and compares mouse and light-pen interfaces. The [keyboard setup](docs/input.md#keyboard-only-startup) covers KoalaPad selection and saving analog PC joystick calibration on the boot disk. See the [PC joystick adapter pinout](docs/input.md#pc-joystick-adapter) for the SID cartridge connection.
+[The missing mouse driver](docs/input.md) traces the German input selector to the resident joystick and compares mouse interfaces. The [keyboard setup](docs/input.md#keyboard-only-startup) covers KoalaPad selection and saving analog PC joystick calibration on the boot disk. See the [PC joystick adapter pinout](docs/input.md#pc-joystick-adapter) for the SID cartridge connection.
 
 ## Running the prototype
 

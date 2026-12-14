@@ -38,7 +38,7 @@ if reverse:
     labels = {n.lstrip("."): int(v, 16) for _, v, n in
               (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
     commands += [f'break ${labels["setupWait"]:04x}', "g", "delete",
-                 f'> ${labels["inputChoice"]:04x} 04']
+                 f'> ${labels["inputChoice"]:04x} 02']
     drives = [(model, target), ("1551", source)]
     steps = [("open", 291, 70), ("select", 50, 98), ("drag", 50, 98), ("drop", 291, 36)]
 else:
@@ -71,7 +71,7 @@ for name, flags in zip(("select", "drag", "drop"), (0x80, 0xc0, 0)):
     assert state[1] == flags, (name, state)
 assert state[0] == (8 if reverse else 9)
 prefs = (work/"prefs.bin").read_bytes()
-assert prefs[:8] == b"P4\x01\x08"+bytes([4 if reverse else 0, 1, 3, 0]), prefs
+assert prefs[:8] == b"P4\x01\x08"+bytes([2 if reverse else 0, 1, 3, 0]), prefs
 filename = "GeoWrite" if reverse else "DESK TOP"
 
 

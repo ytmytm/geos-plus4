@@ -164,7 +164,7 @@ In 637442b a GeoWrite drag from B (1551) to A (1571) replaced the IEC routine at
 
 The [kernel](../src/kernel/kernel.s) now keeps the timed IEC code and tables in the old missing-DeskTop dialog area. Once EnterDeskTop exhausts both search passes, the [ROM](../src/boot/cart.s) copies the original 77-byte dialog from file offset $03C8 to $0400–$044C, relocating its text pointer to $040A. The old application is no longer running. In xplus4 a forced lookup failure reached DoDlgBox with r0 = $0400 and the original text present.
 
-The reverse case in `make icon-copy-test` boots the paired D71 at #8, opens the paired D64 at #9 and drops GeoWrite onto A. It selects LIGHTPEN and Hannes 256 KiB with cache enabled, then injects decoded pointer events. It checks the saved profile, source image, directory, header and all nine logical VLIR records. This exercises the sprite engine independently of host pointer sampling.
+The reverse case in `make icon-copy-test` boots the paired D71 at #8, opens the paired D64 at #9 and drops GeoWrite onto A. It selects KOALAPAD and Hannes 256 KiB with cache enabled, then injects decoded pointer events. It checks the saved profile, source image, directory, header and all nine logical VLIR records. This exercises the sprite engine independently of host pointer sampling.
 
 ### Options → BASIC on mixed drives
 

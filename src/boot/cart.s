@@ -372,10 +372,6 @@ installPointer:
     beq pointerReady
     copy __INPUT_LOAD__, $fb80, __INPUT_SIZE__
     lda inputChoice
-    cmp #4                  ; the VICE light pen uses the SID tablet ABI
-    bne noPen
-    lda #2
-noPen:
     sta Pointer::mode
     cmp #3
     bne pointerReady

@@ -1,13 +1,6 @@
 --- a/src/joyport/joyport.c
 +++ b/src/joyport/joyport.c
-@@ -1285,13 +1285,13 @@
-     },
- #ifdef HAVE_LIGHTPEN
-     { JOYPORT_ID_LIGHTPEN_U,       /* device id */
--      VICE_MACHINE_LIGHTPEN,       /* emulators this device works on */
-+      VICE_MACHINE_LIGHTPEN | VICE_MACHINE_PLUS4,
-       lightpen_u_joyport_register, /* resources init function */
-       NULL,                        /* resources shutdown function */
+@@ -1291,7 +1291,7 @@
        NULL                         /* cmdline options init function */
      },
      { JOYPORT_ID_LIGHTPEN_L,       /* device id */
@@ -35,58 +28,53 @@
      "SIDCard control port",
      1,                  /* has a potentiometer connected to this port */
 -    0,                  /* has NO lightpen support on this port */
-+    1,                  /* virtual pen via SID POT inputs */
++    1,                  /* GTK coordinates for mouse-driven PC joystick */
      0,                  /* has NO joystick adapter on this port */
      1,                  /* has output support on this port */
      1,                  /* has +5vdc line on this port */
 --- a/src/joyport/lightpen.c
 +++ b/src/joyport/lightpen.c
-@@ -480,13 +480,38 @@
+@@ -480,6 +480,21 @@
  };
  #endif
 
-+/* Virtual tablet on SIDCart, PAL normal borders. No TED interrupt. */
-+static uint8_t pen_x = 255, pen_y = 255;
++/* PC joystick on SIDCart, PAL normal borders. */
++static uint8_t stick_x = 128, stick_y = 128;
 +
-+static uint8_t pen_read_x(int port)
++static uint8_t stick_read_x(int port)
 +{
 +    (void)port;
-+    return pen_x;
++    return stick_x;
 +}
 +
-+static uint8_t pen_read_y(int port)
++static uint8_t stick_read_y(int port)
 +{
 +    (void)port;
-+    return pen_y;
++    return stick_y;
 +}
 +
  int lightpen_u_joyport_register(void)
  {
-+    if (machine_class == VICE_MACHINE_PLUS4) {
-+        lightpen_u_joyport_device.name = "Virtual SID pen (PAL)";
-+        lightpen_u_joyport_device.read_potx = pen_read_x;
-+        lightpen_u_joyport_device.read_poty = pen_read_y;
-+    }
      return joyport_device_register(JOYPORT_ID_LIGHTPEN_U, &lightpen_u_joyport_device);
- }
+@@ -487,6 +502,11 @@
 
  int lightpen_l_joyport_register(void)
  {
 +    if (machine_class == VICE_MACHINE_PLUS4) {
 +        lightpen_l_joyport_device.name = "PC joystick (mouse, PAL)";
-+        lightpen_l_joyport_device.read_potx = pen_read_x;
-+        lightpen_l_joyport_device.read_poty = pen_read_y;
++        lightpen_l_joyport_device.read_potx = stick_read_x;
++        lightpen_l_joyport_device.read_poty = stick_read_y;
 +    }
      return joyport_device_register(JOYPORT_ID_LIGHTPEN_L, &lightpen_l_joyport_device);
  }
 
-@@ -545,6 +570,25 @@
+@@ -545,6 +565,25 @@
  {
      chip_trigger_callback = trigger_callback;
      return 0;
 +}
 +
-+/* The GTK pen path supplies absolute coordinates without mouse grab.
++/* GTK supplies absolute coordinates without mouse grab.
 +   Give the stick a neutral area and reach full travel before the border. */
 +static uint8_t stick_axis(int offset, int range)
 +{
@@ -106,27 +94,18 @@
  }
 
  /* Update lightpen coordinates and button status.
-@@ -565,6 +609,26 @@
+@@ -565,6 +604,17 @@
          return;
      }
 
 +    if (lightpen_enabled && machine_class == VICE_MACHINE_PLUS4) {
 +        lightpen_value = 0;
-+        if (lightpen_type == LIGHTPEN_TYPE_PEN_L) {
-+            pen_x = pen_y = 128;
-+            if (x >= 0 && y >= 0) {
-+                pen_x = stick_axis(x - 192, 128);
-+                pen_y = stick_axis(y - 136, 80);
-+                lightpen_value = ((buttons & LP_HOST_BUTTON_LEFT) ? JOYPORT_LEFT : 0)
-+                               | ((buttons & LP_HOST_BUTTON_RIGHT) ? JOYPORT_RIGHT : 0);
-+            }
-+            return;
-+        }
-+        pen_x = pen_y = 255;
-+        if (x >= 32 && x < 352 && y >= 40 && y < 240) {
-+            pen_x = (uint8_t)(45 + (x - 32) * 181 / 319);
-+            pen_y = (uint8_t)(249 - (y - 40));
-+            lightpen_value = (buttons & LP_HOST_BUTTON_LEFT) ? JOYPORT_LEFT : 0;
++        stick_x = stick_y = 128;
++        if (x >= 0 && y >= 0) {
++            stick_x = stick_axis(x - 192, 128);
++            stick_y = stick_axis(y - 136, 80);
++            lightpen_value = ((buttons & LP_HOST_BUTTON_LEFT) ? JOYPORT_LEFT : 0)
++                           | ((buttons & LP_HOST_BUTTON_RIGHT) ? JOYPORT_RIGHT : 0);
 +        }
 +        return;
 +    }

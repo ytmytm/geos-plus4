@@ -11,7 +11,6 @@ done = (work/"test.lbl").read_text().split()[1]
 for mode, options in enumerate(["-sid1351",
                                "-sidcart -sidcartjoy -controlport11device koala -mouse",
                                "-sidcart -sidcartjoy -controlport11device 2 -paddles1inputjoyaxis",
-                               "-sidcart -sidcartjoy -controlport11device lightpenup",
                                "-sidcart -sidcartjoy -controlport11device pcjoy"], 1):
     cmds = ["break $d90a", "g", "delete",
             f'bload "{work}/test.bin" 0 $2000', f"break ${done}"]
@@ -19,16 +18,15 @@ for mode, options in enumerate(["-sid1351",
     if mode == 1:
         # Absolute GTK coordinates, including a stationary event after motion.
         positions = [(30, 80), (71, 141), (71, 141), (91, 161)]
-    if mode == 5:
+    if mode == 4:
         positions = [(192,136), (40,136), (192,40), (240,224), (208,120)]
     for i, (x, y) in enumerate(positions):
         if mode == 2:
             y = (-y) & 255
         output = work/f"{mode}-{i}.bin"
         output.unlink(missing_ok=True)
-        event = 4 if mode == 5 else mode  # absolute GTK coordinates for both pen devices
-        button = 4 if mode == 5 and i == 2 else int(i == 1)
-        cmds += [f"> $5ff0 ${event:02x} ${x:02x} ${y:02x} ${button:02x}",
+        button = 4 if mode == 4 and i == 2 else int(i == 1)
+        cmds += [f"> $5ff0 ${mode:02x} ${x:02x} ${y:02x} ${button:02x}",
                  "g $2000", f'bsave "{output}" 0 $5000 $5002']
     monitor = work/f"{mode}.mon"
     monitor.write_text("\n".join(cmds+["quit", ""]))
@@ -50,12 +48,11 @@ for mode, options in enumerate(["-sid1351",
     else:
         expected = {
             3: [(0, 0), (40, 60), (60, 80)],
-            4: [(255, 255), (49, 229), (60, 209)],
-            5: [(128,128), (8,128), (128,8), (162,248), (128,128)],
+            4: [(128,128), (8,128), (128,8), (162,248), (128,128)],
         }[mode]
-        if mode == 5:
+        if mode == 4:
             assert [b[2] & 12 for b in samples] == [12, 8, 4, 12, 12]
         for actual, xy in zip(samples, expected):
             for value, ideal in zip(actual, xy):
                 assert ideal <= value <= ideal+ideal*5//255
-print("SIDCart 1351, KoalaPad, analog axes, mouse stick and virtual pen movement and buttons OK")
+print("SIDCart 1351, KoalaPad, analog axes and mouse stick movement and buttons OK")

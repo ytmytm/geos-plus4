@@ -328,7 +328,6 @@ help:
 		'  joystick      Joystick on port 2 (numpad, 0 fires)' \
 		'  mouse1351     1351 with mouse capture' \
 		'  koalapad      KoalaPad with mouse capture' \
-		'  lightpen      Virtual light pen (no capture)' \
 		'  pcjoy-mouse   PC JOY with mouse (no capture, K calibrates)' \
 		'  pcjoy         PC JOY with first analog controller on SID port 11' \
 		'' \
@@ -343,7 +342,7 @@ help:
 		'  make mouse1351-hannes-256k DRIVES=max'
 
 PC_TARGETS := pcjoy-mouse pcjoy
-OTHER_TARGETS := joystick mouse1351 koalapad lightpen
+OTHER_TARGETS := joystick mouse1351 koalapad
 INPUT_TARGETS := $(OTHER_TARGETS) $(PC_TARGETS)
 HANNES_TARGETS := $(addsuffix -hannes,$(INPUT_TARGETS))
 HANNES_256K_TARGETS := $(addsuffix -256k,$(HANNES_TARGETS))
@@ -359,7 +358,6 @@ sid_port = -sidcart -sidcartjoy -controlport11device
 input_joystick = -joydev2 1
 input_mouse1351 = -sid1351
 input_koalapad = $(sid_port) koala -mouse
-input_lightpen = $(sid_port) lightpenup
 input_pcjoy-mouse = $(sid_port) pcjoy
 input_pcjoy = $(sid_port) 2 -paddles1inputjoyaxis -extrajoydev3 4
 
