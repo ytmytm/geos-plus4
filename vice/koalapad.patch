@@ -1,7 +1,7 @@
 --- a/src/joyport/mouse_paddle.c
 +++ b/src/joyport/mouse_paddle.c
 @@ -500,7 +500,20 @@
- 
+
  static uint8_t joyport_koalapad_pot_x(int port)
  {
 +    if (machine_class == VICE_MACHINE_PLUS4 && port == JOYPORT_PLUS4_SIDCART) {
@@ -19,7 +19,7 @@
 +    }
 +    return mouse_get_paddle_y(port);
  }
- 
+
  static uint8_t joyport_mouse_value(int port)
 @@ -530,7 +543,7 @@
      joyport_mouse_value,        /* digital line read function */

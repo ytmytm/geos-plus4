@@ -1,9 +1,9 @@
 --- a/src/plus4/cart/plus4-sidcart.c
 +++ b/src/plus4/cart/plus4-sidcart.c
 @@ -320,8 +320,27 @@
- 
+
  /* ------------------------------------------------------------------------- */
- 
+
 +#ifdef HAVE_MOUSE
 +static int sidcart_1351(const char *param, void *extra)
 +{

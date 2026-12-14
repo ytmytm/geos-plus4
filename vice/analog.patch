@@ -3,18 +3,18 @@
 @@ -173,7 +173,11 @@
  static int joystick_autofire_mode[JOYPORT_MAX_PORTS] = {0};
  static int joystick_autofire_speed[JOYPORT_MAX_PORTS] = {0};
- 
+
 -static uint8_t joystick_axis_value[2][2] = { {0x80, 0x80}, {0x80, 0x80} };
 +static uint8_t joystick_axis_value[JOYPORT_MAX_PORTS][2] = {
 +    [JOYPORT_1] = { 0x80, 0x80 },
 +    [JOYPORT_2] = { 0x80, 0x80 },
 +    [JOYPORT_PLUS4_SIDCART] = { 0x80, 0x80 }
 +};
- 
+
  /*! \todo SRT: offset is unused! */
- 
+
 @@ -311,6 +315,9 @@
- 
+
  uint8_t joystick_get_axis_value(unsigned int port, unsigned int pot)
  {
 +    if (port >= JOYPORT_MAX_PORTS || pot >= 2) {
@@ -22,7 +22,7 @@
 +    }
      return joystick_axis_value[port][pot];
  }
- 
+
 @@ -825,7 +832,9 @@
  /* POT mapping (used by GTK joystick drivers) */
  void joy_set_axis_value(joystick_device_t *joydev, joystick_axis_t *axis, int value)
