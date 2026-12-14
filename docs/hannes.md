@@ -102,6 +102,21 @@ Run `make ted-vice` to build `build/ted-vice/xplus4` with the usual input patche
 
 On Windows YAPE 1.3.0 the Hannes capture matched home byte for byte. Selecting the cartridge through $FF3E changed **62190 pixels**. Every changed coordinate matched the ordinary VICE 3.10 result after aligning the active areas. Both emulators agree for the sustained mappings tested. The result leaves physical TED timing during short ROM calls open.
 
+#### Raster timing experiment (not shipped)
+
+A temporary C1 build based on adfc671 used xplus4 3.10, 64 KiB, true-drive 1551/1541/1571/1581 at #8–11 and disposable D64/D64/D71/D81 copies. After MainLoop ($C2F6), a RAM fixture with IRQs masked called SetDevice and OpenDisk for B, C, D and A in order. All four opens returned X=0 in PAL and NTSC.
+
+The prototype reused the obsolete TDISK filename area at $97E4 and part of the stack bridge to restore RAM around TED fetches. With $FF06=$3B, VICE fetches color on raster phase 3 and matrix data on phase 4 modulo eight (plus4/ted-fetch.c). The transfer resumed on phase 5. No traced cartridge interval from $FF3E to $FF3F intersected those fetch lines in this run. PAL overlay changes took 802–1316 raster lines including waits, compared with about 241–389 without gating. This does not establish safety for other scroll settings or hardware.
+
+IEC startup still calls the system KERNAL. The monitor intercepted the STA $FF3E at $0103 separately for A=$09, $0A and $0B, saved P and A, waited for $FF1D=$CC, restored A and P and resumed at $0103. All six stores occurred on line 204, the start of the lower border. Elapsed lines below are the monitor clock difference through STA $FF3F at $011F divided by 114 and rounded. At this scroll setting the next color fetch starts on line 3 after wrap.
+
+| Standard | Lines until next color fetch | 1541 M-E | 1571 M-E | 1581 M-E |
+|---|---:|---:|---:|---:|
+| PAL | 111 | 274 | 254 | 250 |
+| NTSC | 61 | 295 | 280 | 279 |
+
+Even the shortest call crosses active fetches. A separate RAM-only IEC sender passed standalone 1571 and 1581 tests but failed to open drives reliably on the four-drive bus. Neither change was adopted. The measurements cover ROM visibility in VICE, not physical TED output.
+
 ### DeskTop page changes
 
 The old 1541 cache indexed eight tags by sector modulo eight. Other models shared one active cache. DeskTop calls NewDisk even for a page key, so the old initialization path discarded cached sectors on every change. The old 1541 activity LED also came on before checking for a hit. It now lights for physical operations.
