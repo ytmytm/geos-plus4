@@ -56,9 +56,6 @@ command:
     bne block
     ; DeskTop calls NewDisk even for a page change on the same volume.
     jsr sense
-    lda enableShadow
-    cmp #SHADOW_BYPASS
-    beq init
     lda state
     cmp #SHADOW_LOOKUP
     bne init

@@ -20,8 +20,6 @@ def setup_return(keys=""):
         elif key in "ABCD":
             slot = "ABCD".index(key)
             press("setupKey", 255 ^ (4, 16, 16, 4)[slot], 5-slot)
-        elif key == "F":
-            press("bootKey", 223)
         elif key == "S":
             press("shadowKey", 223)
         else:

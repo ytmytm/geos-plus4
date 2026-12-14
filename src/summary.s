@@ -70,23 +70,15 @@ driveName: .res 8,0
     iny
     cpy #8
     bne :-
-    lda cacheMode
-    beq :+
     ldx #3
-cacheSlot:
-    lda cacheBanks,x
-    beq inactive
-    txa
-    clc
-    adc #'A'
-    bne putLetter
-inactive:
-    lda #'-'
-putLetter:
-    sta cache,x
+:   lda cacheSize,x
+    cmp #' '
+    bcs :+
+    ora #$40
+:   sta cache,x
     dex
-    bpl cacheSlot
-:   jsr i_PutString
+    bpl :--
+    jsr i_PutString
     .word 40
     .byte 32,BOLDON,"GEOS 3.53   PLUS/4",PLAINTEXT,0
     jsr i_PutString

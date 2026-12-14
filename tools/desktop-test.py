@@ -11,11 +11,11 @@ for start, end in [(0xc09d, 0xc0a0), (0xc0a3, 0xc2b0), (0xc2b3, 0xce96), (0xcec1
     assert high[start-0xbf3e:end-0xbf3e] == original[start-0xbf3e:end-0xbf3e]
 assert original[0xc0a0-0xbf3e:0xc0a3-0xbf3e] == bytes.fromhex("20 a1 c2")
 assert original[0xc2b0-0xbf3e:0xc2b3-0xbf3e] == bytes.fromhex("4c 1d d5")
-limit = 0xd537-0xbf3e
-assert original[limit-1:limit+1] == bytes.fromhex("c9 0a")
+
 cache = 0xfb55-0xbf3e
 assert original[cache:cache+25] == bytes([255])*25
-assert high[0xcf7a-0xbf3e:cache] == original[0xcf7a-0xbf3e:limit] + bytes([12]) + original[limit+1:cache]
+for start, end in [(0xcf7a, 0xd51d), (0xd54c, 0xfb55)]:
+    assert high[start-0xbf3e:end-0xbf3e] == original[start-0xbf3e:end-0xbf3e]
 assert high[cache+25:] == original[cache+25:]
 
 

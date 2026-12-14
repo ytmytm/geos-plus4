@@ -1,44 +1,239 @@
-; IEC and TDISK return their boot-time bank in the low nibble. The server requests
-; invalidation after M-E, a write or a sensor transition.
+; Shared Hannes LRU. A tag packs the server identity into the high
+; two sector bits. The track is zero for a free page.
 .scope Cache
-control = HANNES_FIRST+2
-bridge = $0110
-.segment "SHADOW"
-dispatch:
-    ; The selector operand in the temporary trampoline is dead after JSR.
-    sta $0101
-    ldx #0
+.segment "CACHECODE"
+counts = $f600             ; number of live sectors per track in this bank
+tracks = $f700
+tags = $f800
+prevPage = $f900
+prevBank = $fa00
+nextPage = $fb00
+nextBank = $fc00
+; Links use the physical page and selector. Page $FF in the control
+; bank is the sentinel, with next = newest and prev = oldest.
+root = $ff
+control = SHADOW_CONTROL
+bridge = $0120
+; The leading bytes of the saved gate are dead after the JSR at $0115.
+page = $0100
+bank = $0101
+left = $0102
+right = $0104
+owner = $0106
+key = $0107
+route:
+    .assert * = SHADOW_ENTRY, lderror, "resident cache entry"
+    cmp #SHADOW_FILL
+    bne :+
+    lda pending
+    sta key
+    jmp fill
+:
+    pha
+    and #3
+    lsr
+    ror
+    ror
+    sta owner
+    ora r1H
+    sta key
+    sta pending
+    pla
+    cmp #SHADOW_LOOKUP
+    bcs lookup
+    ; Only the server reporting a media change loses its entries.
+    ldy firstBank
+resetBank:
+    sty HANNES_REG
+    ldx firstPage
+resetPage:
+    cpx #$f4
+    beq resetNext
+    lda tracks,x
+    beq skip
+    lda tags,x
+    and #$c0
+    cmp owner
+    bne skip
+    jsr discard
+    lda #0
+    sta tracks,x
+skip:
+    inx
+    bne resetPage
+resetNext:
+    iny
+    cpy #control+1
+    bne resetBank
+miss:
+    ldy #0
+    ldx #HANNES_HOME
+    rts
+
+lookup:
+    ldy firstBank
+searchBank:
+    sty HANNES_REG
+    ldx r1L
+    lda counts,x
+    beq next
+    lda key
+    ldx firstPage
+search:
+    cmp tags,x
+    bne advance
+    lda tracks,x
+    cmp r1L
+    beq hit
+    lda key
+advance:
+    inx
+    cpx #$f4
+    bne search
+next:
+    iny
+    cpy #control+1
+    bne searchBank
+    beq miss
+
+fill:
+    ldy firstBank
+freeBank:
+    sty HANNES_REG
+    lda freePages
+    beq full
+    ldx firstPage
+findFree:
+    lda tracks,x
+    beq vacant
+    inx
+    bne findFree
+full:
+    iny
+    cpy #control+1
+    bne freeBank
+    ldx prevPage+root
+    ldy prevBank+root
+    sty HANNES_REG
+    jsr discard
+vacant:
+    dec freePages
+    txa
+    ldx r1L
+    inc counts,x
+    tax
+    lda r1L
+    sta tracks,x
+    lda key
+    sta tags,x
+    lda #$99                ; STA abs,Y
+    bne promote
+hit:
+    jsr unlink
+    lda #$b9                ; LDA abs,Y
+promote:
+    pha
+    stx page
+    sty bank
+    lda #control
+    sta HANNES_REG
+    ldx nextPage+root
+    ldy nextBank+root
+    lda page
+    sta nextPage+root
+    sty HANNES_REG
+    sta prevPage,x
+    lda bank
+    sta prevBank,x
+    lda #control
+    sta HANNES_REG
+    lda bank
+    sta nextBank+root
+    sta HANNES_REG
+    txa
+    ldx page
+    sta nextPage,x
+    tya
+    sta nextBank,x
+    lda #root
+    sta prevPage,x
+    lda #control
+    sta prevBank,x
+
+    ; Only the page mover needs common RAM. Preserve the caller's stack.
+    ldx #size-1
 :   lda bridge,x
     pha
-    lda template,x
+    lda move,x
+    sta bridge,x
+    dex
+    bpl :-
+    lda page
+    sta dataPage
+    lda bank
+    sta dataBank
+    tsx
+    lda $0101+size,x
+    sta operation
+    jsr bridge
+    ldx #0
+:   pla
     sta bridge,x
     inx
     cpx #size
     bne :-
-    lda $0101
-    jsr bridge
-    ldx #size
-:   pla
-    dex
-    sta bridge,x
-    bne :-
+    pla
+    ldy #0
+    cmp #$b9
+    bne :+
+    iny
+:   ldx #HANNES_HOME
     rts
-template:
-    ldx #control
-    stx HANNES_REG
-    sta $ff3f
-    jsr route
-    ldx #HANNES_HOME
-    stx HANNES_REG
-    sta $ff3e
+
+discard:
+    inc freePages
+    stx page
+    lda tracks,x
+    tax
+    dec counts,x
+    ldx page
+; Splice X in bank Y out of a circular list. Return in the same bank.
+unlink:
+    stx page
+    sty bank
+    lda prevPage,x
+    sta left
+    lda prevBank,x
+    sta left+1
+    lda nextPage,x
+    sta right
+    lda nextBank,x
+    sta right+1
+    ldx left
+    ldy left+1
+    lda right
+    sty HANNES_REG
+    sta nextPage,x
+    lda right+1
+    sta nextBank,x
+    sta HANNES_REG
+    ldx right
+    lda left
+    sta prevPage,x
+    tya
+    sta prevBank,x
+    ldx page
+    ldy bank
+    sty HANNES_REG
     rts
+
 move:
     ldy #0
 loop:
     ldx #HANNES_HOME
     stx HANNES_REG
     lda (r4),y
-bank:
+select:
     ldx #0
     stx HANNES_REG
 access:
@@ -51,194 +246,15 @@ access:
     ldx #control
     stx HANNES_REG
     rts
-size = *-template
-movePage = bridge+move-template
-dataBank = bridge+bank-template+1
-operation = bridge+access-template
+size = *-move
+dataBank = bridge+select-move+1
+operation = bridge+access-move
 dataPage = operation+2
 
-.segment "CACHECODE"
-; Executes in expansion RAM, retaining all GEOS zero-page registers.
-; Each selected bank has the same code at $F400. Switch in place.
-; A fill immediately follows the last miss with interrupts masked.
-last = $fb00
-route:
-    cmp #SHADOW_FILL
-    beq reuse
-    sta last
-reuse:
-    ldx last
-    pha
-    txa
-    and #$0f
-    cmp #$0f
-    bne :+
-    pla
-    ldy #0
-    rts
-:   ora #$70
-    sta HANNES_REG
-    sta lruBank+1
-    pla
-    and #$f0
-lookup:
-    cmp #SHADOW_FILL
-    beq fill
-    cmp #SHADOW_RESET
-    bne search
-    ldx #0
-:   lda #0
-    sta valid,x
-    sta valid+144,x
-    txa
-    sta recent,x
-    inx
-    bne :-
-search:
-    cpy #15
-    bne :+
-    jmp direct
-:
-    ldx #0
-:   ldy recent,x
-    lda tracks,y
-    cmp r1L
-    bne next
-    lda sectors,y
-    cmp r1H
-    beq promote
-next:
-    inx
-    cpx #224
-    bne :-
-miss:
-    ldy #0
-    rts
-fill:
-    cpy #15
-    beq directFill
-    ldx #223
-    ldy recent,x
-    lda r1L
-    sta tracks,y
-    lda r1H
-    sta sectors,y
-    lda #$99                ; STA abs,Y
-    bne select
-promote:
-    lda #$b9                ; LDA abs,Y
-select:
-    sta operation
-    cpx #0
-    beq top
-:   lda recent-1,x
-    sta recent,x
-    dex
-    bne :-
-top:
-    sty recent
-lruBank:
-    lda #HANNES_FIRST+1
-    sta dataBank
-    tya
-    clc
-    adc #$10
-transfer:
-    sta dataPage
-    jsr movePage
-    ldy #1
-    lda operation
-    cmp #$b9
-    beq :+
-    dey
-:   rts
-
-directFill:
-    ldy bitIndex
-getValid:
-    lda valid,y
-    ora bitMask
-writeValid:
-    sta valid,y
-    lda #$99
-    bne directCopy
-direct:
-    ; Five bitmap bytes per track, 224 data pages per bank.
-    lda r1L
-    sec
-    sbc #1
-    sta low
-    ldx #0
-    stx high
-    asl
-    asl
-    rol high
-    clc
-    adc low
-    bcc :+
-    inc high
-:
-    sta low
-    lda r1H
-    and #7
-    tax
-    lda masks,x
-    sta bitMask
-    lda r1H
-    lsr
-    lsr
-    lsr
-    clc
-    adc low
-    bcc :+
-    inc high
-:   ldy high
-    sta bitIndex
-    tya
-    ora #>valid
-    sta readValid+2
-    sta writeValid+2
-    sta getValid+2
-    ldy bitIndex
-readValid:
-    lda valid,y
-    and bitMask
-    beq missDirect
-    lda #$b9
-directCopy:
-    sta operation
-    ; Divide (track-1)*40 + sector by 224 through repeated addition.
-    ldx #$70
-    lda r1H
-    ldy r1L
-:   dey
-    beq mapped
-    clc
-    adc #40
-    bcs wrap
-    cmp #224
-    bcc :-
-wrap:
-    inx
-    clc
-    adc #32
-    jmp :-
-mapped:
-    stx dataBank
-    clc
-    adc #$10
-    jmp transfer
-missDirect:
-    ldy #0
-    rts
-masks: .byte 1,2,4,8,16,32,64,128
-bitIndex: .byte 0
-bitMask: .byte 0
-low: .byte 0
-high: .byte 0
-tracks = $f800
-sectors = $f900
-recent = $fa00
-valid = $f800
-    .export movePage, dataPage, dataBank, operation
+freePages: .byte 0
+pending: .byte 0
+firstBank: .byte 0
+firstPage: .byte 0
+    .assert * <= counts, lderror, "cache code overlaps index"
+    .export firstBank, firstPage
 .endscope

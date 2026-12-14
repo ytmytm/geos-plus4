@@ -43,7 +43,7 @@ for number, kind in enumerate((*kinds, "0", "0"), 8):
     disk.write_bytes(image)
     flags.extend([f"-drive{number}truedrive", f"-{number}", disk.resolve()])
 commands = ["break $d90a", "g", "delete", f"> $ae ${boot:02x}"]
-keys = ("CR", "SBSCR", "SCRR", "SCRRR")[ram]
+keys = ("R", "SR", "SRR", "SRRR")[ram]
 commands += ["> $055d $08 $12", setup_return("" if native else keys)]
 (work/"boot.bin").unlink(missing_ok=True)
 summary = work/"summary.bin"
@@ -57,7 +57,7 @@ for unit in units:
     pattern = bytes((i*37+unit) & 255 for i in range(509))
     src = work/f"data{unit}.bin"
     src.write_bytes(pattern)
-    if ram in (1, 2):
+    if ram:
         commands.append("trace exec $cf6c")
     commands.extend([f"> $4fff ${unit:02x}", f'bload "{src}" 0 $5000',
                      "fill $5300 $58ff $ff", "fill $5900 $59ff $00",
@@ -82,12 +82,12 @@ info = summary.read_bytes()
 assert b"Loading DESK TOP from "+bytes([65+boot-8])+b"\x1b" in info
 assert b"Input   Joystick" in info
 assert b"Hannes   "+(b"1024 KB" if ram else b"None" if native else b"256 KB") in info
-assert b"Shadow   "+(b"OFF ", b"AB--", b"A---", b"OFF ")[ram] in info
-if ram in (1, 2):
+assert b"Shadow   "+(b"N/A ", b"2737", b"2054", b" 220")[ram] in info
+if ram:
     # Each drive returns its assigned bank. RAM never calls the cache.
     groups = trace.read_text().lower().split("trace: 1  c:$cf6c")[1:]
     assert len(groups) == 3
-    for group, selector in zip(groups, (None, 1, 0) if ram == 1 else (None, 15, 6)):
+    for group, selector in zip(groups, (None, 1, 0)):
         calls = re.findall(r"\.c:cf6c .*? a:[89]([0-9a-f])", group)
         assert set(calls) == (set() if selector is None else {f"{selector:x}"}), calls
 if ram:

@@ -216,10 +216,6 @@ copySystem:
 .endmacro
 
 switchDriver:
-    cmp #$80
-    bcc :+
-    jmp cacheDispatch
-:
     cmp #PROFILE_RAM71
     bcc :+
     jmp installLargeRAM
@@ -373,9 +369,12 @@ profiles: .res 4,0
 inputChoice: .byte 0
 .export cacheMode
 cacheMode: .byte 0
-.export cacheBanks
-cacheBanks: .res 4,0
-cacheIndex: .byte 0
+.export cacheLayout, cacheSize
+cacheLayout: .byte 0
+firstCacheBank: .byte 0
+cacheBank: .byte 0
+firstFreePage: .byte 0
+cacheSize: .res 4,0
 summaryMemory: .byte 0
 saveCalibration: .byte 0
 calibration: .res 8,0
@@ -588,28 +587,22 @@ copySensor:
     bpl copySensor
     LoadB $5c06+1, $4c
     LoadW $5c06+2, TDiskShadow::idle
+    LoadW $5c06+$181, TDiskShadow::init-1
 :
     ldy #8
 nextUpload:
     sty unit+1
     lda cacheMode
     beq :+
-    lda cacheBanks-8,y
-    bne :+
-    lda #SHADOW_BYPASS
+    ; The original slot is a stable physical identity across renumbering.
+    tya
+    eor #8
+    ora #SHADOW_RESET
+    sta $5c06+(TDiskShadow::selector-$0400)
 :   sta $4b06+3
     sta $7306+3
     sta $5306+3
-    ldx cacheMode
-    beq :+
-    sta $5c06+(TDiskShadow::selector-$0400)
-    cmp #SHADOW_BYPASS
-    beq originalInit
-    LoadW $5c06+$181, TDiskShadow::init-1
-    jmp :+
-originalInit:
-    LoadW $5c06+$181, $0560-1
-:   lda profiles-8,y
+    lda profiles-8,y
     cmp #PROFILE_SD
     beq skipUpload
     cmp #PROFILE_1571
@@ -752,28 +745,60 @@ ramPartsEnd:
 .assert ramPartsEnd-ramParts > $200 .and ramPartsEnd-ramParts <= $271, error, "transport size"
 .import __CACHECODE_LOAD__, __CACHECODE_SIZE__
     .include "shadow.s"
-cacheDispatch = Cache::dispatch
 .segment "SHADOW"
+.export installCache
 installCache:
-    ; The common router always starts in $7E, including with RAM1541.
-    lda #Cache::control
-    ldy #4
+    ; The same code executes across bank switches. Each RAM disk uses
+    ; only $1000..$F3FF, leaving code and index pages above the data.
+    ldy cacheLayout
+    lda bankStart,y
+    sta firstCacheBank
+    sta cacheBank
 installBank:
-    sty cacheIndex
-    sta HANNES_REG
+    MoveB cacheBank, HANNES_REG
     copy __CACHECODE_LOAD__, Cache::route, __CACHECODE_SIZE__
-    ldy cacheIndex
-:   dey
-    bmi installed
-    lda cacheBanks,y
-    beq :-
-    and #$0f
-    ora #$70
-    cmp #Cache::control
-    beq :-
+    MoveB firstCacheBank, Cache::firstBank
+    ldy cacheLayout
+    lda #$10
+    ldx cacheBank
+    cpy #1
+    bne :+
+    cpx #$7c
+    bcc minPage
+    lda #$f4
+    cpx #$7e
+    bne minPage
+    lda #$f3
+    bne minPage
+:   cpx firstCacheBank
+    bne minPage
+    lda startPage,y
+minPage:
+    sta Cache::firstPage
+    sta firstFreePage
+    lda #$f4
+    sec
+    sbc firstFreePage
+    sta Cache::freePages
+    ldx #0
+    lda #0
+:   sta Cache::counts,x
+    sta Cache::tracks,x
+    inx
+    bne :-
+    inc cacheBank
+    lda cacheBank
+    cmp #SHADOW_CONTROL+1
     bne installBank
-installed:
+    lda #Cache::root
+    sta Cache::prevPage+Cache::root
+    sta Cache::nextPage+Cache::root
+    lda #SHADOW_CONTROL
+    sta Cache::prevBank+Cache::root
+    sta Cache::nextBank+Cache::root
     LoadB HANNES_REG, HANNES_HOME
     rts
+bankStart: .byte $70,$70,$75,$7e,$7c
+startPage: .byte $10,$10,$f2,$18,$10
 .segment "PAD"
     .byte $ff

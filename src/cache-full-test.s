@@ -8,14 +8,14 @@
     sei
     LoadW r4, $5000
     LoadW r1, 1
-    lda #SHADOW_RESET | $0e
+    lda #SHADOW_RESET
     jsr SHADOW_CALL
     lda #0
     sta $5200
 pass:
     LoadW r1, 1
 block:
-    lda #SHADOW_LOOKUP | $0e
+    lda #SHADOW_LOOKUP
     jsr SHADOW_CALL
     cmp $5200
     bne done

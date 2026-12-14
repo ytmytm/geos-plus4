@@ -32,7 +32,7 @@ if ext == "d64":
     # The boot D64 has two pages of icons. Trace lookup and fill requests
     # until the real DeskTop keyboard handler returns to the monitor stub.
     for key in "2121":
-        commands += ["trace exec $cf6c", f"> $8504 ${ord(key):02x}",
+        commands += ["trace exec $cf6c", "trace store $ff3e", f"> $8504 ${ord(key):02x}",
                      "> $0700 $20 $74 $52", "break $0703", "g $0700", "delete"]
 commands += [f'bload "{work}/test.bin" 0 $2000']
 commands += [f'bsave "{work}/mode.bin" 0 $fb55 $fb55']
@@ -64,10 +64,11 @@ if ext == "d64":
     assert len(pages) == 4
     for i, page in enumerate(pages):
         calls = re.findall(r"\.c:cf6c .*? a:(..)", page)
-        assert calls.count("9c") >= 2, calls
+        assert calls.count("90") >= 2, calls
+        assert "store ff3e)" not in page, "ROM enabled during page navigation"
         assert (calls.count("a0") > 0) == (i == 0), calls
-        print(model, "page", "2121"[i], "lookups", calls.count("9c"), "fills", calls.count("a0"))
-assert (work/"mode.bin").read_bytes() == bytes([15 if ram == "1024" else 3])
+        print(model, "page", "2121"[i], "lookups", calls.count("90"), "fills", calls.count("a0"))
+assert (work/"mode.bin").read_bytes() == bytes([1])
 for n, stage in enumerate(("first", "second", "done"), 1):
     result = (work/f"{stage}.bin").read_bytes()
     image[2] = n

@@ -1,7 +1,5 @@
 ; Called from the GEOS SetDevice vector with RAM visible and system ROM selected.
 ; A configured slot needs both a profile and a matching GEOS driveType.
-originalSetDevice = $d51d
-publishDevice     = $d530
 .export deviceBank, profile, activeKind, setDevice, switchEnd
 deviceBank: .byte 0
 .assert deviceBank = BANK_SAVE, lderror, "selector address"
@@ -10,7 +8,7 @@ activeKind: .byte PROFILE_SD
 
 other:
     tya
-    jmp originalSetDevice               ; original path for printers and other non-disk units
+    jmp nonDiskDevice
 missing:
     ldx #DEV_NOT_FOUND
     rts
@@ -38,7 +36,7 @@ supported:
     beq publish
 change:
     tsx
-    cpx #$30                ; room for the temporary bridge, backup and calls
+    cpx #$48                ; room for the temporary bridge, backup and calls
     bcc missing
     lda $0102,x             ; reject a direct return into the outgoing overlay
     cmp #>DISK_BASE
@@ -60,7 +58,7 @@ safe:
     tay
     lda profile-8,y
     sta activeKind
-    jsr callROM
+    jsr callService
     pla
     tay
     jsr publish
@@ -71,7 +69,7 @@ publish:
     tya
     jmp publishDevice
 
-callROM:
+callService:
     sta service+1
     ldx #bridgeSize-1
 save:
@@ -81,9 +79,10 @@ save:
     sta $0100,x
     dex
     bpl save
+    ldx deviceBank
+    ; LDA must set N immediately before the gate tests the command.
 service:
     lda #0
-    ldx deviceBank
     jsr $0100
 restore:
     pla
@@ -94,8 +93,8 @@ restore:
     rts
 
     .assert * = SHADOW_CALL, lderror, "cache service"
-    ldy SHADOW_MODE
-    jsr callROM
+    ldy #SHADOW_CONTROL
+    jsr callService
     sty SHADOW_HIT
     ldx #0
     tya
@@ -107,17 +106,48 @@ switchEnd:
     .assert * = SHADOW_MODE, lderror, "cache mode"
     .byte 0,0
 
-; The stack page stays visible across both ROM changes. No zero-page scratch.
+publishDevice:
+    sta curDeviceP4
+    sty curDrive
+    lda _driveType,y
+    sta $88c6               ; Plus/4 type mirror from the original $D53E store
+    ldx #0
+    rts
+
+openSelected:
+    bnex :+
+    jmp OpenDisk               ; OpenDisk only after a successful SetDevice
+:   rts
+
+; Reuse the old SetDevice body. The negative commands enter Hannes
+; directly so TED continues to fetch both attribute planes from RAM.
+.segment "SERVICES"
 trampoline:
+    bmi cacheGate
     sta $fdd0,x
     sta $ff3e
     jsr ROM_SWITCH
     sta $fdd0
     sta $ff3f
     rts
+cacheGate:
+    sty $fd16
+    jsr SHADOW_ENTRY
+    stx $fd16
+    inx
+    rts
 bridgeSize = *-trampoline
+    .assert bridgeSize <= $20, error, "bridge overlaps page mover"
 
-openSelected:
-    bnex :+
-    jmp OpenDisk               ; OpenDisk only after a successful SetDevice
-:   rts
+nonDiskDevice:
+    pha
+    lda curDeviceP4
+    and #$fc
+    cmp #8
+    bne :+
+    jsr ExitTurbo
+:   pla
+    sta curDeviceP4
+    ldx #0
+    rts
+    .assert * = $d54c, lderror, "SetDevice boundary"

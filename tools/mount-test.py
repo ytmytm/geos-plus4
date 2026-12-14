@@ -16,7 +16,7 @@ def exercise(change):
     m[labels["bootUnit"]+1] = 9
     base = labels["profiles"]
     m[base:base+4] = [1, 3, 0, 0]
-    keys = iter([0, 6, 5] if change else [5])
+    keys = iter([0, 5] if change else [5])
     attempts = 0
     for _ in range(65000):
         if cpu.pc == labels["launch"]:
@@ -24,8 +24,6 @@ def exercise(change):
         if cpu.pc == labels["setupWait"]:
             assert bytes(m[0x6400+805:0x6400+807]) == b"62"
             key = next(keys)
-        if cpu.pc == labels["bootKey"] and key == 6:
-            cpu.a = 223
         if cpu.pc == labels["setupKey"]:
             cpu.a = 0 if cpu.x == key else 255
         if cpu.pc < 0xff00:

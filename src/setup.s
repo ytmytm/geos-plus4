@@ -3,11 +3,8 @@
 .export setup, setupWait, setupKey, calInputKey, timerKey, calibrateKey
 screen = $6400
 colors = $6000
-timerLine = screen+40*20
+timerLine = screen+40*22
 setup:
-    lda bootUnit+1
-    and #3
-    sta focus
     ldx #39
 :   lda timerText,x
     sta timerLine,x
@@ -20,21 +17,23 @@ show:
     sta screen+40*10,x      ; remove the detection message
     lda #$63
     sta colors+40*3,x
-    sta colors+40*13,x
+    sta colors+40*11,x
     lda title,x
     sta screen+40*3,x
     lda choices,x
     sta screen+40*7,x
     lda actions,x
-    sta screen+40*13,x
+    sta screen+40*11,x
     lda inputOption,x
     sta screen+40*15,x
     lda memoryOption,x
     sta screen+40*5,x
     lda cacheOption,x
-    sta screen+40*12,x
+    sta screen+40*13,x
     lda ramOption,x
-    sta screen+40*18,x
+    sta screen+40*17,x
+    lda returnText,x
+    sta screen+40*19,x
     dex
     bpl :-
     ldy #0
@@ -92,52 +91,60 @@ model:
     tax
     ldy column,x
     lda #' '
-    cpx focus
-    bne :+
-    lda #$3e
-:   sta screen+40*7,y
+    sta screen+40*7,y
     lda #$71
     sta colors+40*7+2,y
     txa
     ora #8
     cmp bootUnit+1
     bne :+
+    lda #$3e
+    sta screen+40*7,y
     lda #$75
     sta colors+40*7+2,y
-:   lda cacheBanks,x
-    bne enabled
-    jsr eligible
+:   dex
+    bpl slot
     ldy #0
-    bcc drawCache
-    ldy #8
-    bne drawCache
-enabled:
-    ldy #16
-    lda cacheMode
-    cmp #15
-    bne drawCache
-    ldy #24
-drawCache:
-    txa
-    pha
-    lda column,x
-    tax
-:   lda cacheNames,y
-    sta screen+40*10,x
-    inx
-    iny
-    tya
-    and #7
-    bne :-
-    pla
-    tax
-    dex
-    bmi :+
-    jmp slot
-:   lda bootUnit+1
+    lda #' '
+    sta screen+40*17+20
+    lda ramUnit
+    beq :+
     sec
     sbc #7
-    sta screen+40*13+34
+    sta screen+40*17+20
+    lda ramChoice
+    asl
+    asl
+    asl
+    tay
+:   ldx #0
+:   lda ramNames,y
+    sta screen+40*17+22,x
+    iny
+    inx
+    cpx #8
+    bne :-
+    ldx #3
+:   lda cacheSize,x
+    sta screen+40*13+20,x
+    dex
+    bpl :-
+    ldx #6
+:   lda #' '
+    ldy cacheMode
+    beq :+
+    lda cacheOption+25,x
+:   sta screen+40*13+25,x
+    dex
+    bpl :--
+    ldx #3
+:   lda normalKeys,x
+    ldy typePending
+    beq :+
+    lda toggleKeys,x
+:   sta screen+40*11+3,x
+    dex
+    bpl :--
     ldx #11
 :   lda #' '
     ldy inputChoice
@@ -173,33 +180,13 @@ shadowKey:
     and #$20               ; S
     bne checkInput
     jsr waitRelease
-    ldx focus
-    jsr eligible
-    bcc unchanged
-    lda cacheBanks,x
+    lda cacheLayout
+    cmp #6
     beq :+
-    lda #0
-    beq :++
-:   lda #1
-:   sta cacheBanks,x
-unchanged:
-    jmp redraw
-checkType:
-    jsr waitRelease
-    ldx focus
-    txa
-    ora #8
-    cmp bootUnit+1
-    beq unchanged
-    lda profiles,x
-    ora disabled,x
-    beq unchanged
-    lda profiles,x
-    ldy disabled,x
-    sta disabled,x
-    tya
-    sta profiles,x
-    jmp redraw
+    lda cacheRequest
+    eor #1
+    sta cacheRequest
+:   jmp redraw
 checkInput:
     lda #$ef
     jsr contacts
@@ -230,20 +217,11 @@ scanDrives:
 .export typeKey
 typeKey:
     and #$40               ; T
-    beq checkType
-    lda #$fb
-    jsr contacts
-.export bootKey
-bootKey:
-    and #$20               ; F
     bne scanSlots
     jsr waitRelease
-    ldx focus
-    lda profiles,x
-    beq unchanged
-    txa
-    ora #8
-    sta bootUnit+1
+    lda typePending
+    eor #1
+    sta typePending
     jmp redraw
 scanSlots:
     ldx #5
@@ -261,24 +239,43 @@ pressed:
     beq startBoot
     cpx #4
     beq toggle
-    stx focus
+    lda typePending
+    beq selectBoot
+    LoadB typePending, 0
+    txa
+    ora #8
+    cmp bootUnit+1
+    beq released
+    lda profiles,x
+    ldy disabled,x
+    sta disabled,x
+    tya
+    sta profiles,x
+    jmp released
+selectBoot:
+    lda profiles,x
+    beq released
+    txa
+    ora #8
+    sta bootUnit+1
+released:
     jsr waitRelease
     jmp redraw
 toggle:
     jsr waitRelease
-    ldx focus
-    lda profiles,x
-    ora disabled,x
-    bne noAction
     lda hannesBanks
     beq noAction
+    ldx #1
+:   lda profiles,x
+    ora disabled,x
+    beq assign
+    inx
+    cpx #4
+    bne :-
+    beq noAction
+assign:
     txa
     ora #8
-    ldy ramUnit
-    beq assign
-    cmp ramUnit
-    bne noAction
-assign:
     sta ramUnit
     inc ramChoice
     lda hannesBanks
@@ -369,84 +366,55 @@ cancelTimer:
     bpl :-
     clc                     ; scan the same key normally
     rts
-focus: .byte 0
+typePending: .byte 0
 disabled: .res 4,0
-; Return carry set for a physical server with a sensor and available RAM.
-eligible:
-    lda profiles,x
-    beq unavailableSlot
-    cmp #PROFILE_SD
-    beq unavailableSlot
-    lda cacheBanks,x
-    bne available
-    lda remaining
-    beq unavailableSlot
-available:
-    sec
-    rts
-unavailableSlot:
-    clc
-    rts
-
-; One 224-sector LRU per physical drive. A lone 1581 can use the full
-; 1 MiB layout. RAM1541 reserves the top three banks, RAM1571 the low six.
-remaining: .byte 0
-freeBanks: .byte 15,12,9,0
-firstBank: .byte $80,$80,$86,$80
+cacheRequest: .byte 0
+; Layout 0..3 follows the RAM disk selection on 1 MiB. Layout 4
+; covers three expansion banks on 256 KiB without a RAM disk.
 cachePlan:
     ldx ramChoice
-    lda freeBanks,x
-    ldy firstBank,x
-    ldx hannesBanks
-    cpx #15
-    beq :+
-    ldy #$8c
-    txa
-    ldx ramChoice
-    beq :+
-    lda #0
-:   sta remaining
-    sty nextBank
-    LoadB cacheMode, 0
-    ldx #0
-plan:
-    lda cacheBanks,x
-    beq advanceSlot
-    lda remaining
-    beq clear
-    lda profiles,x
-    beq clear
-    cmp #PROFILE_1581
-    bne lru
-    lda remaining
+    lda hannesBanks
+    beq unavailableSlot
     cmp #15
-    bne lru
-    ; Never drop an already selected LRU to expand a 1581.
+    beq checkServers
+    cpx #0
+    bne unavailableSlot
+    ldx #4
+checkServers:
+    ldy #3
+:   lda profiles,y
+    beq nextServer
+    cmp #PROFILE_SD
+    bne supportedCache
+nextServer:
+    dey
+    bpl :-
+unavailableSlot:
+    ldx #6
+    bne plan
+supportedCache:
+    ldy cacheRequest
+    bne plan
+    ldx #5
+plan:
+    stx cacheLayout
+    lda #0
+    cpx #5
+    bcs :+
+    lda #1
+:   sta cacheMode
     txa
+    asl
+    asl
     tay
-:   iny
-    cpy #4
-    beq :+
-    lda cacheBanks,y
-    bne lru
-    beq :-
-:   LoadB cacheMode, 15
-    LoadB remaining, 0
-    lda #$8e
-    bne clear
-lru:
-    LoadB cacheMode, 3
-    dec remaining
-    lda nextBank
-    inc nextBank
-clear:
-    sta cacheBanks,x
-advanceSlot:
+    ldx #0
+:   lda capacities,y
+    sta cacheSize,x
+    iny
     inx
     cpx #4
-    bne plan
+    bne :-
     rts
-nextBank: .byte 0
 rows:  .byte $fd,$f7,$fb,$fb,$fb,$fe
 masks: .byte 4,16,16,4,2,2  ; A B C D R RETURN
 column:
@@ -460,13 +428,17 @@ timerText: .byte " AUTO START IN 10 S   ANY KEY TO STOP   "
     .assert *-timerText = 40, error, "timer row width"
 title:     .byte "          GEOS PLUS/4  STARTUP          "
 choices:   .byte "   A  #8     B  #9     C  #10    D  #11 "
-actions: .byte "   A-D  SELECT     F  BOOT DRIVE  A     "
-ramOption: .byte "   R    RAM TYPE       RETURN  START    "
+actions: .byte "   BOOT A-D        T  TOGGLE + A-D      "
+ramOption: .byte "   R    RAM DRIVE                       "
     .assert *-title = 160, error, "setup row width"
+returnText: .byte "             RETURN  START              "
 memoryOption: .byte "            HANNES                      "
-cacheOption: .byte "   T    ON/OFF     S  SHADOW (SECTORS)  "
+cacheOption: .byte "   S    SHADOW LRU       SECTORS        "
+normalKeys: .byte "BOOT"
+toggleKeys: .byte "EDIT"
+ramNames: .byte "OFF     ","RAM1541 ","RAM1571 ","RAM1581 "
 memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
-cacheNames: .byte "   -    ","   OFF  ","   224  ","  3200  "
+capacities: .byte "3420","2737","2054"," 220"," 684","OFF ","N/A "
 inputOption: .byte "   I    INPUT                           "
 inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","LIGHTPEN"
 calLabel: .byte "K  CALIBRATE"

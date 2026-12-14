@@ -46,7 +46,7 @@ def test(selector, masked):
     m[0xcedb] = selector
     m[0x8489] = m[0xae] = 8
     m[0x848e:0x8490] = bytes([1, 1])
-    m[0x100:0x110] = bytes(range(16))
+    m[0x100:0x11d] = bytes(range(29))
     m[2:0x20] = bytes(range(2, 0x20))
 
     def select(unit, error=0, entry=0xc2b0, ret=0x4000, sp=0xff):
@@ -67,7 +67,7 @@ def test(selector, masked):
         assert cpu.pc == ret and cpu.sp == sp and cpu.x == error
         assert cpu.p & cpu.INTERRUPT == masked
         assert not mem.visible and mem.bank == 0
-        assert m[0x100:0x110] == before[0x100:0x110]
+        assert m[0x100:0x11d] == before[0x100:0x11d]
         assert m[2:0x20] == before[2:0x20]
         assert m[0x96d2:0x9800] == tail
         if error:
