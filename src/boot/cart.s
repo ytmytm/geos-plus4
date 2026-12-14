@@ -649,6 +649,7 @@ serialOnly:
     bne noMatch
     lda #2
     jsr readStatus
+.export matchIEC
 matchIEC:
 .macro match signature, length, kind
     .local loop, next
@@ -671,6 +672,7 @@ next:
     match banner, banner71-banner, PROFILE_1541
     match banner71, banner81-banner71, PROFILE_1571
     match banner81, doubleSide-banner81, PROFILE_1581
+    jmp matchJiffy
 noMatch:
     lda #0
     rts
@@ -682,6 +684,19 @@ doubleSide: .byte "U0>M1"
     .include "../hannes/hannes-probe.s"
     .include "../hannes/ram-init.s"
     .segment "MENU"
+; Match complete channel 15 replies before allowing drive RAM uploads.
+; MENU is already staged here and has more room than the low probe area.
+matchJiffy:
+    match jiffy41, jiffy71-jiffy41, PROFILE_1541
+    match jiffy71, jiffy81-jiffy71, PROFILE_1571
+    match jiffy81, jiffyEnd-jiffy81, PROFILE_1581
+    lda #0
+    rts
+jiffy41: .byte "73,JIFFYDOS 5.0 1541,00,00",0
+jiffy71: .byte "73,JIFFYDOS 6.0 1571,00,00",0
+jiffy81: .byte "73,(C) 1989 JIFFYDOS 6.0 1581,00,00",0
+jiffyEnd:
+
 ; SD2IEC G-P with no argument returns the current partition. The first
 ; two bytes distinguish mounted images from DOS status text and FAT/DNP.
     .export mountedImage, openStatus

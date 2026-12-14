@@ -7,12 +7,18 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
 
 
-def probe(replies, expected, busy=False, writes=0, unit=9):
+def staged_cpu():
     cpu = MPU()
     m = cpu.memory
     for part in ("BRIDGE", "PROBE", "MENU"):
         start, run, size = (labels[f"__{part}_{key}__"] for key in ("LOAD", "RUN", "SIZE"))
         m[run:run+size] = rom[start-0x8000:start-0x8000+size]
+    return cpu
+
+
+def probe(replies, expected, busy=False, writes=0, unit=9):
+    cpu = staged_cpu()
+    m = cpu.memory
     code = Path("build/tdisk-0400.bin").read_bytes()
     m[0x5c06:0x5dfa] = code
     cpu.x = 0x30 if unit == 8 else 0
@@ -78,3 +84,31 @@ probe([ok, b"30,SYNTAX ERROR,00,00\r"], 0)
 probe([b"74,TCBM2SD,00,00\r"], 0)
 probe([b"73,TCBM2SD" + b" " * 54], 0)
 print("A/B probes, 1551 upload, Arduino and Pi1551 signatures and rejected responses OK")
+
+
+def identify(status, profile):
+    cpu = staged_cpu()
+    cpu.pc = labels["matchIEC"]
+    cpu.memory[0x800:0x800+len(status)] = status
+    cpu.stPushWord(0x3fff)
+    for _ in range(500):
+        if cpu.pc == 0x4000:
+            assert cpu.a == profile, (status, cpu.a)
+            return
+        cpu.step()
+    raise AssertionError(status)
+
+
+for banners, profile in [
+    (("CBM DOS V2.6 1541", "JIFFYDOS 5.0 1541"), 1),
+    (("CBM DOS V3.0 1571", "JIFFYDOS 6.0 1571"), 9),
+    (("COPYRIGHT CBM DOS V10 1581", "(C) 1989 JIFFYDOS 6.0 1581"), 10),
+]:
+    for banner in banners:
+        status = f"73,{banner},00,00".encode()
+        identify(status, profile)
+        identify(status+b"X", 0)
+        identify(status[:-1], 0)
+        identify(b"74"+status[2:], 0)
+identify(b"73,UNKNOWN 6.0 1571,00,00", 0)
+print("IEC stock and JiffyDOS banners, truncated and unknown replies OK")
