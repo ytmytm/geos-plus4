@@ -98,6 +98,10 @@ else:
     disk = Path(sys.argv[1])
     assert sha256(disk.read_bytes()).hexdigest() == "acbe7166d7cc404f3f508a4b0baf6e6ea96965644b4047d05e5b31af4fa253b4"
     joy, mouse = icon(disk, "128 JOYSTICK"), icon(disk, "128 COMM 1351")
+    # Clear the P in rows 12–18 of the 128 icon, keeping the right border.
+    mouse = bytearray(mouse)
+    assert mouse[3+12*3+2:3+19*3:3] == bytes.fromhex("f9 85 85 f9 81 81 81")
+    mouse[3+12*3+2:3+19*3:3] = bytes([1])*7
     pc = icon(Path(sys.argv[2]), "PC-Joy")
     # Original 24 by 21 tablet, two buttons above the active area.
     pad = bytes.fromhex("03 15 bf")+b"".join(bytes.fromhex(line) for line in
