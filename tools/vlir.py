@@ -64,15 +64,15 @@ def segment(name):
 for name, image in (("IEC1541", "iec1541"), ("RAMDISK", "ramdisk")):
     start, size = segment(name)
     data = Path(f"build/{image}.overlay").read_bytes()
-    packed = data[:256]+data[0x23e:0x33e]+data[0x57a:]
-    if name == "IEC1541":
-        packed += Path("build/drive1541.bin").read_bytes()
     section = rom[start:start+size]
     if name == "RAMDISK":
+        # installRAM rebuilds the NOP gaps when selecting the drive.
+        packed = data[:0xae]+data[0x23e:0x270]+data[0x2cb:0x2dd]+data[0x57a:0x60f]
         assert packed in section
         assert section.endswith(Path("build/ram-native.bin").read_bytes()[0x4c:])
     else:
-        assert section.endswith(packed)
+        packed = data[:256]+data[0x23e:0x33e]+data[0x57a:]
+        assert section.endswith(packed+Path("build/drive1541.bin").read_bytes())
 for model in ("1571", "1581"):
     start, size = segment("IEC"+model)
     packed = Path(f"build/iec{model}.overlay").read_bytes()
