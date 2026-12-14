@@ -2,13 +2,14 @@
 from pathlib import Path
 import re
 from setup_return import setup_return
+from vice_cart import cartridge, symbols, magic
 from subprocess import run, STDOUT
 
 work = Path("build/input-vice")
 disk = work/"analog.d64"
 disk.write_bytes(Path("build/GEOS.D64").read_bytes())
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
-          (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
+          (line.split() for line in symbols.read_text().splitlines())}
 
 
 def profile_offset(image):
@@ -27,9 +28,9 @@ def profile_offset(image):
         block = offset(*image[block:block+2])
 
 
-def boot(name, motions, unit=8, protected=False):
+def boot(name, motions, unit=8, protected=False, missing=False):
     before = disk.read_bytes()
-    offset = profile_offset(before)
+    offset = None if missing else profile_offset(before)
 
     def stop(label):
         return [f'break ${labels[label]:04x}', 'g', 'delete']
@@ -79,7 +80,7 @@ def boot(name, motions, unit=8, protected=False):
     with (work/f"{name}.log").open("w") as log:
         run([work/"xplus4-test", "-default", "-directory", Path("build/emulation/vice/data").resolve(),
              "-console", "+sound", "-warp", "-sidcart", "-sidcartjoy", "-controlport11device",
-             "2", "-paddles1inputjoyaxis", "-c1", "build/geos.bin", "+trapdevice8", "+trapdevice9",
+             "2", "-paddles1inputjoyaxis", *cartridge, "+trapdevice8", "+trapdevice9",
              "-drive8type", "1541" if unit == 8 else "0", "-drive9type", "1551" if unit == 9 else "0",
              f"-drive{unit}truedrive", *([f"-attach{unit}ro"] if protected else []), f"-{unit}", disk.resolve(),
              "-initbreak", "reset", "-moncommands", monitor.resolve(),
@@ -91,14 +92,14 @@ def boot(name, motions, unit=8, protected=False):
     stores = re.findall(r"trace store ff06.*?\n\.c:.... .*? a:(..)", log)
     assert stores[-1] == "3b" and all(not int(a, 16) & 16 for a in stores[:-1]), stores
     assert log.index(".c:09c3 ") < log.index(f'.c:{labels["pcBoot"]:04x} ')
-    assert (f'.c:{labels["pcError"]:04x} ' in log) == protected, name
-    assert log.count(".c:c1e7 ") == int(bool(motions)), name
+    assert (f'.c:{labels["pcError"]:04x} ' in log) == (protected or (missing and bool(motions))), name
+    assert log.count(".c:c1e7 ") == int(bool(motions) and not missing), name
     values = result.read_bytes()
     if protected:
         assert warm.read_bytes() == values and log.count(".c:c2f6 ") == 2
         assert f'.c:{labels["readInput"]:04x} ' not in log
     expected = bytearray(before)
-    if not protected:
+    if not protected and not missing:
         expected[offset:offset+8] = values
     assert disk.read_bytes() == expected, name
     if motions:
@@ -135,3 +136,15 @@ disk.write_bytes(Path("build/GEOS.D64").read_bytes())
 second = boot("create-b", [(128,128), (32,128), (224,128), (128,48), (128,240)], 9)
 assert boot("load-b", [], 9) == second
 print("1551 B PC JOY in-place calibration and reload OK")
+
+if magic:
+    # Remove the directory entry, leaving no file to update or recreate.
+    image = bytearray(disk.read_bytes())
+    entry = image.index(b"PC JOY"+b"\xa0"*10)-3
+    assert image[entry+21:entry+23] == bytes([0,10])
+    image[entry:entry+30] = bytes(30)
+    disk.write_bytes(image)
+    assert boot("missing", [], missing=True) == bytes([126,126,130,130,15,15,15,15])
+    volatile = boot("volatile", [(96,96), (12,96), (194,96), (96,23), (96,180)], missing=True)
+    assert volatile[:4] == bytes([94,94,99,99])
+    print("ROM PC JOY defaults and session-only calibration with no disk file OK")

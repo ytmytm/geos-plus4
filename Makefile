@@ -436,6 +436,7 @@ help:
 		'  magic         Magic128 with DeskTop in ROM. Press F2.' \
 		'  make magic MAGIC=64   Load DeskTop from disk. Both sizes include inputs.' \
 		'  make mouse1351-hannes-256k DRIVES=max MAGIC=128' \
+		'  magic-pc-test Test PC JOY calibration with and without a file' \
 		'  magic-test    Test both sizes, including Magic128 with a blank D64' \
 		'  magic-tcbm-test  Test Magic Cart with the Pi1551 browser' \
 		'  parobek       GEOS C1 + Parobek VIA C2. Press 1, then F2.' \
@@ -528,10 +529,16 @@ magic-test: magiccart pair $(XPLUS4)
 	python3 tools/shadow-test.py "$(XPLUS4)" 1581 256 --switch
 	python3 tools/input-disk-test.py "$(XPLUS4)"
 	python3 tools/warm-test.py "$(XPLUS4)"
+	GEOS_TEST_MAGIC=128 python3 tools/embedded-test.py "$(XPLUS4)"
 	GEOS_TEST_MAGIC=128 python3 tools/iec-test.py "$(XPLUS4)" 11
 	GEOS_TEST_MAGIC=128 python3 tools/slots-test.py "$(XPLUS4)" 1571 1581 1541 1541
 	GEOS_TEST_MAGIC=128 python3 tools/input-disk-test.py "$(XPLUS4)"
 	GEOS_TEST_MAGIC=128 python3 tools/warm-test.py "$(XPLUS4)"
+
+.PHONY: magic-pc-test
+magic-pc-test: magiccart pair input-cart-test
+	GEOS_TEST_MAGIC=64 python3 tools/pc-input-test.py
+	GEOS_TEST_MAGIC=128 python3 tools/pc-input-test.py
 
 magic-tcbm-test: magiccart pair vice-build
 	python3 tools/dual-test.py --native

@@ -2,9 +2,9 @@
 from vice_cart import symbols
 
 
-def setup_return(keys=""):
+def setup_return(keys="", *, label_file=symbols):
     labels = {name.lstrip("."): int(value, 16) for _, value, name in
-              (line.split() for line in symbols.read_text().splitlines())}
+              (line.split() for line in label_file.read_text().splitlines())}
     commands = []
 
     def press(label, value, skip=0):
