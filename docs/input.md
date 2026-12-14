@@ -77,18 +77,13 @@ wc -c build/input/*.bin
 
 All three need a verified card mapping for the axes and buttons. Shared registers alone cannot identify the device. Start with a manually selected card and device. Replace C64 banking and CIA accesses, check SID sampling time, and relocate internal absolute references. In particular, KoalaPad calls hard-coded $FFxx addresses and writes to $FE8E. Changing the link address alone leaves these accesses intact. Test contact, lift, all corners, menu tracking and both buttons on hardware.
 
-## Proposed keyboard-only startup
+## Keyboard-only startup
 
-Keep the built-in port 2 joystick as recovery. Ship the other Plus/4 drivers and the calibrator on the boot disk. The three C64 payloads alone total 1043 bytes. Loading them from disk leaves [ROM space](rom.md) for disk protocols and startup. Only one selected driver and its active parameters need to survive startup.
-
-1. After disk initialization, offer **I** for input setup before activating the saved driver. Read the keyboard directly through the startup keyboard routine, independently of pointer events. Enter setup automatically if the saved selection cannot load. A missing settings file defaults to the built-in joystick.
-2. Use **Up/Down** to select a device, **C** to calibrate the PC stick, **Return** to accept and **Run/Stop** to return to the joystick. Keep these keys available through errors and calibration. The pointer may supplement the keyboard.
-3. Stage the complete driver in temporary boot memory. Check Plus/4 identity, entry jumps, destination and size before replacing the joystick. Install with pointer IRQ dispatch suspended, initialize at $FB80 and resume dispatch. On a read or validation failure leave the joystick intact.
-4. Set the current input name at $88CB before DeskTop scans for the first type-10 file. Give the built-in joystick a nonempty name too. Otherwise the automatic path at $326F could silently override the keyboard choice. Check that DeskTop preserves this name at first launch and on EnterDeskTop. Apply the same file validation to its manual selector before enabling live replacement.
+The ROM carries the drivers and [calibrator](#plus4-calibration). The built-in joystick remains the recovery option. The [private emulator](#private-xplus4-for-sid-input) can supply each SID profile. Disk-based driver replacement through the original DeskTop selector remains unverified.
 
 ### PC joystick calibration on the boot disk
 
-Maciej Witkowiak's `pcanalog.s` dates the driver to 1997, with a 1999 rewrite and a 2021 ca65 adaptation. The C64 binary already contains a ten-byte calibration table at payload offsets $0A–$13, immediately after the three jumps and the previous fire state. Preserve its field order in the port. Use a label for installation so a code layout change cannot overwrite instructions.
+Maciej Witkowiak's `pcanalog.s` dates the driver to 1997, with a 1999 rewrite and a 2021 ca65 adaptation. The C64 binary already contains a ten-byte calibration table at payload offsets $0A–$13, immediately after the three jumps and the previous fire state.
 
 | Axis | Low threshold | Center | High threshold | Negative divisor | Positive divisor |
 |---|---:|---:|---:|---:|---:|
@@ -119,15 +114,15 @@ The calibrator finds the driver by name and patches its first data sector in pla
 
 Run [`make pcjoy-test`](../tools/pcjoy-test.py) with py65. The test runs both applications from the local D64 with synthetic SID readings, simulated dialogs and disk calls, and the Plus/4 kernel's Ddiv. It stops before WriteBuff and checks the entire sector in memory. With maxMouseSpeed 97, center (61,72), up 16, down 103, left 21 and right 110, both produce divisors 6, 8, 9 and 5 in left/right/up/down order. A separate run of the original C64 driver checks neutral, both threshold edges and motion. No hardware or disk write is involved.
 
-### Proposed Plus/4 calibration
+### Plus/4 calibration
 
-Keep the five Return prompts and explicitly ask the user to release the stick for the first one. Collect a short series of readings over distinct POT conversions. For each axis take the median as center and the idle range plus a small margin as the dead zone. Show the observed bounds and allow a retry if the resting stick drifts. Use unsigned comparisons and include both endpoints in the idle interval.
+Hold **Space** during detection or use `POKE 1536,83` before launch. Press **I** to cycle through JOYSTICK, 1351, KOALAPAD, PC JOY and PC CAL. Confirm PC CAL with Return. Release the stick and press Return. The [calibrator](../src/calibrate.s) measures 256 POT samples and extends each idle range by two counts at each end. Hold full left, up, right and down in turn, pressing Return each time. Space cancels during the prompts. The final Return requests a save to the selected boot volume.
 
-For each direction measure the travel **beyond its own idle boundary**. Reject a missing or reversed span. A candidate linear response is `speed = floor(targetSpeed * distanceBeyondBoundary / usableTravel)`, clamped to targetSpeed. Compute each direction independently so unequal mechanical travel can still give equal top speed. For example, with 40 usable counts left and 20 right, 20 counts left and 10 right both give half speed. Check that release stops the cursor and preview all directions before saving. Keep the ten-byte field order above if using precomputed integer divisors, enforce a minimum divisor of one and measure the rounding error. Version any change of units. The response and noise measurement are proposals pending real stick tests.
+Each direction requires at least eight counts of travel beyond its idle boundary. The divisor is floor(travel / 8). Motion is ceil(distance beyond the boundary / divisor), capped at eight pixels per update. Y increases downwards. Fire is active low on bit 2.
 
-On confirmation save a versioned `INPUT CONFIG` file on the **original boot volume** with the driver and card identifiers and the ten calibration bytes for the PC stick. Read back and validate the saved values before reporting success. On write protection, disk full or a failed verification, keep the previous valid settings where possible and offer retry, explicit use for this session only, or joystick recovery. Never silently persist to another drive. Reuse valid calibration on cold boot and retain it across $FB80 initialization. EnterDeskTop must work with a different disk containing only DESK TOP.
+[PC-JOY CONFIG](../src/pc-config.s) is a sequential GEOS APPL_DATA file. The 13-byte payload contains PCJ, version 1, minimum X/Y, maximum X/Y, left/up/right/down divisors and the XOR of those eight calibration bytes. PC JOY reloads this profile after opening the boot disk. The driver choice lasts one session. A failed operation leaves the current settings or defaults available. Recalibration validates the existing profile before updating one sector and reading it back. The C64 binary layout differs.
 
-Acceptance tests should include boot without a pointing device, a stale driver name, an incompatible C64 file, a bad divisor, a write-protected boot image, a cold restart with asymmetric calibration and a return from an application after removing the boot disk. Use disposable images. These are planned tests.
+`make pc-input-test` uses four cold boots with a disposable true-drive 1541 D64. Host axis events exercise initial save, reload, asymmetric recalibration and reload again. The test compares the disk before and after the single-sector update.
 
 ## Current test boundary
 
@@ -135,8 +130,29 @@ Run `make archaeology`. The py65 test checks the menu and overlay pointers, star
 
 ## SID cartridge prototype
 
-Press **I** during keyboard setup to choose joystick, 1351 or KoalaPad. The joystick remains the default. The other choices install [a shared input driver](../src/input.s) after SFX and before the original JSR $FB80. The mode at $FB89 selects wrapping relative counters or absolute coordinates with lift rejection. Holding the button generates a single transition. No device is detected automatically. This prototype does not persist the selection or implement PC joystick calibration.
+Press **I** during keyboard setup to choose joystick, 1351, KoalaPad or PC analog input. The joystick remains the default. The other choices install [a shared input driver](../src/input.s) after SFX and before the original JSR $FB80. The mode at $FB89 selects wrapping relative counters or absolute coordinates with lift rejection. Holding the button generates a single transition. No device is detected automatically. The analog driver uses the calibration above.
 
 The address assumption follows the local VICE 3.10 plus4/cart/plus4-sidcart.c configuration with SID at $FD40 and the extra joystick port at $FD80. POTX and POTY are $FD59 and $FD5A. The 1351 button uses active-low bit 4 and the tablet uses bit 2. Cards with different wiring need a different profile. Neither button mapping nor axis ranges have been verified on hardware.
 
-The [ROM map](rom.md#memory-map-and-reservations) assigns 275 bytes at $FB80–$FC92 in RAM, leaving 103 of the conservative 378 bytes. Setup moves to $6800 above the temporary TED screen. Its code is disposable after selection. The bridge keeps the choice at $0778. `make setup-test` checks keyboard cycling, signed wrap, motion bounds, buttons and lift with simulated contacts and registers. `make ramdisk-test` injects the 1351 choice and compares the installed code in xplus4. This tests installation only.
+The [ROM map](rom.md#memory-map-and-reservations) assigns 368 bytes at $FB80–$FCEF in RAM, leaving 10 of the conservative 378 bytes. Setup moves to $6800 above the temporary TED screen. Its code is disposable after selection. The bridge keeps the choice at $0783. `make setup-test` checks keyboard cycling, signed wrap, motion bounds, buttons and lift with simulated contacts and registers. `make ramdisk-test` injects the 1351 choice and compares the installed code in xplus4. This tests installation only.
+
+## Private xplus4 for SID input
+
+`make input-vice` builds `build/input-vice/xplus4` from the local VICE 3.10 Linux GTK build, compiling patched copies in build/. Each [patch](../vice/) applies independently. Use a disposable image, for example
+
+```sh
+cp build/GEOS.D64 build/input-demo.d64
+build/input-vice/xplus4 -default -directory /usr/local/share/vice -c1 build/geos.bin \
+  -drive8type 1541 -drive8truedrive +trapdevice8 -8 build/input-demo.d64 -sid1351
+```
+
+Replace the final option as needed. Use F2 for C1 and select the corresponding driver in setup.
+
+| Patch | Options | GEOS selection and behavior |
+|---|---|---|
+| 1351.patch | `-sid1351` | 1351. Shortcut for the existing mouse on SIDCart port 11 with mouse capture |
+| koalapad.patch | `-sidcart -sidcartjoy -controlport11device koala -mouse` | KOALAPAD. Adjusts range and vertical direction |
+| analog.patch | `-sidcart -sidcartjoy -controlport11device 2 -paddles1inputjoyaxis` | PC CAL then PC JOY. Assign the host joystick axes to port 11 |
+| lightpen.patch | `-sidcart -sidcartjoy -controlport11device lightpenup` | KOALAPAD. Virtual pen converts PAL coordinates (32,40)–(351,239) into SID POT readings and button bit 2 |
+
+The virtual pen models no TED interrupt or physical pen interface. `make input-cart-test` links a separate xplus4-test with injected VICE host events and reads $FD59, $FD5A and $FD80 from Plus/4 code. This bypasses the GTK event source. Manual host device assignment and physical SID cards remain unverified.

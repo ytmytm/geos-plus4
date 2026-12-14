@@ -10,7 +10,7 @@ Support 1551 (real or Pi1551 emulation) and TCBM2SD in either physical TCBM posi
 
 [The disk inside DeskTop](docs/archaeology.md) follows the Plus/4 conversion through its credits, a hidden copy of TDISK 1551, three drive icons and a memory address shared by two incompatible uses. It includes a reproducible trace of the original formatter.
 
-[The missing mouse driver](docs/input.md) traces the German input selector to the resident joystick and compares mouse and light-pen interfaces. The [keyboard startup design](docs/input.md#proposed-keyboard-only-startup) covers KoalaPad selection and saving analog PC joystick calibration on the boot disk.
+[The missing mouse driver](docs/input.md) traces the German input selector to the resident joystick and compares mouse and light-pen interfaces. The [keyboard setup](docs/input.md#keyboard-only-startup) covers KoalaPad selection and saving analog PC joystick calibration on the boot disk.
 
 ## Running the prototype
 
@@ -24,9 +24,9 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 **Optional [Hannes RAM1541](docs/hannes.md#requesting-a-ram-disk).** To initialize a new empty RAM disk, enter `POKE 1536,82` in BASIC before pressing the GEOS function key. This replaces any previous RAM disk. Tested with VICE Hannes 256 KiB.
 
-**Experimental [1541 shadow](docs/hannes.md#experimental-1541-shadow).** Use `POKE 1536,72` before the function key in xplus4 with Hannes 256 KiB. Leave it disabled when media changes may be invisible to the write-protect sensor.
+**Experimental [1541, 1551, 1571 and 1581 shadow](docs/hannes.md#native-1571-1581-and-1551-shadow).** Use `POKE 1536,72` before the function key in xplus4 with Hannes 256 KiB or 1 MiB. The latter can cache a whole D81 without RAM1541. Leave it disabled when media changes may be invisible to the write-protect sensor.
 
-**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. On 64 KiB, [native IEC](docs/drivers.md#native-iec-sector-tests) boot and file tests also pass with 1571/D71 on A and 1581/D81 on B. Avoid whole-disk copy, erase and format on these experimental volumes. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 1024 bytes for additional shadow support, leaving 3396 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. On 64 KiB, [native IEC](docs/drivers.md#native-iec-sector-tests) boot and file tests also pass with 1571/D71 on A and 1581/D81 on B. Avoid whole-disk copy, erase and format on these experimental volumes. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linked ROM has 2621 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 
@@ -49,7 +49,11 @@ Use focused tests while editing. At a milestone, `make stage-check stage-vice` b
 | `make ramdisk-test` | Boot a 1541 with VICE Hannes 256 KiB, write and verify on B, switch to A and back, then reload DeskTop. |
 | `make file-test` | Create, reopen, read and delete a 509-byte GEOS file on RAM1541, IEC 1541 and 1551 in one session. |
 | `make phoenix-test` | Check the GEOS function key announcement after startup and both VICE resets in C0/C1/C2. |
-| `make shadow-test` | Check a cache hit, same-ID disk replacement and physical write/verify in VICE. |
+| `make shadow-test` | Check hits, same-ID replacement, write/verify and turbo restart on four drive types in VICE, plus 3200 Hannes pages. |
+| `make icon-copy-test` | Drag DESK TOP from a 1541 to a 1551, 1571 and 1581. Compare the header and six VLIR records. |
+| `make input-vice` | Build [private Linux xplus4](docs/input.md#private-xplus4-for-sid-input) with four independent SID input patches. |
+| `make input-cart-test` | Check movement and buttons through the SID cartridge registers with injected host events. |
+| `make pc-input-test` | Save, reload and update analog calibration on a disposable D64. |
 | `make swap-test` | Check three icons, keyboard and drop handlers, drive identities and 1541 addresses. |
 | `make slots-test` | Boot D with four true drives and check independent sector contents across both buses. |
 | `make boot-b-test` | Cold boot and reload with just TCBM B. Requires the Pi1551 browser build for U0. |
