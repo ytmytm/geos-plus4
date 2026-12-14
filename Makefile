@@ -153,6 +153,10 @@ iec-driver: check
 iec-test: pair
 	python3 tools/iec-test.py "$(VICE_BUILD)/src/xplus4" 11
 
+.PHONY: swap-test
+swap-test: pair
+	python3 tools/swap-test.py "$(VICE_BUILD)/src/xplus4"
+
 .PHONY: slots-test
 slots-test: pair
 	python3 tools/slots-test.py "$(VICE_BUILD)/src/xplus4" 1541 1541 1541 1541
@@ -187,7 +191,7 @@ boot-b-test: pair
 # One build of the shared prerequisites per invocation.
 .PHONY: stage-check stage-vice
 stage-check: smoke desktop-test probe-test setup-test device-test hannes-test
-stage-vice: phoenix-test both-test iec-test slots-test ramdisk-test file-test
+stage-vice: phoenix-test both-test iec-test slots-test swap-test ramdisk-test file-test
 
 .PHONY: phoenix-test
 phoenix-test: cart

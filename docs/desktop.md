@@ -101,9 +101,19 @@ In an unmodified DeskTop P/4 V2.0, $4819 reads curDrive. The entry at $481C comp
 
 In xplus4 3.10 with an isolated 1541 at #11, a store watchpoint on $C060 stopped in the drawing path with the return from $3736 on the stack. A MainLoop dump contained $18 in the stack setup at $C060 and damaged instructions across $BF40 and the $C05D entry. A subsequent jump through $C22C failed before the search at $C06B. Reaching MainLoop alone had hidden the damage.
 
-The SPARSE variant of [record 0](../src/desktop-record0.s) uses the first two icons for A/B or C/D. The low bit picks the descriptor. The inverse combines that bit with the current pair at $8489. Record 0 runs at $1956 and starts at CVT offset $02FA. The normal rebuild remains byte-identical.
+The SPARSE variant of [record 0](../src/desktop-record0.s) chooses the view at $51A8. The record starts at CVT offset $02FA and runs at $1956–$5B23. Both variants occupy the original $41CE bytes (build/desktop-sparse.map). The normal rebuild remains byte-identical.
 
-**Hold SHIFT and the Commodore key and press A, B, C or D** to select a configured drive. The paired build checks keyData at $527C and uses the space formerly occupied by the three-way swap at $5374–$5416. Other keys resume at $527F. An empty target leaves the current view intact. For a populated target, the handler closes the view, calls SetDevice and redraws through $51A8. This selects a drive without moving it. The original C swap and four-drive carousel remain separate work.
+### Restoring the lower C icon
+
+The original code retained a third descriptor at $378C, a name buffer at $0236 and a drag handler at $3806. The test at $5A92 depended on $88C3. A working C driver alone did not enable the icon. Mapping each drive by parity then made C appear alone when D was absent.
+
+When A, B and C are configured and D is free, the new test enables descriptor $16. DeskTop opens on A if entered on C. **SHIFT + Commodore + A** exchanges A and C, **SHIFT + Commodore + B** exchanges B and C, and C/D leave the view unchanged. Dropping C on icon $14 or $15 dispatches through $3794 to the same $5374 or $5377 entry. After closing the view, DeskTop moves the target to #11, C to the target, then #11 to C. Each move transfers the profile, type, turbo flag and drive data. A later error triggers an attempt to reverse completed moves. An interrupted bus transaction can still leave the physical state uncertain.
+
+[`make swap-test`](../tools/swap-test.py) boots xplus4 with C1, true 1541 A, true 1551 B and Hannes 256 KiB RAM1541 C. Distinct name prefixes identify the volumes after every redraw. The test checks the C descriptor, drag flag, kernel bytes at $BF40–$C09C, profiles and the physical 1541 DOS addresses. It injects decoded keys at $5274 and calls the drag and drop handlers with a destination icon. Pointer tracking and physical keyboard input need separate checks.
+
+### Other slot combinations
+
+With a missing A/B/C or a populated D, the low bit picks one of two icons and the inverse combines it with the current pair at $8489. **SHIFT + Commodore + A/B/C/D** selects a configured drive without moving it. Empty targets leave the view intact. The four-drive carousel remains future work.
 
 A replacement disk containing the unmodified DeskTop can reproduce the corruption on D. Every [release disk](release.md#desktop-on-release-disks) carries the patched DeskTop. Use that version on any additional return volume.
 
@@ -124,4 +134,4 @@ With four true drives in xplus4, booting D gives NUMDRV=4 at $09A9 but 2 at the 
 
 ### Why a working RAM disk disappeared
 
-In VICE with IEC A and RAM B the kernel reported two slots, but DeskTop reduced NUMDRV to one. The sector test could still switch to B, open it and read back data. At $5A5D the original compares the entire partner type against 3. BCS at $5A63 sends $81 to the same decrement at $5A7C as an unavailable drive. The paired build masks both models at $5A43–$5A50 so that either disk can be current. NUMDRV then stays at two through MainLoop. The longer instruction sequence occurs twice on the source D64. The image builder follows the directory entry and VLIR chain to patch only the live first record, then extracts and compares the complete CVT.
+In VICE with IEC A and RAM B the kernel reported two slots, but DeskTop reduced NUMDRV to one. The sector test could still switch to B, open it and read back data. At $5A5D the original compares the entire partner type against 3. BCS at $5A63 sends $81 to the same decrement at $5A7C as an unavailable drive. The patched code at $5A43 checks for a configured partner and skips the disk driver file lookup because all active profiles have ROM drivers. NUMDRV then stays at two through MainLoop. The longer instruction sequence occurs twice on the source D64. The image builder follows the directory entry and VLIR chain to patch only the live first record, then extracts and compares the complete CVT.

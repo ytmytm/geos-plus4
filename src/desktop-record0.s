@@ -2,6 +2,8 @@
 ; Keep the original CVT metadata, padding and other records verbatim.
 .setcpu "6502"
 .include "geos.inc"
+.include "device.inc"
+profiles = BANK_SAVE+1
 .segment "CVT"
     .incbin "desktop.cvt", 0, $02fa
 
@@ -86,12 +88,39 @@ restoreMaps:
     bne :-
 restored:
     rts
-original $237b, $38be
+original $237b, $3742
 .ifdef SPARSE
-; Index the two visible name buffers by the same parity as the icons.
+    ; A is still on the stack at $3740. Use the actual descriptor Y.
+    sec
+    sbc #$14
+    tay
+    lda letterY,y
+    sta r1H
+    LoadW r11, $0119
+    tya
+    clc
+    adc #'A'
+    jsr $c145
+    jmp $376c
+letterY: .byte $28,$4c,$78
+drop:
+    bit three
+    bpl :+
+    jmp swap
+:   rts
+    .res $376c-$1956-(*-main), $ea
+.else
+original $3742, $376c
+.endif
+original $376c, $38be
+.ifdef SPARSE
     lda curDrive
-    and #1
-    bne secondName
+    jsr iconIndex
+    beq firstName
+    cmp #1
+    beq secondName
+    lda #$36
+    bne storeName
 firstName:
     lda #$12
     bne storeName
@@ -114,8 +143,7 @@ original $38be, $38e4
 original $38e4, $4819
 .ifdef SPARSE
     lda curDrive
-    and #1
-    clc
+    jsr iconIndex
     adc #$14
     rts
     jmp iconUnit
@@ -123,16 +151,23 @@ original $38e4, $4819
 .else
 original $4819, $4829
 .endif
-original $4829, $527c
+original $4829, $51a8
+.ifdef SPARSE
+    jsr prepareView
+    nop
+original $51ac, $527c
+.else
+original $51a8, $527c
+.endif
 .ifdef SPARSE
     jmp driveKey
 original $527f, $5374
 
-; Preserve the two original dispatch addresses, including the drop path.
+; Keep both jump targets used by the original C drop and keyboard table.
     lda #8
     .byte $2c
     lda #9
-    jmp choose
+    jmp drop
 driveKey:
     lda keyData
     cmp #$c1
@@ -141,25 +176,73 @@ driveKey:
     bcs normalKey
     sec
     sbc #$c1-8
+    ldx three
+    beq choose
+    cmp #10
+    bcs ignored
+swap:
+    sta target
+    jsr $4086
+    lda target
+    ldy #11
+    jsr move
+    bnex ignored
+    lda #10
+    ldy target
+    jsr move
+    bnex undoFirst
+    lda #11
+    ldy #10
+    jsr move
+    bnex undoSecond
+    lda target
+    jmp redraw
+undoSecond:
+    lda target
+    ldy #10
+    jsr move
+    bnex ignored
+undoFirst:
+    lda #11
+    ldy target
+    jsr move
+    rts
 choose:
     tay
     lda _driveType,y
     beq ignored
     tya
     pha
-    jsr $4086               ; close the current view before changing pairs
+    jsr $4086
     pla
+redraw:
     jsr SetDevice
     bnex ignored
     jsr $3b4b
-    jmp $51a8               ; redraw through the original initialization path
+    jmp $51a8
 ignored:
     rts
 normalKey:
     jmp $527f
-model:
-    lda _driveType,y
-    and #$0f
+prepareView:
+    lda #0
+    sta three
+    lda driveType+3
+    bne prepared
+    ldx #2
+:   lda driveType,x
+    beq prepared
+    dex
+    bpl :-
+    stx three
+    lda curDrive
+    cmp #10
+    bne prepared
+    lda #8
+    jsr SetDevice
+prepared:
+    ldx #$48
+    lda #0
     rts
     .res $5417-$1956-(*-main), $ea
 .else
@@ -241,19 +324,86 @@ slotHigh: .byte $83,$90,$9e,$ab
 .endif
 original $5417, $5a43
 .ifdef SPARSE
-    ; Compare models in both directions. $81 must not trigger the original
-    ; disk driver load when returning to DeskTop on the RAM disk.
-    jsr model
-    sta r5L
+    ; Every configured slot has a ROM driver. No disk driver file is needed.
     tya
     eor #1
     tay
-    jsr model
-    .res 2,$ea
+    lda _driveType,y
+    beq noPartner
+    inc NUMDRV
+    jmp $5a6f
+noPartner:
+    jmp $5abc
+iconIndex:
+    bit three
+    bpl pairIndex
+    and #3
+    clc
+    rts
+pairIndex:
+    and #1
+    clc
+    rts
+target: .byte 0
+three: .byte 0
+destUnit: .byte 0
+portProfile:
+    .byte PROFILE_1551_A, PROFILE_1551_B
+    .byte PROFILE_SD_A, PROFILE_SD_B
+    .res $5a6f-$1956-(*-main), $ea
+original $5a6f, $5a92
+    lda three
+original $5a95, $5abf
+
+; Move a slot to a vacant number. Stop the old overlay before moving its
+; turbo flag. Reuse the fourth slot only when D is unconfigured.
+move:
+    sty destUnit
+    jsr SetDevice
+    bnex failed
+    ldy curDrive
+    lda profiles-8,y
+    cmp #PROFILE_1541
+    bne stop
+    lda destUnit
+    jsr ChangeDiskDevice
+    jmp stopped
+stop:
+    jsr ExitTurbo
+stopped:
+    bnex failed
+    ldx curDrive
+    ldy destUnit
+    lda profiles-8,x
+    cmp #PROFILE_1551
+    beq pin
+    cmp #PROFILE_SD
+    bne publish
+    inx
+    inx
+pin:
+    lda portProfile-8,x
+    ldx curDrive
+publish:
+    sta profiles-8,y
+    lda _driveType,x
+    sta _driveType,y
+    lda _turboFlags,x
+    sta _turboFlags,y
+    lda driveData,x
+    sta driveData,y
+    lda #0
+    sta driveData,x
+    sta profiles-8,x
+    sta _driveType,x
+    sta _turboFlags,x
+    tax
+failed:
+    rts
+    .res $5b24-$1956-(*-main), $ea
 .else
-original $5a43, $5a51
+original $5a43, $5b24
 .endif
-original $5a51, $5b24
 
 .segment "OTHER"
     .incbin "desktop.cvt", $02fa+($5b24-$1956)
