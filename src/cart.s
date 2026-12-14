@@ -188,13 +188,19 @@ done:
 copySystem:
     copy __MENU_LOAD__, setup, __MENU_SIZE__
     copy __PROBE_LOAD__, probe, __PROBE_SIZE__
-    .assert systemEnd-system <= $4b06-$1001, error, "SFX overlaps staged 1571 code"
+    .assert systemEnd-system <= $4b06-$1001, error, "startup SFX overlaps staged 1571 code"
     copy drive1571, $4b06, (end1571-drive1571)
     copy drive1581, $7306, (end1581-drive1581)
     copy drive1541, $5306, (driveEnd-drive1541)
     copy tdisk, $5c06, 500
     copy system, $1001, (systemEnd-system)
     rts
+
+stageKernel:
+    copy kernelSFX, $2001, (kernelEnd-kernelSFX)
+    rts
+    .include "warm.s"
+.segment "START"
 
 ; Called from the stack-page trampoline with IRQs masked. Copy exactly
 ; $06D2 bytes under ROM without changing GEOS registers in zero page.
@@ -294,7 +300,7 @@ noPen:
 .assert __INPUT_SIZE__ >= 256, lderror, "pointer copy size"
 
 .segment "BRIDGE"
-; Exomizer returns to $0700. Copy the overlay after decompression
+; Both launch paths return to $0700. Copy the overlay after decompression
 ; because the SFX also overwrites gaps between segments.
 bridge:
     sei
@@ -668,7 +674,9 @@ system:
     .incbin "build/system.prg", 2
 .endif
 systemEnd:
-.assert systemEnd-system < $7000, error, "SFX exceeds low RAM"
+kernelSFX: .incbin "build/resident-sfx.prg", 2
+kernelEnd:
+.assert kernelEnd-kernelSFX <= $8000-$2001, error, "resident SFX exceeds low RAM"
 
 .segment "DRIVERS"
 tcbm:   .incbin "build/tcbm2sd.overlay"

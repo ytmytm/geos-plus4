@@ -51,7 +51,10 @@ rom = Path("build/geos.bin").read_bytes()
 assert len(rom) == 32768
 system = Path("build/system.prg").read_bytes()
 assert system[:2] == b"\x01\x10" and system[6:12] == b"\x9e4109\x00"
-assert system[2:] in rom
+kernel = Path("build/resident-sfx.prg").read_bytes()
+assert kernel[:2] == b"\x01\x20"
+assert system[2:]+kernel[2:] in rom
+sfx_size = len(system)+len(kernel)-4
 layout = Path("build/cart.map").read_text().split("Segment list:")[1].split("Exports list")[0]
 def segment(name):
     row = next(line.split() for line in layout.splitlines() if line.startswith(name+" "))
@@ -84,7 +87,7 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
 payload = Path("build/geos.bin.boot.prg").read_bytes()
 assert payload[:2] == b"\0\x0b"
 payload = payload[2:]
-for name in ("CACHECODE", "INPUT", "CONFIG"):
+for name in ("CACHECODE", "INPUT", "CONFIG", "RESUME"):
     # The segment list reports run addresses for relocated code.
     offset = labels[f"__{name}_LOAD__"] - 0xb00
     size = segment(name)[1]
@@ -92,8 +95,8 @@ for name in ("CACHECODE", "INPUT", "CONFIG"):
 assert end <= 0x7c00
 assert rom[end:] == b"\xff"*(32768-end)
 free = 0x7c00-end
-print("ROM: SFX", len(system)-2, "shadow installer", shadow, "free", free)
-print("Disk SFX: before adding LOAD", free + len(system)-2)
+print("ROM: SFX", sfx_size, "shadow installer", shadow, "free", free)
+print("Disk SFX: before adding LOAD", free + sfx_size)
 # Compress each driver separately for independent retrieval.
 for i in range(7):
     name = f"record{i}"

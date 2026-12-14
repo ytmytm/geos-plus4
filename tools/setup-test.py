@@ -176,3 +176,27 @@ for i in range(len(saved)):
     corrupt[i] ^= 1
     assert restored(corrupt, [1, 2, 0, 0], 15) == [8, 0, 0, 0, 0]
 print("RAM preferences, corruption, missing drive, full slots and smaller Hannes OK")
+
+
+def resume(changes, expect):
+    cpu = MPU(pc=labels["resume"])
+    m = cpu.memory
+    boot = Path("build/geos.bin.boot.prg").read_bytes()[2:]
+    high = Path("build/high.prg").read_bytes()[2:]
+    m[0xb00:0xb00+len(boot)] = boot
+    m[0xbf40:0xfd00] = high
+    for address in changes:
+        m[address] ^= 0x80
+    for _ in range(200000):
+        if cpu.pc in (labels["reuseKernel"], labels["unpackKernel"]):
+            break
+        cpu.step()
+    assert cpu.pc == labels[expect]
+    if expect == "reuseKernel":
+        assert bytes(m[0xbf40:0xfd00]) == high
+
+
+resume([0xc3cf, 0xcedb, 0xd617, 0xfb80, 0xfcff], "reuseKernel")
+for address in (0xbf40, 0xc241, 0xfb3f):
+    resume([address], "unpackKernel")
+print("Repaired kernel, input tail and fallback on unexpected RAM changes OK")
