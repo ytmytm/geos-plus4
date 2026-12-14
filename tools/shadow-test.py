@@ -29,7 +29,8 @@ def labels(path):
             (line.split() for line in path.read_text().splitlines())}
 
 
-run(["ca65", *(["-D", "SWITCH"] if switch else []), "src/shadow-test.s", "-o", work/"test.o"], check=True)
+defines = ["-D", "SWITCH=40" if model == "1581" else "SWITCH=18"] if switch else []
+run(["ca65", *defines, "src/shadow-test.s", "-o", work/"test.o"], check=True)
 run(["ld65", "-C", "src/iec-test.cfg", work/"test.o", "-o", work/"test.bin",
      "-Ln", work/"test.lbl"], check=True)
 symbols = labels(work/"test.lbl")
@@ -45,10 +46,12 @@ if ext == "d64" and not switch:
                      "> $0700 $20 $74 $52", "break $0703", "g $0700", "delete"]
 commands += [f'bload "{work}/test.bin" 0 $2000']
 commands += [f'bsave "{work}/mode.bin" 0 $fb55 $fb55']
+if switch:
+    commands += ["trace exec $cf6c"]
 for stage in ("first", "second", "done"):
     (work/f"{stage}.bin").unlink(missing_ok=True)
     commands += [f"break ${symbols[stage]:04x}", "g $2000" if stage == "first" else "g",
-                 "delete", f'bsave "{work}/{stage}.bin" 0 $5000 $520a']
+                 "delete", f'bsave "{work}/{stage}.bin" 0 $5000 $520e']
     if stage == "first":
         commands += [f'attach "{work}/2.{ext}" 8']
 if ram == "1024":
@@ -78,6 +81,9 @@ if ext == "d64" and not switch:
         assert calls[:2] == ["90", "a0"], calls  # OpenDisk verifies 18/0
         assert calls.count("a0") == (8 if i == 0 else 1), calls
         print(model, "page", "2121"[i], "lookups", calls.count("90"), "header check + fills", calls.count("a0")-1)
+if switch:
+    calls = re.findall(r"\.c:cf6c .*? a:(..)", trace.read_text().lower())
+    assert calls.count("80") == 1, calls   # only the synthetic reset
 assert (work/"mode.bin").read_bytes() == bytes([1])
 for n, stage in enumerate(("first", "second", "done"), 1):
     result = (work/f"{stage}.bin").read_bytes()
@@ -85,6 +91,7 @@ for n, stage in enumerate(("first", "second", "done"), 1):
     assert result[512:514] == bytes(2), (stage, result[512:])
     if switch:
         assert result[519:523] == bytes(4), (stage, result[512:])
+        assert result[523:527] == bytes([0, 0, 1, 0]), (stage, result[512:])
     assert result[516:518] == bytes([int(switch and stage == "first"), 1]), (stage, result[512:])
     assert result[:512] == image[:256]*2, (stage, result[2], result[258])
 if ram == "1024":

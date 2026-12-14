@@ -5,6 +5,25 @@
 .code
 .export first, second, done
     sei
+.ifdef SWITCH
+    ; Seed an incorrect header without touching the image or its sensor.
+    LoadW r1, SWITCH
+    LoadW r4, $5000
+    lda #SHADOW_RESET
+    jsr SHADOW_CALL
+    lda #$ff
+    sta $5000               ; impossible directory link
+    lda #SHADOW_FILL
+    jsr SHADOW_CALL
+    jsr readTwice
+    jsr OpenDisk
+    stx $520b
+    jsr readTwice
+    MoveB $5204, $520c      ; mismatch must drop the old T1 S0
+    MoveB $5205, $520d
+    jsr OpenDisk
+    stx $520e
+.endif
     jsr readTwice
 .ifdef SWITCH
     jsr visitB
