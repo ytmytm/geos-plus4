@@ -18,13 +18,13 @@ The first SFX unpacks the booter to $0900, startup payload to $0B00, low KERNAL 
 
 ## What must run before the first disk read?
 
-The boot device must be usable before Configure can read its own settings. The full configurator can run later. Use the [BASIC boot device](devices.md#boot-from-basic) automatically. Keep keyboard selection in ROM for recovery. Do not depend on a saved slot map, an input driver or Hannes for this step. Treat a command to mount an image as specific to a known adapter. A real drive with a boot disk already inserted needs no such command.
+The ROM includes drive detection and keyboard configuration. It needs no disk-based Configure program, input driver or expansion memory to select the [boot drive](devices.md#boot-from-basic). Only a recognized TCBM2SD receives the mount command.
 
 ### Capturing the boot number
 
 On Plus/4 KERNAL 318004-05, SETLFS ($FFBA → $F413) stores X at FA ($AE). [`make boot-unit-test`](../tools/boot-unit-test.py) used xplus4 3.8 with a single virtual disk per run and true drive emulation disabled. BASIC executed `LOAD"UNIT",n,1` followed by `SYS4608`. At $1200 the seven loaded bytes matched the test file and $AE held $08, $09, $0A and $0B in the four runs. This checks BASIC handoff only. It does not test physical bus detection, GEOS drivers or a standalone function key launch.
 
-Capture FA on entry to the ROM before the first SETLFS. Preserve it separately from the cartridge selector and the current I/O device across SFX and initialization. Changing just the LDX in the mount routine would still issue an adapter-specific command to the wrong class of device. The bridge and the booter must agree on transport, unit, driveType index and curDrive. Treat NUMDRV as a count. A single drive at #11 must not turn into #8 or require three dummy drives.
+The loader saves FA before the first SETLFS. The bridge preserves the selected unit and transport across decompression. NUMDRV counts occupied slots at boot. A single drive at #11 remains D.
 
 ### Keyboard setup
 
@@ -108,9 +108,9 @@ Removing the drive toggle freed 130 bytes. Preferences and RAM disk retention co
 
 ## If the code outgrows ROM
 
-1. The system package occupies 14813 bytes including both decompressors. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
+1. The system package occupies 14813 bytes including both decompressors. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. The linker map above gives actual Plus/4 installer sizes.
 2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. Moving both streams would free 14813 bytes for **15135 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires the bridge and the cartridge service that stages the second SFX. A disk version would need a separate loader for it. Disk loading is a fallback design.
-3. After boot, switching drivers must work with the boot disk removed. EnterDeskTop searches any active drive for DESK TOP. Configure and its drivers may ship as a boot disk VLIR file. Every record needed later must already have a persistent copy in ROM or reserved RAM before handing over control. On 64 KiB the overlay catalog stays in ROM. IEC, RAM disk and cache take priority over D80/D82 and CIAIDE-style BAM paging.
+3. Keep all runtime installers accessible after boot disk removal. The kernel searches active drives for DESK TOP. No other system file can be assumed present on a replacement volume.
 
 ## Verification
 

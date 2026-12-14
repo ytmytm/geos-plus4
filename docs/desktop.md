@@ -21,7 +21,7 @@ The ld65 map and monitor labels are in build/desktop-record0.map and build/deskt
 
 The three BAM regions match byte for byte. The swap region differs in 12 operand bytes. In particular C64 s5374 corresponds to Plus/4 $53B7. Using the C64 address directly on Plus/4 would restart the swap. Each original span in the assembly checks its starting offset to detect accidental shifts.
 
-`make desktop-test` uses the rebuilt file in py65. It tests the swap sequence and guards, forces three types through the erase fragment and runs save and restore for types 2 and 3 with drive calls stubbed. In a separate c1541 test, importing the rebuilt CVT via -geoswrite into a freshly formatted scratch D64 and exporting via -geosread changed only zero-based offsets 1, 19 and 20 in the directory entry. These bytes belong to disk location fields. This checks file transport. Booting a modified application still needs its own test.
+`make desktop-test` uses the rebuilt file in py65. It tests the swap sequence and guards, forces three types through the erase fragment and runs save and restore for types 2 and 3 with drive calls stubbed. In a separate c1541 test, importing the rebuilt CVT via -geoswrite into a freshly formatted scratch D64 and exporting via -geosread changed only zero-based offsets 1, 19 and 20 in the directory entry. These bytes belong to disk location fields. This checks file transport. The [paired build](release.md#desktop-on-release-disks) adds the SPARSE changes and has separate VICE coverage.
 
 ## Comparing the six records
 

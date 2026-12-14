@@ -30,9 +30,11 @@ Shared LOKERNAL includes file code and the reu segment, plus ramexp2 on C64 and 
 * KERNAL 3.53 at $C3B6 calls the fill routine through $C3C3 and $C1B4. Inline data after JSR specifies length $03E8 and the address. The first 1000 bytes ($9800–$9BE7) receive the value from $FF15 and the second ($9C00–$9FE7) from $851E. All of dir3Head overlaps the second part of TED color memory. Writing BAM data corrupts colors and refilling colors destroys the BAM. The trailing bytes of each region may also be in use.
 * DeskTop P/4 V2.0 record 0 at $1956 retains direct access to both buffers. Starting at $1E05, $0520=2 clears $8900–$89FF and 3 clears $8910–$89FF and $9C90–$9D7F. The copy at $22F3 moves $8200 to $8A80, $8900 to $7E00 and, for type 3, $9C80 to $7F00 ($2315). Restoration at $2350 reverses the copies, including STA $9C80,Y at $2374. Porting FindBAMBit alone leaves these accesses unsafe.
 
-**Verification.** [make desktop-test](../tools/desktop-test.py) executes original $C3B6 and $1E05–$1E2C in py65 with three forced drive types. [make cart-test](../tools/cart-test.py) in C0 on xplus4 with the Pi1551 backend, TCBM2SD #8 and a copy of geos_3_53-clean.d64 read $FF14=$98 in MainLoop. A pattern written at $8900–$89FF on DeskTop entry survived until reentry via EnterDeskTop. This supports using the page on that D64 path. Applications, printing, copying, device switching and physical TED still need tests.
+**Verification.** [make desktop-test](../tools/desktop-test.py) executes original $C3B6 and $1E05–$1E2C in py65 with three forced drive types. [make cart-test](../tools/cart-test.py) in C0 on xplus4 with the Pi1551 backend, TCBM2SD #8 and a copy of geos_3_53-clean.d64 read $FF14=$98 in MainLoop. A pattern written at $8900–$89FF on DeskTop entry survived until reentry via EnterDeskTop. This supports using the page on that D64 path. The paired DeskTop now also has [cross-drive file copy coverage](desktop.md#why-an-empty-d81-was-full-on-the-second-batch). Printing and physical TED behavior still need tests.
 
-## Port plan
+## Bitmap placement
+
+The first three rows describe the current ROM. The last two are possible extensions.
 
 | Format | $8200 | $8900 | Page changes |
 |---|---|---|---|
@@ -46,7 +48,7 @@ Shared LOKERNAL includes file code and the reu segment, plus ramexp2 on C64 and 
 
 **1581.** Select the page by track range 1–40 or 41–80. The count is at $8900 + $10 + 6 × ((t − 1) mod 40). The bitmap byte is 1 + (s div 8) bytes later. Shift 1 left by (s mod 8) for the mask. Skip track 40 in CalcBlksFree as in drv/drv1581.s. Check SetNextFree, AllocateBlock, FreeBlock and the direct read of dir2Head+$FA. Remove the ExitTurbo assumption that StashRAM can save dir3Head inside the driver image.
 
-**DeskTop.** The [partial rebuild](desktop.md) exposes the three affected regions in ca65. Before enabling D81 writes, replace direct clearing, saving and restoring of the two pages with operations explicitly selecting 40/1 and 40/2. Preserve each page's first 16 bytes. DeskTop owns the copies at $7E00/$7F00. Avoid permanent driver allocations there. Check remaining VLIR records too. Block these D81 paths on unmodified DeskTop.
+**DeskTop.** The [patched file copy path](desktop.md#why-an-empty-d81-was-full-on-the-second-batch) saves the current page at $7E00 and four bytes of allocation state at $7F00. Restoring those bytes keeps the free block count and the D81 page identity across overlay changes. The original $9C80 buffer would corrupt TED colors. Whole-disk operations still need a separate audit.
 
 **Page switching.** In `~/Maciejdev/c128-geos-ciaide/acme/geos/drv/ide-hdd.tas` CheckBAMSector preserves r1 and r4, writes every previous valid page and sets memSectorBAM before reading. The Plus/4 port needs additional checks.
 

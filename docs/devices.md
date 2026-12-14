@@ -1,14 +1,14 @@
 # Devices, Configure and media
 
-The release must support 1551, TCBM2SD, all three IEC models, Hannes RAM disk and shadow. No TCBM hardware is required. Test D64, D71 and D81. Optional D80/D82 support can use CIAIDE-style BAM paging. The baseline is a 64 KiB Plus/4 and a [32 KiB ROM](rom.md) in C0, C1 or C2. All physical transports must work without Hannes. Enable RAM disk and shadow according to detected banks. Target four slots. Drop D only if the memory map demonstrates a RAM shortage.
-
-The boot disk must contain DESK TOP. It may also contain KERNAL, Configure and driver records. End the boot disk dependency before launching the first application. Switching drives, swapping images and recovering from a drive reset must work without Configure or TDISK on disk. For acceptance, remove the boot disk, switch drives both ways and return from an application with the only copy of DESK TOP on each available drive in turn.
+The [paired build](release.md) uses a 32 KiB ROM and four logical drive slots on a 64 KiB Plus/4. The ROM contains the startup menu, kernel and drivers. The disk supplies the patched DESK TOP. Optional Hannes memory provides a RAM disk and shared sector cache. The implementation uses the name shadow for this cache.
 
 ## Boot from BASIC
 
-**A = #8, B = #9, C = #10, D = #11.** These pairs also apply to SetDevice, applications, copy dialogs and EnterDeskTop. Preserve holes. A single physical drive at #11 is D, even when A–C are empty and DeskTop normally hides D. The boot device must remain accessible without requiring a swap. A three-icon interface must expose a way to select D. A memory fallback must still accept all four boot numbers.
+**A = #8, B = #9, C = #10, D = #11.** These pairs also apply to SetDevice, applications, copy dialogs and EnterDeskTop. A single IEC drive at #11 remains D even with A–C empty. The [paired DeskTop](desktop.md#other-slot-combinations) displays the appropriate pair of slots.
 
-Use the device that supplied the BASIC loader. Capture it before any probe, mount or SETLFS overwrites it. Discover connected devices, select the saved unit if ready and apply compatible settings automatically. Avoid a mandatory Configure dialog. Keep keyboard recovery for ambiguity and errors. A ROM SYS without a preceding load has no proven source. In that case use a valid current number as a hint and check for a boot volume before relying on it.
+The loader saves BASIC’s last unit before issuing bus commands. A valid [RAM preference](reset.md#relaunch-from-basic) takes priority, followed by BASIC’s unit if detected, then the lowest detected unit. The menu always opens. A number identifies a device without guaranteeing that its current disk contains DeskTop.
+
+The following matrix lists acceptance cases. See the [test results](release.md#verification-and-release-limits) for coverage.
 
 | BASIC boot | Equipment | Required behavior |
 |---|---|---|
@@ -22,14 +22,14 @@ A runtime swap can give the RAM disk A/#8. For example, with IEC #8, IEC #9 and 
 
 ## Four logical slots
 
-Separate the GEOS letter, physical access method and current media format. D64 on 1551, 1541 and TCBM2SD can share an allocator. D64 and D81 on one TCBM2SD share a transport. Use existing overlays for initial tests. Keep transport and geometry separate in source even if the linker initially builds fixed pairs.
+A GEOS letter selects a slot. The slot profile determines how the driver reaches the device. Geometry depends on the selected driver. This example mixes the two parallel protocols with IEC and a RAM disk.
 
-| Example slot | GEOS number | Connection | Medium | Shadow |
+| Slot | GEOS number | Connection | Medium | Shared cache |
 |---|---:|---|---|---|
-| A | 8 | TCBM #8, 1551 | D64 | as space permits |
-| B | 9 | TCBM #9, TCBM2SD | D64, later D71/D81 | after detecting image changes |
-| C | 10 | IEC #10, 1571 | single or double sided | as space permits |
-| D | 11 | Hannes banks | RAM disk | unnecessary |
+| A | 8 | TCBM #8, 1551 | D64 | Eligible |
+| B | 9 | TCBM #9, TCBM2SD | D64 | Bypassed |
+| C | 10 | IEC #10, 1571 | D71 | Eligible |
+| D | 11 | Hannes banks | RAM disk | Bypassed |
 
 ### Mapping GEOS numbers to hardware
 
@@ -42,7 +42,7 @@ Resolve each GEOS number through the current four-entry slot table. Its values a
 | IEC 1541/1571/1581 | Physical IEC address equals the new GEOS number | ChangeDiskDevice for each IEC drive that moves |
 | Hannes RAM disk | Start page in the allocated Hannes pool | None. Keep the allocation across swaps. |
 
-One RAM disk is the initial target. A second would need its own start and extent. The start page is relative to usable pool pages, independent of the visible CPU window. Keep bounds and shadow allocations separate.
+Setup allocates one RAM disk. Its page range stays fixed through a swap.
 
 **Example, C onto B with four drives.** The carousel moves C to B, D to C and B to D.
 
@@ -57,20 +57,20 @@ Here only the IEC drive changes address, from #10 to #9. The 1551 still occupies
 
 **KERNAL caveat.** In Plus/4 ROM 318004-05 the paths at $EDFA and $EE2C call $EDA9 before selecting serial or parallel I/O. A generic TALK or LISTEN for #9 can therefore select TCBM when GEOS B needs IEC. Force IEC for every IEC operation, including DOS commands, probe, upload and renumbering. Conversely, use the actual port for TCBM probes and transfers even when curDrive is #10 or #11. At cold start the BASIC number alone cannot disambiguate a cross-bus duplicate. Preserve the boot transport when known and verify the volume before falling back to keyboard selection.
 
-The [ca65 resolver](../src/experiments/route.s) is an isolated prototype. [`make route-test`](../tools/route-test.py) runs it in py65 with the DeskTop permutation, covering 96 mixed rotations with both TCBM port orders, IEC-only and D-only setups and invalid entries. In [the test layout](../src/experiments/route.cfg), `build/carousel/route.map` places 62 code bytes at $CEDB–$CF18 and 16 table bytes at $CF19–$CF28. The raw binary starts at offset zero for $CEDB. This leaves 81 of the 159 reclaimed bytes through $CF79. The ROM build uses this same RAM for the resident A/B switch. The two test layouts cannot coexist as linked. The test assumes successful IEC address changes and checks the resulting routes. It performs no bus I/O.
+The [ca65 resolver](../src/experiments/route.s) is an isolated prototype. [`make route-test`](../tools/route-test.py) runs it in py65 with the DeskTop permutation, covering 96 mixed rotations with both TCBM port orders, IEC-only and D-only setups and invalid entries. In [the test layout](../src/experiments/route.cfg), `build/carousel/route.map` places 62 code bytes at $CEDB–$CF18 and 16 table bytes at $CF19–$CF28. The raw binary starts at offset zero for $CEDB. This leaves 81 of the 159 reclaimed bytes through $CF79. The ROM build uses this same RAM for the resident [A–D switch](drivers.md#first-resident-switch). The prototype assumes successful IEC address changes and performs no bus I/O.
 
-Persist assignments, allowed geometries, shadow limits and any model override. Session state includes device activity, uploaded drive code version, media generation, ID, geometry and bank range. Discard saved turbo flags, RAM addresses and cached contents at startup. Keep defaults in the boot image and adjustments in RAM. Save profiles explicitly to system media only. Configure may exit after startup.
+Startup rebuilds the slot map and cache index. The [RAM profile](reset.md#relaunch-from-basic) retains boot, input, cache and RAM disk choices. Only PC joystick calibration uses a disk file.
 
 ### Required TCBM pairs
 
 | A #8 | B #9 | Checks during A → B → A |
 |---|---|---|
-| 1551 | 1551 | Independent turbo flags and re-upload after resetting just one drive |
+| 1551 | 1551 | Independent turbo flags on B and after reopening A |
 | 1551 | TCBM2SD | Return to 1551 code after U0 transfer |
 | TCBM2SD | 1551 | Reverse port and driver order |
-| TCBM2SD | TCBM2SD | Independent ports, images, generations and shadow invalidation |
+| TCBM2SD | TCBM2SD | Independent ports and disk contents after image replacement |
 
-Detect each port independently. Both letters can have the same driveType, so that byte alone cannot select the transport. Test each pair on 64 KiB with different data at the same track/sector, then with Hannes and shadow. Changing one disk must preserve the other slot's state. These are acceptance requirements. The [two-port VICE test](drivers.md#tcbm2sd-on-both-ports) exercises the TCBM2SD pair with automatic B detection.
+Both letters can have the same driveType. The profile distinguishes the transports. All four combinations have [emulated A → B → A coverage](drivers.md#boot-from-a-1551-on-a) using different data at the same track and sector. Drive-only reset recovery remains open.
 
 ### DeskTop Plus/4
 
@@ -96,7 +96,7 @@ The [original 1551 driver](../reference/geos/drv1551-disasm/drv1551.s) masks the
 | 11 | 9 | 0 | Illegal, aliases #9 |
 | 16 | 0 | 1 | Illegal temporary number, no third port |
 
-**Plan moves on the IEC bus only.** Compute the final slot permutation first. For each moving IEC drive, wait until its target IEC number is free. A TCBM port or a RAM disk does not occupy that number on IEC. A cycle entirely within IEC needs a verified free temporary IEC number accepted by the drive. Keep that temporary number outside GEOS table indexing. If no such number is available, reject the cycle before changing hardware. Verify each step before committing slots and updating GEOS type, name, turbo state and selection. After partial failure stop I/O and reconcile actual IEC addresses before retrying.
+**Current DeskTop.** The [carousel](desktop.md#restoring-the-lower-c-icon) uses IEC #16 as a temporary address. Keep it free. A failed move triggers an attempt to reverse earlier moves. Check physical addresses after an interrupted swap.
 
 Never issue a physical number change to either TCBM type during a GEOS swap. The 1551 mask above only explains the historical code. The TCBM2SD driver returns success without changing anything and Arduino U0> persists #8/#9 to EEPROM. Neither is needed for logical placement in C/D.
 
@@ -124,12 +124,9 @@ After decompression, the bridge writes the profiles at $CEDC–$CEDF, selects th
 
 In the [VICE experiment](drivers.md#two-drive-experiment), #9 returned 00 followed by 73,PI1551 V01.90 (TCBM2SD COMPAT),00,00. DeskTop reached MainLoop with no image mounted on B. The [py65 test](../tools/probe-test.py) also uses the Arduino power-on string and rejects ambiguous replies. Physical Arduino and 1551 behavior still need verification.
 
-### Remaining detection requirements
+### Detection limits
 
-1. Preserve the BASIC boot number first. For cold boot from #10/#11 go straight to IEC. For #8/#9 check the matching TCBM port and independently check IEC during discovery. After startup always use the committed map. Load the profile after the first successful volume open. Distinguish absent, unknown and temporarily empty drives.
-2. Use startup message 73 naming TCBM2SD when still available. Parobek src/t2s-detect.asm tries M-R $C000 and checks for a syntax error. Code 30 alone cannot identify the model. Avoid UI/UJ and I because Arduino reloads the card. U0> modifies EEPROM configuration. An uncertain model requires manual selection and write protection.
-3. On IEC check presence and status and identify models by known ROM signatures, accounting for replacement DOS versions. For ambiguity choose conservative DOS access or a manual profile. Never upload drive code based solely on a number. Detect the 1571 media mode separately. Porting C64 transfer routines requires checking IEC lines, CPU port registers, speed and TED interference.
-4. Confirm format and media identity on OpenDisk/NewDisk. Reject contradictory headers, invalid track/sector pairs and unsupported variants before writing. Signal waits need timeouts and port direction restoration on failure.
+A responding TPI takes priority over IEC at the same number during startup. Unknown signatures stay disabled. Alternate DOS versions, a consumed Arduino power-on banner and a hung bus still need hardware tests. A syntax error from M-R alone cannot identify TCBM2SD. Avoid UI/UJ and I on Arduino because they can reload the card. U0> modifies EEPROM. The 1571 profile requests double-sided operation. Do not assume the inserted disk matches that profile.
 
 ## 1551 and TDISK
 
@@ -145,15 +142,15 @@ The [probe](../src/boot/probe.s) recognizes the exact reply `73,CBM DOS V2.6 TDI
 
 The cartridge copies the decoded 500 bytes from the last 500 bytes of the DRIVERS segment in [ROM](rom.md#memory-map-and-reservations) to temporary host RAM $5C06–$5DF9. Each M-W command is assembled separately at $0840–$085E so the same source bytes can serve both drives. Twenty 31-byte OPEN commands each carry 25 data bytes. The [upload](../src/boot/upload.s) starts after setup and mounting so the staged server includes the selected cache mode. A nonzero DOS status stops the upload and returns to setup with the failed drive letter. [The py65 test](../tools/probe-test.py) checks every packet and early termination.
 
-After all twenty acknowledgments, initDrives sets the corresponding turboFlags byte ($8492 or $8493) to $80. The original EnterTurbo path sends M-E $0400 and sets bit 6. ExitTurbo clears bit 6 while retaining bit 7 for later reentry. This bypasses the file lookup on cold boot. PurgeTurbo clears both bits. Reinstallation after purge or drive-only reset still needs a runtime path.
+After all twenty acknowledgments, initDrives sets the corresponding turboFlags byte ($8492 or $8493) to $80. The original EnterTurbo path sends M-E $0400 and sets bit 6. ExitTurbo clears bit 6 while retaining bit 7 for later reentry. This bypasses the file lookup on cold boot. The [ROM driver](../src/drivers/1551.s) routes PurgeTurbo through ExitTurbo and retains bit 7. A drive-only reset can still destroy the uploaded code without clearing the host flag.
 
 ## TCBM2SD
 
-In the [2024 version](../reference/geos/drv1551.s) GetTCBMPortOffs returns $30, data loops hardcode $FEF0–$FEF3 and ChangeDiskDevice and NewDisk return success immediately. Boot sets NUMDRV=1. Supporting #9 requires changing the loops as well as the $97F8 table. A prototype can build two variants from one source with base $FEF0 or $FEC0 and no extra loop cycles. Verify actual port assignments.
+In the [2024 version](../reference/geos/drv1551.s) GetTCBMPortOffs returns $30, data loops hardcode $FEF0–$FEF3 and ChangeDiskDevice and NewDisk return success immediately. Boot sets NUMDRV=1. The ROM build selects the port-specific access code for #8 or #9. See [two-port tests](drivers.md#tcbm2sd-on-both-ports).
 
 Channel 15 takes six hexadecimal bytes `55 30 op track sector 01`. Operation $00 reads and $02 writes 256 bytes. Arduino accepts these forms only inside an image. Fast loading has different semantics. Block handling in tcbm2sd.ino uses di_get_ts_image_offs and seekSet. Write acknowledgment precedes file->write and its result is used for debugging. ACK alone cannot establish durability. VerWriteBlock aliases WriteBlock. Reliable writes need firmware error handling, synchronization confirmation and independent readback bypassing shadow.
 
-A proposed read-only firmware query would return version, image type and size, write availability and a mount counter that also changes on card removal. Current U0 cannot be assumed to provide these. For older firmware select format in Configure or infer it from an observed mount operation. If uncertain, disable writes and caching across operations without proven continuity. Reading a distant track is an unsafe size probe.
+A proposed read-only firmware query would return version, image type and size, write availability and a mount counter that also changes on card removal. Current U0 cannot be assumed to provide these. The current ROM uses D64 for U0 and bypasses the shared cache. Reading a distant track is an unsafe size probe.
 
 ## Geometry and BAM
 

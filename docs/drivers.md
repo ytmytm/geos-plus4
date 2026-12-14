@@ -43,7 +43,7 @@ Each transition costs one indirect JMP and zero extra bytes. The 302-byte refere
 
 **Parobek comparison.** The selected [standalone C0/C1/C2 ROM](rom.md) leaves Parobek unchanged. Both TCBM overlays would fit in its low ROM, totaling 2 × 1746 = 3492 bytes. Local regular cartridge labels leave 4383 bytes for VIA ($AEE1) and 4501 for CPLD ($AE6B) from rom_code_end through $BFFF. That leaves 891 and 1009 bytes respectively. Adding the full 508-byte TDISK file leaves 383 or 501 before headers, copy code and alignment. The separate upper ROM has rom_data_end = $EC8A, leaving 3958 bytes before $FC00 with suitable mapping. KERNAL variants have different labels. Rebuild the chosen variant and assert both boundaries if integrating. Parobek development may consume this space.
 
-**Full design.** Add a catalog to the custom ROM or Hannes with ABI version, code ID, bank, offset, length and checksum. Fetch host and drive code separately. Measure before moving duplicates into resident code. Moving $96D2–$97F7 frees at most 294 bytes before bridge costs. Frequent reads from RAM under ROM make ReadFile and WriteFile poor candidates for direct ROM execution.
+The current ROM selects fixed installers by profile. Each reconstructs the overlay in RAM. The [space budget](rom.md#memory-map-and-reservations) includes all three IEC models and the Hannes drivers.
 
 ### IEC host code size
 
@@ -59,20 +59,13 @@ Even 2048 bytes fall short. The [1541 port](#iec-1541-turbo) shares D64 code wit
 
 ## Selecting a transport after a swap
 
-Use the [slot map](devices.md#mapping-geos-numbers-to-hardware) for every operation. In the original 1551 GetTCBMPortOffs ($90AC), indexing $97F8 by curDrive minus eight would read the WriteFile vector at $97FA/$97FB for C/D. Pass the resolved offset directly. Preserve the caller's A as the original routine does. EnterTurbo also calls ROM $EDA9, which reads FA ($AE). Supply the physical port number for that call and restore the logical context on every exit. Keep curDrive ($8489) logical throughout. The TCBM2SD block loops need the resolved port even where the current driver hardcodes $FEF0. A 1551 protocol device and a U0 device can occupy either port independently.
+The [slot map](devices.md#mapping-geos-numbers-to-hardware) keeps curDrive ($8489) logical. The original 1551 GetTCBMPortOffs ($90AC) indexed $97F8 by curDrive minus eight. For C/D this would read the WriteFile vector at $97FA/$97FB. The paired DeskTop uses port-specific profiles for moved parallel devices. Each profile binds the driver to its physical TPI regardless of the displayed letter.
 
 ## Switching A → B
 
 Original SetDevice ($C2B0 → $D51D–$D54B) compares A with $AE, calls ExitTurbo ($C232) for the old drive and recognizes only 8 and 9. CMP #$0A occurs at $D528 and $D536. It loads the type from $8486,Y into $88C6, updates $8489 and returns X=0. The generic include's $BA is misleading here. ChangeDiskDevice ($C2BC) renumbers a device and cannot serve as a drive selector.
 
-1. Intercept SetDevice in resident code. Preserve behavior for non-disk devices. Track the current KERNAL device separately from the active drive. Validate the target slot and code image before switching.
-2. Skip copying only when the active driver, slot and resolved device identity still match. The original 1551 EnterTurbo calls SetDevice. Prevent recursion and replacement under a live stack frame.
-3. Finish old media operations, flush modified BAM data and run ExitTurbo through the old vectors. Stop on error. Save state needed on return, including drive code status, outside the overlay.
-4. From low RAM preserve IRQ and mapping state and copy exactly $06D2 bytes to $9000. Verify writes under ROM and restoration of the $FDDx selector and $FF3E/$FF3F mode. Use a staging buffer for Hannes. Avoid GEOS calls while the kernel is hidden. Audit application memory, IRQs and stack before choosing the bridge location. $0900 is a boot address with no residency guarantee.
-5. Restore mapping, check the result, set port, type and state, then publish the active slot. On copy failure restore the previous image from the catalog or mark the driver unavailable. Restoring variables alone cannot restore code.
-6. Media changes within a slot require fresh geometry and cache checks. Return control to the application after OpenDisk succeeds.
-
-Initially copy the entire overlay on every slot change, even between identical models. Audit mutable in-code data before skipping copies. ROM services could later expose a versioned JMP table for image and drive code retrieval independent of private Parobek addresses.
+The replacement checks both profile and current slot. Even two identical drives need distinct slot state. The original 1551 EnterTurbo can call SetDevice from the live overlay, so reselecting the same slot and profile must leave that code intact. The caller must finish pending filesystem updates before changing devices. See [BAM handling](bam.md#implemented-file-operations).
 
 ## First resident switch
 

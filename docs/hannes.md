@@ -1,6 +1,6 @@
 # Hannes memory, RAM disk and shadow caching
 
-Keep the [Configure R GeoRAM interface](configure-vlir.md). The driver catalog stays in [C0/C1/C2 ROM](rom.md), so this design reserves no Hannes pages for it.
+The [Configure R GeoRAM interface](configure-vlir.md) provided the starting point. The [ROM](rom.md) holds the driver catalog. See [actual capacities](#shared-shadow) for the cache sector counts after reservations.
 
 ## Bank access first
 
@@ -23,10 +23,7 @@ Assume total capacity includes the base 64 KiB and all extra pages through $FCFF
 | 512 KiB | 7 | 1659 | 1323 |
 | 1024 KiB | 15 | 3555 | 2835 |
 
-* 128 KiB allows a small cache or reduced RAM disk. A full D64 will not fit. An initial disk could use D64 geometry with unavailable blocks marked allocated in the BAM. Skip unavailable track/sector pairs and reserve 18/0, 18/1 and the GEOS border block. Disable standard formatting that could free nonexistent blocks.
-* 256 KiB at $1000 fits D64 (683 pages) with 28 pages left. Storing two seven-page overlays and two pages of 1551 code would leave 12. A full D64 exceeds capacity at $4000.
-* 512 KiB at $1000 could fit D71 or two D64 images (1366 pages), leaving 293 if the banks check out. At $4000 the shortfall is 43 pages. D81 needs 3200 pages, so plan for partial caching.
-* Reserve code, buffers and indexes first, then the RAM disk and finally shadow space. Reject overcommit. Never shrink a live RAM disk on image change or evict its pages as cache entries. The MagicDesk RAM1581 dump has a different header and BAM from D81.
+The ROM accepts three or fifteen extra banks and reserves space for the bank manager and metadata. One extra bank cannot hold a full D64. Seven banks could hold a D71 with a $1000 window, but the 512 KiB layout still needs alias and TED tests on 6502plus4.
 
 ## Shared shadow
 
