@@ -26,7 +26,7 @@ class Matrix(list):
         return super().__getitem__(addr)
 
 
-def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="OFF", fps=50, active=None):
+def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="OFF", fps=50):
     m = Matrix([0]*65536)
     for part in ("BRIDGE", "PROBE", "MENU"):
         src, dest, length = (labels[f"__{part}_{k}__"] for k in ("LOAD", "RUN", "SIZE"))
@@ -93,7 +93,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
                 polls += 1
                 if key == " " and polls == 4*fps*5:
                     m.key = contacts[key]  # interrupt halfway through
-        if key == "T" and cpu.pc == labels["typeKey"]:
+        if key == "T" and cpu.pc == labels["setupKey"] and cpu.x == 0:
             m.key = None
         if key == "I" and cpu.pc == labels["setupKey"]:
             raise AssertionError("I must wait for release")
@@ -120,7 +120,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
     line = 0x6400+40*5+21
     size = {0:"NONE",3:"256 KB",15:"1024 KB"}[banks]
     assert m[line:line+8] == [ord(c) & 63 for c in size.ljust(8)]
-    assert m[base:base+4] == (active or profiles)
+    assert m[base:base+4] == profiles
 
 
 for choice, size in enumerate((3420, 2737, 2054, 220, 3420)):
@@ -129,8 +129,7 @@ for choice, size in enumerate((3420, 2737, 2054, 220, 3420)):
 exercise([1, 2, 0, 0], 15, 8, "SB", 9, cache=3420)
 exercise([1, 2, 0, 0], 3, 8, "SBSA", 8)
 exercise([1, 2, 0, 0], 3, 8, "SBR", 9, 1, 10, "N/A")
-exercise([1, 2, 0, 0], 3, 8, "STB", 8, cache=684, active=[1,0,0,0])
-exercise([1, 2, 0, 0], 3, 8, "TBTBB", 9)
+exercise([1, 2, 0, 0], 3, 8, "STB", 9, cache=684)
 exercise([10, 1, 0, 0], 15, 8, "BSAR", 8, 1, 10, 2737)
 exercise([1, 0, 0, 1], 0, 8, "SBR", 8, cache="N/A")
 exercise([1, 0, 0, 1], 3, 8, "IDR", 11, 1, 9, "N/A")

@@ -63,11 +63,7 @@ slot:
     adc #5
     bne model
 showPhysical:
-    lda disabled,x
-    beq :+
-    lda #9
-    bne model
-:   lda profiles,x
+    lda profiles,x
     cmp #PROFILE_1571
     bcc model
     sbc #PROFILE_1571-4
@@ -137,12 +133,9 @@ model:
     bpl :--
     ldx #39
 :   lda actions,x
-    ldy typePending
-    beq :+
-    lda toggleKeys,x
-:   sta screen+40*11,x
+    sta screen+40*11,x
     dex
-    bpl :--
+    bpl :-
     ldx #11
 :   lda #' '
     ldy inputChoice
@@ -210,18 +203,6 @@ calibrateKey:
     jsr waitRelease
     jmp calibrate
 scanDrives:
-    lda #$fb
-    jsr contacts
-.export typeKey
-typeKey:
-    and #$40               ; T
-    bne scanSlots
-    jsr waitRelease
-    lda typePending
-    eor #1
-    sta typePending
-    jmp redraw
-scanSlots:
     ldx #5
 :   lda rows,x
     jsr contacts
@@ -237,20 +218,6 @@ pressed:
     beq startBoot
     cpx #4
     beq toggle
-    lda typePending
-    beq selectBoot
-    LoadB typePending, 0
-    txa
-    ora #8
-    cmp bootUnit+1
-    beq released
-    lda profiles,x
-    ldy disabled,x
-    sta disabled,x
-    tya
-    sta profiles,x
-    jmp released
-selectBoot:
     lda profiles,x
     beq released
     txa
@@ -265,7 +232,6 @@ toggle:
     beq noAction
     ldx #1
 :   lda profiles,x
-    ora disabled,x
     beq assign
     inx
     cpx #4
@@ -364,8 +330,6 @@ cancelTimer:
     bpl :-
     clc                     ; scan the same key normally
     rts
-typePending: .byte 0
-disabled: .res 4,0
 cacheRequest: .byte 0
 ; Layout 0..3 follows the RAM disk selection on 1 MiB. Layout 4
 ; covers three expansion banks on 256 KiB without a RAM disk.
@@ -429,14 +393,12 @@ timerText: .byte " AUTO START IN 10 S   ANY KEY TO STOP   "
     .assert *-timerText = 40, error, "timer row width"
 title:     .byte "          GEOS PLUS/4  STARTUP          "
 choices:   .byte "   A  #8     B  #9     C  #10    D  #11 "
-actions: .byte "   A-D  BOOT       T  DRIVE ON/OFF      "
+actions: .byte "   A-D  SELECT BOOT DRIVE               "
 ramOption: .byte "   R    RAM DRIVE                       "
     .assert *-title = 160, error, "setup row width"
 returnText: .byte "             RETURN  START              "
 memoryOption: .byte "            HANNES                      "
 cacheOption: .byte "   S    SHADOW LRU       SECTORS        "
-toggleKeys: .byte " A-D ON/OFF EXCEPT BOOT     T CANCEL    "
-    .assert *-toggleKeys = 40, error, "drive toggle row width"
 ramNames: .byte "OFF     ","RAM1541 ","RAM1571 ","RAM1581 "
 memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
 capacities: .byte "3420","2737","2054"," 220"," 684","OFF ","N/A "
@@ -444,7 +406,7 @@ inputOption: .byte "   I    INPUT                           "
 inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","LIGHTPEN"
 calLabel: .byte "K  CALIBRATE"
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
-    .byte " RAM1541"," RAM1571"," RAM1581","   OFF  "
+    .byte " RAM1541"," RAM1571"," RAM1581"
 .repeat 26,i
     .charmap $41+i,$41+i
 .endrepeat
