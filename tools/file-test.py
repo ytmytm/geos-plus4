@@ -93,8 +93,11 @@ if ram:
     groups = trace.read_text().lower().split("trace: 1  c:$cf6c")[1:]
     assert len(groups) == 3
     for group, selector in zip(groups, (None, 1, 0)):
-        calls = re.findall(r"\.c:cf6c .*? a:[89]([0-9a-f])", group)
-        assert set(calls) == (set() if selector is None else {f"{selector:x}"}), calls
+        # Lookup ($90) and sector drop ($98) carry the owner in bits 0-1.
+        # Fill ($A0) uses the pending key from the previous lookup.
+        calls = {int(a, 16) for a in re.findall(r"\.c:cf6c .*? a:(..)", group)}
+        expected = set() if selector is None else {0x90 | selector, 0x98 | selector, 0xa0}
+        assert calls == expected, calls
 if ram:
     assert state[5:9] == bytes([1, 1, 128+ram, 0]), state
 if native:
