@@ -99,7 +99,17 @@ for x, y, down in [(4, 5, True), (-2, -4, False), (120, 80, False), (-100, -60, 
     send(y & 63)
     assert sample(0, 0) == (old[0]+x, old[1]+y)
     assert m[0x8505] == (0 if down else 128)
-print("NST counter wrap and serial IRQ packet recovery, axes and buttons OK")
+# The last event held the button down. A release must survive a lost Y
+# byte and a subsequent packet must not inherit the partial X movement.
+before = sample(0, 0)
+send(0x40)
+send(7)
+assert sample(0, 0) == before and m[0x8505] == 128
+send(0x40)
+send(0)
+send(0)
+assert sample(0, 0) == before and m[0x8505] == 128
+print("NST counter wrap, serial IRQ recovery and release on a partial packet OK")
 
 
 def startup(selected, saved, corrupt=False):

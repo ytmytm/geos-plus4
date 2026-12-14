@@ -49,6 +49,12 @@ irq:
     bne done
 sync:
     sta header
+    ; Button state is complete even if the ACIA loses an axis byte.
+    and #$20
+    eor #$20
+    asl
+    asl
+    sta lmb
     lda #1
     sta phase
     bne done
@@ -60,12 +66,6 @@ bad:
     jmp reset
 finish:
     sta lowY
-    lda header
-    and #$20
-    eor #$20
-    asl
-    asl
-    sta lmb
     lda header
     asl
     asl
