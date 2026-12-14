@@ -69,7 +69,7 @@ def exercise(profiles, banks, start, keys, expected, ram, offer):
         cpu.step()
     assert cpu.pc == 0x100d and cpu.sp == 255 and m[unit] == expected
     assert m[0xff14:0xff1a] == list(range(6)) and m[0xfd30] == 255
-    assert m[labels["inputChoice"]] == keys.count("I") % 3
+    assert m[labels["inputChoice"]] == keys.count("I") % 5
     assert m[0x600] == (82 if ram else 0)
     assert m[base:base+4] == profiles
 

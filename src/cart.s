@@ -290,12 +290,19 @@ installReal:
 installSD:
     overlay tcbm
 
+.import __CONFIG_LOAD__, __CONFIG_SIZE__
+    .include "pc-config.s"
+.segment "START"
 installPointer:
     lda inputChoice
     beq :+
     copy __INPUT_LOAD__, $fb80, __INPUT_SIZE__
     lda inputChoice
     sta Pointer::mode
+    cmp #3
+    bcc :+
+    copy __CONFIG_LOAD__, Config::pcBoot, __CONFIG_SIZE__
+    LoadW $09a7, Config::pcBoot
 :   rts
 .assert __INPUT_SIZE__ >= 256, lderror, "pointer copy size"
 
@@ -367,6 +374,7 @@ profiles: .res 4,0
 .export inputChoice
 inputChoice: .byte 0
 cacheMode: .byte 0
+calibration: .res 8,0
 
 .segment "PROBE"
     .include "probe.s"
@@ -559,6 +567,7 @@ doubleSide: .byte "U0>M1"
     .include "ram-init.s"
     .segment "MENU"
     .include "setup.s"
+    .include "calibrate.s"
 .assert __PROBE_SIZE__ >= 256, lderror, "probe size"
 .assert __BRIDGE_SIZE__ < 256, lderror, "bridge size"
 

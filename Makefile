@@ -246,3 +246,7 @@ input-vice:
 
 input-cart-test: input-vice
 	python3 tools/input-cart-test.py
+
+.PHONY: pc-input-test
+pc-input-test: input-cart-test pair
+	python3 tools/pc-input-test.py

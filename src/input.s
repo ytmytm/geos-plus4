@@ -27,7 +27,7 @@ sample:
     lda buttons
     ldx mode
     cpx #2
-    beq padButton
+    bcs padButton
     and #$10
     asl
     asl
@@ -48,6 +48,9 @@ axes:
     lda mode
     cmp #2
     beq tablet
+    bcc relative
+    jmp analog
+relative:
     ldx #1
 :   lda potX,x
     and #$7e
@@ -68,6 +71,7 @@ positive:
     sta dx,x
     dex
     bpl :-
+move:
     bit mouseOn
     bpl slow
     lda #0
@@ -154,4 +158,60 @@ tablet:
     sta mouseYPos
 lifted:
     rts
+
+; For each axis subtract its own idle boundary and round the speed up.
+; On a PC stick higher Y means down. GEOS relative Y is positive up.
+analog:
+    ldx #1
+axis:
+    lda potX,x
+    cmp limits,x
+    bcc lower
+    sbc limits+2,x
+    bcc neutral
+    beq neutral
+    inx
+    inx
+    bne scale
+lower:
+    eor #$ff
+    sec
+    adc limits,x
+scale:
+    ldy #0
+:   iny
+    sec
+    sbc divisors,x
+    bcc velocity
+    beq velocity
+    cpy #8
+    bne :-
+velocity:
+    txa
+    cmp #2
+    bcc negative
+    dex
+    dex
+    tya
+    bne store
+negative:
+    tya
+    eor #$ff
+    clc
+    adc #1
+    bne store
+neutral:
+    lda #0
+store:
+    sta dx,x
+    dex
+    bpl axis
+    lda #0
+    sec
+    sbc dy
+    sta dy
+    jmp move
+    .export limits
+limits: .byte 122,122,134,134
+divisors: .byte 16,16,16,16
 .endscope

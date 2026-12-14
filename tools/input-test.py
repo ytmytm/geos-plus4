@@ -17,7 +17,7 @@ def sample(x, y, buttons=255, entry=0xfb86):
     m[0xfd80] = buttons
     cpu.pc = entry
     cpu.stPushWord(0x3fff)
-    for _ in range(160):
+    for _ in range(360):
         if cpu.pc == 0x4000:
             break
         cpu.step()
@@ -48,3 +48,15 @@ assert sample(225, 249) == (315, 0) and m[0x8505] == 128
 assert sample(255, 255) == (315, 0)
 assert sample(46, 250) == (315, 0)
 print("SID cartridge 1351 wrap, bounds, KoalaPad axes, lift and button events OK")
+
+# Independent dead bands and gains for negative and positive travel.
+m[base+9] = 3
+sample(128, 128, entry=base)
+offset = labels["limits"]
+m[offset:offset+8] = [120, 122, 132, 134, 10, 8, 12, 14]
+for x, y, dx, dy in [(120,122,0,0), (132,134,0,0), (119,121,-1,-1),
+                     (100,98,-2,-3), (156,176,2,3), (255,0,8,-8), (0,255,-8,8)]:
+    m[0x3a:0x3d] = [100, 0, 100]
+    assert sample(x, y) == (100+dx, 100+dy), (x, y, m[0x3a:0x3d])
+assert sample(128, 128, 251) == (92, 108) and m[0x8505] == 0
+print("PC stick idle, per-direction gains, clipping and fire OK")
