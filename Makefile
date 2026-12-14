@@ -159,6 +159,9 @@ iec-test: pair
 
 .PHONY: shadow-test
 shadow-test: pair
+	for model in 1541 1551 1571 1581; do \
+		python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" $$model 256 --switch || exit 1; \
+	done
 	python3 tools/accessory-test.py "$(VICE_BUILD)/src/xplus4"
 	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1541 256
 	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1551 256

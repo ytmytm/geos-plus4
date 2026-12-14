@@ -6,6 +6,12 @@
 .export first, second, done
     sei
     jsr readTwice
+.ifdef SWITCH
+    jsr visitB
+    jsr returnA
+    jsr readTwice
+    jsr visitB
+.endif
 first:
     ; Let the emulated write-protect sensor settle after monitor attachment.
     ldy #6
@@ -16,6 +22,9 @@ first:
     bne :--
     dey
     bne :--
+.ifdef SWITCH
+    jsr returnA
+.endif
     jsr readTwice
 second:
     inc $5102
@@ -41,3 +50,20 @@ readTwice:
     stx $5201
     MoveB SHADOW_HIT, $5205
     rts
+
+.ifdef SWITCH
+visitB:
+    lda #9
+    jsr SetDevice
+    stx $5207
+    jsr OpenDisk
+    stx $5208
+    rts
+returnA:
+    lda #8
+    jsr SetDevice
+    stx $5209
+    jsr OpenDisk
+    stx $520a
+    rts
+.endif

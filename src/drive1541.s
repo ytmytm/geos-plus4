@@ -16,8 +16,13 @@ enableShadow: .byte 0       ; set by the loader after the Hannes probe
 start:
     php
     sei
+    ; DOS IRQ $F9A2 latches write-protect transitions while turbo is off.
+    lda $1c
+    beq :+
+    lda #0
+    sta $1c
     jsr invalidate
-    PushB $49
+:   PushB $49
     lda $180f
     and #$df
     sta $180f

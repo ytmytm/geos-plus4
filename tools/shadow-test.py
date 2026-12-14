@@ -1,14 +1,23 @@
-"""Swap same-ID images under an active turbo server."""
+"""Swap same-ID images while A is active or serving DOS during a visit to B."""
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
 import re
 from setup_return import setup_return
 
-model, ram = sys.argv[2:]
+model, ram = sys.argv[2:4]
+switch = "--switch" in sys.argv
+partner = []
 ext = {"1571": "d71", "1581": "d81"}.get(model, "d64")
 work = Path(f"build/shadow-{model}-{ram}")
+if switch:
+    work = work.with_name(work.name+"-switch")
 work.mkdir(exist_ok=True)
+if switch:
+    other = work/"other.d64"
+    other.write_bytes(Path("build/GEOS.D64").read_bytes())
+    partner = ["+trapdevice9", "-drive9type", "1541" if model == "1551" else "1551",
+               "-drive9truedrive", "-9", other.resolve()]
 image = bytearray(Path("build/GEOS."+ext.upper()).read_bytes())
 for n in (1, 2):
     image[2] = n
@@ -20,7 +29,7 @@ def labels(path):
             (line.split() for line in path.read_text().splitlines())}
 
 
-run(["ca65", "src/shadow-test.s", "-o", work/"test.o"], check=True)
+run(["ca65", *(["-D", "SWITCH"] if switch else []), "src/shadow-test.s", "-o", work/"test.o"], check=True)
 run(["ld65", "-C", "src/iec-test.cfg", work/"test.o", "-o", work/"test.bin",
      "-Ln", work/"test.lbl"], check=True)
 symbols = labels(work/"test.lbl")
@@ -28,7 +37,7 @@ commands = ["break $d90a", "g", "delete", "> $055d $08 $12", setup_return("S"),
             "break $c2f6", "g", "delete"]
 trace = work/"pages.trace"
 trace.write_text("")
-if ext == "d64":
+if ext == "d64" and not switch:
     # The boot D64 has two pages of icons. Trace lookup and fill requests
     # until the real DeskTop keyboard handler returns to the monitor stub.
     for key in "2121":
@@ -39,7 +48,7 @@ commands += [f'bsave "{work}/mode.bin" 0 $fb55 $fb55']
 for stage in ("first", "second", "done"):
     (work/f"{stage}.bin").unlink(missing_ok=True)
     commands += [f"break ${symbols[stage]:04x}", "g $2000" if stage == "first" else "g",
-                 "delete", f'bsave "{work}/{stage}.bin" 0 $5000 $5206']
+                 "delete", f'bsave "{work}/{stage}.bin" 0 $5000 $520a']
     if stage == "first":
         commands += [f'attach "{work}/2.{ext}" 8']
 if ram == "1024":
@@ -56,10 +65,10 @@ with (work/"vice.log").open("w") as log:
     run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice", "-console",
          "+sound", "-warp", "-c1", "build/geos.bin", "-ramsize", ram,
          "-memoryexphack", "3" if ram == "1024" else "2", "+trapdevice8", "-drive8type", model,
-         "-drive8truedrive", "-8", (work/f"1.{ext}").resolve(), "-initbreak", "reset",
+         "-drive8truedrive", *partner, "-8", (work/f"1.{ext}").resolve(), "-initbreak", "reset",
          "-monlogname", trace.resolve(), "-monlog", "-moncommands", monitor.resolve(), "-limitcycles", "440000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
-if ext == "d64":
+if ext == "d64" and not switch:
     pages = trace.read_text().lower().split(".c:0703 ")[:-1]
     assert len(pages) == 4
     for i, page in enumerate(pages):
@@ -73,11 +82,13 @@ for n, stage in enumerate(("first", "second", "done"), 1):
     result = (work/f"{stage}.bin").read_bytes()
     image[2] = n
     assert result[512:514] == bytes(2), (stage, result[512:])
-    assert result[516:518] == b"\0\1", (stage, result[512:])
+    if switch:
+        assert result[519:523] == bytes(4), (stage, result[512:])
+    assert result[516:518] == bytes([int(switch and stage == "first"), 1]), (stage, result[512:])
     assert result[:512] == image[:256]*2, (stage, result[2], result[258])
 if ram == "1024":
     assert (work/"passes.bin").read_bytes() == bytes([2])
     print("Hannes 1 MiB, 3200 distinct 256-byte patterns through the GEOS ROM bridge OK")
 assert result[514:516] == bytes(2) and result[518] == 0
 assert (work/f"2.{ext}").read_bytes() == image
-print(model, ram, "Hannes shadow miss/hit, same-ID replacement without OpenDisk, write, verify and refill OK")
+print(model, ram, "A/B/A retention and inactive" if switch else "active", "same-ID replacement, write, verify and refill OK")

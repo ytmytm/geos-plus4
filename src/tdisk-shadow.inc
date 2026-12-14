@@ -7,9 +7,13 @@ patch:
 state: .byte SHADOW_RESET
 selector: .byte 0
 idle:
+    ; DOS 318008-01 sets $22 to 1 at $FA5D even outside TDISK.
+    lsr $22
+    bcs invalidate
     lda $01
     and #$10
     bne poll
+invalidate:
     lda #SHADOW_RESET
     sta state
 poll:
@@ -21,11 +25,8 @@ poll:
     cmp #14
     beq query
     bcs idle
-    cmp #2                 ; exit or write
-    beq changed
-    cmp #12
+    cmp #12                ; write, not ExitTurbo
     bne dispatch
-changed:
     ldx #SHADOW_RESET
     stx state
 dispatch:

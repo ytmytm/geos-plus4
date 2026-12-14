@@ -30,7 +30,16 @@ start:
     jsr turnaround
     lda #1
     jsr sendByte
-    jmp invalidate
+.ifdef D81
+    jmp loop                ; PA7 retains a change until the next seek
+.else
+    ; DOS IRQ $F9A2 -> $A634 -> $AB96 records transitions during ExitTurbo.
+    lda $1c
+    beq loop
+    lda #0
+    sta $1c
+    beq invalidate
+.endif
 change:
     sta $77
     eor #$60
