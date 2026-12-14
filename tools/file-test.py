@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
+import re
 from setup_return import setup_return
 
 ram = int(sys.argv[2][-1]) if len(sys.argv) > 2 and sys.argv[2].startswith("ram") else 0
@@ -42,7 +43,8 @@ for number, kind in enumerate((*kinds, "0", "0"), 8):
     disk.write_bytes(image)
     flags.extend([f"-drive{number}truedrive", f"-{number}", disk.resolve()])
 commands = ["break $d90a", "g", "delete", f"> $ae ${boot:02x}"]
-commands += ["> $055d $08 $12", setup_return("SC"+"R"*ram if ram else "" if native else "CR")]
+keys = ("CR", "SBSCR", "SCRR", "SCRRR")[ram]
+commands += ["> $055d $08 $12", setup_return("" if native else keys)]
 (work/"boot.bin").unlink(missing_ok=True)
 summary = work/"summary.bin"
 summary.unlink(missing_ok=True)
@@ -55,6 +57,8 @@ for unit in units:
     pattern = bytes((i*37+unit) & 255 for i in range(509))
     src = work/f"data{unit}.bin"
     src.write_bytes(pattern)
+    if ram in (1, 2):
+        commands.append("trace exec $cf6c")
     commands.extend([f"> $4fff ${unit:02x}", f'bload "{src}" 0 $5000',
                      "fill $5300 $58ff $ff", "fill $5900 $59ff $00",
                      f"break ${done}", "g $2000", "delete", "bank ram",
@@ -64,11 +68,13 @@ monitor.write_text("\n".join(commands+["quit", ""]))
 memory = ["-ramsize", "64"] if native else ["-ramsize", "256", "-memoryexphack", "2"]
 if ram:
     memory = ["-ramsize", "1024", "-memoryexphack", "3"]
+trace = work/"shadow.trace"
+trace.write_text("")
 with (work/"vice.log").open("w") as log:
     run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice", "-console",
          "+sound", "-warp", *memory,
          "-c1", "build/geos.bin", *flags, "-initbreak", "reset",
-         "-moncommands", monitor.resolve(), "-limitcycles", "300000000"],
+         "-monlogname", trace.resolve(), "-monlog", "-moncommands", monitor.resolve(), "-limitcycles", "300000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=110)
 state = (work/"boot.bin").read_bytes()
 assert state[0] == boot
@@ -76,7 +82,14 @@ info = summary.read_bytes()
 assert b"Loading DESK TOP from "+bytes([65+boot-8])+b"\x1b" in info
 assert b"Input   Joystick" in info
 assert b"Hannes   "+(b"1024 KB" if ram else b"None" if native else b"256 KB") in info
-assert b"Shadow   "+(b"ON" if ram in (1, 2) else b"OFF") in info
+assert b"Shadow   "+(b"OFF ", b"AB--", b"A---", b"OFF ")[ram] in info
+if ram in (1, 2):
+    # Each drive returns its assigned bank. RAM never calls the cache.
+    groups = trace.read_text().lower().split("trace: 1  c:$cf6c")[1:]
+    assert len(groups) == 3
+    for group, selector in zip(groups, (None, 1, 0) if ram == 1 else (None, 15, 6)):
+        calls = re.findall(r"\.c:cf6c .*? a:[89]([0-9a-f])", group)
+        assert set(calls) == (set() if selector is None else {f"{selector:x}"}), calls
 if ram:
     assert state[5:9] == bytes([1, 1, 128+ram, 0]), state
 if native:

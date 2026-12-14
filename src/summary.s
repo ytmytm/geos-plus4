@@ -72,8 +72,20 @@ driveName: .res 8,0
     bne :-
     lda cacheMode
     beq :+
-    LoadW cache, 'O' + 256*'N'
-    LoadB cache+2, ' '
+    ldx #3
+cacheSlot:
+    lda cacheBanks,x
+    beq inactive
+    txa
+    clc
+    adc #'A'
+    bne putLetter
+inactive:
+    lda #'-'
+putLetter:
+    sta cache,x
+    dex
+    bpl cacheSlot
 :   jsr i_PutString
     .word 40
     .byte 32,BOLDON,"GEOS 3.53   PLUS/4",PLAINTEXT,0
@@ -85,7 +97,7 @@ memory: .res 8,0
     jsr i_PutString
     .word 176
     .byte 98,"Shadow   "
-cache: .byte "OFF",0
+cache: .byte "OFF ",0
     jsr i_PutString
     .word 40
     .byte 116,"Input   "
