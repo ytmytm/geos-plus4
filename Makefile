@@ -204,13 +204,16 @@ phoenix-test: cart
 	python3 tools/phoenix-test.py "$(VICE_BUILD)/src/xplus4"
 
 .PHONY: native-drivers native-sector-test
-native-drivers:
-	mkdir -p build
+native-drivers: check
+	ca65 -g -D NATIVE src/iec1541.s -o build/iec1571.o
+	ld65 -C src/iec1541.cfg build/iec1571.o -o build/iec1571.overlay -m build/iec1571.map -Ln build/iec1571.lbl
+	ca65 -g -D NATIVE -D D81 src/iec1541.s -o build/iec1581.o
+	ld65 -C src/iec1541.cfg build/iec1581.o -o build/iec1581.overlay -m build/iec1581.map -Ln build/iec1581.lbl
 	ca65 -g src/drive-native.s -o build/drive1571.o
 	ld65 -C src/drive1541.cfg build/drive1571.o -o build/drive1571.bin -m build/drive1571.map
 	ca65 -g -D D81 src/drive-native.s -o build/drive1581.o
 	ld65 -C src/drive1541.cfg build/drive1581.o -o build/drive1581.bin -m build/drive1581.map
 
-native-sector-test: iec-driver native-drivers
+native-sector-test: native-drivers
 	python3 tools/native-test.py "$(VICE_BUILD)/src/xplus4" 1571
 	python3 tools/native-test.py "$(VICE_BUILD)/src/xplus4" 1581

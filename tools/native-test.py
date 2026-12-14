@@ -37,8 +37,7 @@ delete
 bank ram
 bload "{drive}" 0 $5306
 bload "{fixture}" 0 $2000
-bload "build/iec1541.overlay" 0 $9000
-> $9573 ${tracks+1:02x}
+bload "build/iec{model}.overlay" 0 $9000
 bank default
 break ${labels["exchangeMedia"]}
 g $2000

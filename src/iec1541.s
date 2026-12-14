@@ -1,14 +1,35 @@
-; GEOS D64 overlay for the Plus/4 and the resident 1541 turbo server.
+; GEOS IEC overlays. D64 keeps the shared binary routines at fixed offsets.
+; The native D71 and D81 builds link their own geometry after the transport.
 .setcpu "6502"
 .include "geos.inc"
 .include "iec1541.inc"
 .include "hannes.inc"
 ; Verify bypasses the drive-side shadow tags.
+.ifndef NATIVE
 checkParams = $956c         ; shared D64 track check
+.endif
 VERIFY_BLOCK = 4
 ENTER_ONLY = $ff
 .code
 base:
+.ifdef NATIVE
+    .word $97dd, $97dd, leave, leave, enter, changeUnit, newDisk
+    .word readSector, writeSector, verify, __OpenDisk, readSector, writeSector
+    .word __GetDirHead, __PutDirHead, __GetFreeDirBlk, __CalcBlksFree
+    .word __FreeBlock, __SetNextFree, __FindBAMBit, __NxtBlkAlloc
+    .word __BlkAlloc, __ChkDkGEOS, __SetGEOSDisk
+    jmp _Get1stDirEntry
+    jmp _GetNxtDirEntry
+    jmp _GetBorder
+    jmp _AddDirBlock
+    jmp _ReadBuff
+    jmp _WriteBuff
+    jmp newDisk
+    jmp newDisk
+    .assert *-base = $48, error, "Plus/4 Add2 slot"
+    jmp $96d2
+borderFlag: .byte 0
+.else
 .macro keep first, last
     .assert *-base = first-DISK_BASE, error, "D64 code offset"
     .incbin "build/tcbm2sd.overlay", first-DISK_BASE, last-first
@@ -22,6 +43,7 @@ base:
     .word verify
     keep $9014, $904d
 
+.endif
 ; These two routines execute in common RAM at $0100 with IRQ masked.
 ; The first uses the Plus/4 318004-05 serial routines for M-E.
 gateway:
@@ -43,6 +65,7 @@ gateway:
 command: .byte "M-E"
     .word TURBO_ENTRY
 gateSize = *-gateway
+.ifndef NATIVE
 shadowGate:
     ldy #0
 :   lda (r4),y
@@ -57,6 +80,7 @@ shadowOp:
     bne :-
     rts
     .assert *-shadowGate <= gateSize, error, "shadow bridge size"
+.endif
 page: .byte 0
 ; Save the original stack-page contents before either bridge is installed.
 runGate:
@@ -77,6 +101,7 @@ runGate:
     dex
     bpl :-
     rts
+.ifndef NATIVE
 copyShadow:
     ora #$80
     sta shadowOp+2
@@ -92,6 +117,7 @@ copyShadow:
     pad $90d2
     jmp newDisk
     keep $90d5, $923e
+.endif
 newDisk:
     lda #TURBO_INIT
     bne request
@@ -112,8 +138,16 @@ ticks: .word 0
 renumber:
     ora #TURBO_LISTEN
     jmp request
+.ifndef NATIVE
     pad $925e
     keep $925e, $9270
+.else
+_ReadBuff:
+    LoadW r4, diskBlkBuf
+readSector:
+    jsr checkParams
+    bcc invalid
+.endif
     lda #TURBO_READ
     bne request
 
@@ -160,9 +194,15 @@ leave:
     ldx previousX
 :   rts
 previousX: .byte 0
+.ifndef NATIVE
     pad $92ca
     rts
     keep $92cb, $92d8
+.else
+_WriteBuff:
+    LoadW r4, diskBlkBuf
+writeSector:
+.endif
     jsr checkParams
     bcc invalid
     lda #TURBO_WRITE
@@ -213,9 +253,11 @@ park:
 reject:
     ldx #DEV_NOT_FOUND
     rts
+.ifndef NATIVE
     pad $9331
     keep $9331, $957a
 
+.endif
 transaction:
     sta op
     php
@@ -303,6 +345,7 @@ failed:
     bne finish
 read:
     jsr receive
+.ifndef NATIVE
     and #$7f
     cmp #$74
     bcc normal
@@ -313,6 +356,7 @@ read:
     bmi shadow
     bpl fill
 normal:
+.endif
     cmp #1
     bne result
 fill:
@@ -324,10 +368,14 @@ fill:
     sta (r4),y
     iny
     bne :-
+.ifndef NATIVE
     lda page
     beq success
 shadow:
     jmp copyShadow
+.else
+    beq success
+.endif
 compare:
     lda #0
     sta mismatch
@@ -393,4 +441,10 @@ tick:
     sta _turboFlags,y
     jmp failed
 :   rts
+.ifdef NATIVE
+    .include "native-fs.inc"
+    .out .sprintf("Native overlay free: %d", $6d2-(*-base))
+    .res $6d2-(*-base), $ea
+.else
     pad $96d2
+.endif
