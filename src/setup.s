@@ -3,7 +3,7 @@
 .export setup, setupWait, setupKey, calInputKey, timerKey, calibrateKey
 screen = $6400
 colors = $6000
-timerLine = screen+40*22
+timerLine = screen+40*21
 keyColor = $77              ; yellow
 valueColor = $75            ; green
 titleColor = $63            ; cyan
@@ -13,18 +13,20 @@ titleColor = $63            ; cyan
 .endrepeat
 timerText:    .byte "AUTO START IN 10 S   ANY KEY TO STOP"
 title:        .byte "GEOS PLUS/4  STARTUP"
+credit:       .byte StartupCredit
+creditCol = (40-.sizeof(credit))/2
 choices:      .byte "A  #8     B  #9     C  #10    D  #11"
 actions:      .byte "A-D  SELECT BOOT DRIVE"
 ramOption:    .byte "R    RAM DRIVE"
 returnText:   .byte "RETURN  START"
 memoryOption: .byte "HANNES"
 cacheOption:  .byte "S    CACHE"
-sectorsText:  .byte "SECTORS"
+sectorsText:  .byte " SECTORS "
 inputOption:  .byte "I    INPUT"
 calLabel:     .byte "K    CALIBRATE"
-ramNames: .byte "OFF     ","RAM1541 ","RAM1571 ","RAM1581 "
+ramNames: .byte "OFF       ","RAM1541 ","RAM1571 ","RAM1581 "
 memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
-capacities: .byte "3420","2737","2054"," 220"," 684","OFF ","N/A "
+capacities: .byte "3420","2737","2054","220 ","684 ","OFF ","N/A "
 inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","LIGHTPEN"
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
     .byte " RAM1541"," RAM1571"," RAM1581"
@@ -43,6 +45,12 @@ models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581 
 
 setup:
     setupText timerLine+1, timerText
+    setupText screen+40*23+creditCol, credit
+    lda #titleColor
+    ldx #.sizeof(credit)-1
+:   sta colors+40*23+creditCol,x
+    dex
+    bpl :-
     LoadB bootSeconds, 10
 show:
     setupText screen+40*1+10, title
@@ -73,8 +81,8 @@ noMemoryOptions:
     dex
     bpl :-
     lda #valueColor
-    sta colors+40*22+15
-    sta colors+40*22+16
+    sta colors+40*21+15
+    sta colors+40*21+16
     ldx #9
 :   sta colors+40*3+21,x
     sta colors+40*13+20,x
@@ -153,39 +161,52 @@ model:
     bpl slot
     lda hannesBanks
     beq commonOptions
+    ; OFF occupies the full field. Active drives start with the slot letter.
+    ldx #0
     ldy #0
-    lda #' '
-    sta screen+40*13+20
     lda ramUnit
-    beq :+
+    beq copyRamName
     sec
     sbc #7
     sta screen+40*13+20
+    lda #' '
+    sta screen+40*13+21
+    ldx #2
     lda ramChoice
     asl
     asl
     asl
+    ora #2
     tay
-:   ldx #0
-:   lda ramNames,y
-    sta screen+40*13+22,x
+copyRamName:
+    lda ramNames,y
+    sta screen+40*13+20,x
     iny
     inx
-    cpx #8
-    bne :-
+    cpx #10
+    bne copyRamName
     ldx #3
 :   lda cacheSize,x
     sta screen+40*11+20,x
     dex
     bpl :-
-    ldx #6
-:   lda #' '
-    ldy cacheMode
+    ; The fourth cell already separates a three-digit count from SECTORS.
+    ldy #7
+    lda cacheSize+3
+    cmp #' '
+    bne :+
+    iny
+:   ldx #7
+copySuffix:
+    lda cacheMode
     beq :+
-    lda sectorsText,x
-:   sta screen+40*11+25,x
+    lda sectorsText,y
+    bne :++
+:   lda #' '
+:   sta screen+40*11+24,x
+    dey
     dex
-    bpl :--
+    bpl copySuffix
 commonOptions:
     ldx #.sizeof(calLabel)-1
 :   lda #' '

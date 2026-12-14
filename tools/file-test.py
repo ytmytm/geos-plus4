@@ -84,9 +84,10 @@ state = (work/"boot.bin").read_bytes()
 assert state[0] == boot
 info = summary.read_bytes()
 assert b"Loading DESK TOP from "+bytes([65+boot-8])+b"\x1b" in info
+assert b"ENHANCED BY YTM/ELYSIUM IN 2026!\x00" in info
 assert b"Input   Joystick" in info
 assert b"Hannes   "+(b"1024 KB" if ram else b"None" if native else b"256 KB") in info
-assert b"Cache    "+(b"N/A ", b"2737", b"2054", b" 220")[ram] in info
+assert b"Cache    "+(b"N/A ", b"2737", b"2054", b"220 ")[ram] in info
 if ram:
     # Each drive returns its assigned bank. RAM never calls the cache.
     groups = trace.read_text().lower().split("trace: 1  c:$cf6c")[1:]

@@ -8,10 +8,10 @@ draw:
     lda #0
     jsr SetPattern
     jsr i_Rectangle
-    .byte 12,168
+    .byte 12,184
     .word 20,299
     jsr i_FrameRectangle
-    .byte 12,168
+    .byte 12,184
     .word 20,299
     .byte $ff              ; inline border pattern at $C742
     lda curDrive
@@ -99,6 +99,9 @@ inputName: .res 8,0
     .word 40
     .byte 152,BOLDON,"Loading DESK TOP from "
 bootLetter: .byte "A",PLAINTEXT,0
+    jsr i_PutString
+    .word 78               ; center the 162-pixel credit in the system font
+    .byte 172,StartupCredit,0
     rts
 slot: .byte 0
 driveX: .byte 40,176,40,176

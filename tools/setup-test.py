@@ -45,7 +45,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
     m[0x8000:0xfc00] = rom[:0x7c00]
     cpu = MPU(memory=m, pc=labels["prepareVideo"])
     key = None
-    timer = 0x6400+40*22
+    timer = 0x6400+40*21
     polls = 0
     manual = False
     contacts = {"A": (253, 4), "B": (247, 16), "C": (251, 16), "D": (251, 4),
@@ -72,6 +72,10 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
         if cpu.pc == labels["setupWait"]:
             assert m[0xff14] == 0x60 and m[0xff06] & 16
             assert m[0x6400+40*1+10:0x6400+40*1+14] == [7,5,15,19]
+            credit = "ENHANCED BY YTM/ELYSIUM IN 2026!".center(40)
+            offset = 40*23
+            assert m[0x6400+offset:0x6400+offset+40] == [ord(c) & 63 for c in credit]
+            assert m[0x6000+offset+4:0x6000+offset+36] == [m[0x6000+40+10]]*32
             for row, col, width in ((5, 3, 1), (5, 13, 1), (5, 23, 1), (5, 33, 1),
                                     (9, 3, 3), (11, 3, 1), (13, 3, 1), (15, 3, 1),
                                     (17, 3, 1), (19, 13, 6)):
@@ -136,11 +140,13 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
     else:
         assert m[0x6400+40*11+8:0x6400+40*11+13] == [3, 1, 3, 8, 5]
         line = 0x6400+40*11+20
-        assert bytes(m[line:line+4]).strip() == bytes(ord(c) & 63 for c in str(cache)), keys
+        capacity = f"{cache} SECTORS" if str(cache).isdigit() else cache
+        assert m[line:line+12] == [ord(c) & 63 for c in capacity.ljust(12)], keys
         line = 0x6400+40*13+20
-        assert m[line] == (unit_ram-7 if ram else 32)
         name = ("OFF", "RAM1541", "RAM1571", "RAM1581")[ram]
-        assert bytes(m[line+2:line+10]).strip() == bytes(ord(c) & 63 for c in name)
+        if ram:
+            name = chr(65+unit_ram-8)+" "+name
+        assert m[line:line+10] == [ord(c) & 63 for c in name.ljust(10)], keys
     line = 0x6400+40*3+21
     size = {0:"NONE",3:"256 KB",15:"1024 KB"}[banks]
     assert m[line:line+8] == [ord(c) & 63 for c in size.ljust(8)]

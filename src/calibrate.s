@@ -12,6 +12,7 @@ calibrate:
     dex
     bpl :-
     lda #$71                ; replace the RETURN highlight with POT values
+    sta colors+40*21+15     ; CONFIRM overlaps the cancelled countdown
     ldx #5
 :   sta colors+40*19+13,x
     dex
