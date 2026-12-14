@@ -90,7 +90,10 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
     offset += 8
     assert table[key] == 8 and table[offset:offset+8] == f"SYS{address}\r".encode()
     ram = bytes(0x900) + (work/"boot.bin").read_bytes()
-    boot = bytearray(Path("build/boot.bin").read_bytes()[2:])
+    boot = bytearray(Path("build/cart-boot.bin").read_bytes()[2:])
+    original = Path("build/boot.bin").read_bytes()[2:]
+    assert boot[:0xb8] == original[:0xb8] and boot[0xe8:] == original[0xe8:]
+    assert original[0xb8:0xbb] == bytes.fromhex("20 ae c1")
     assert boot[0x94:0x97] == bytes.fromhex("20 b0 c2")
     hook = next(int(line.split()[1], 16) for line in Path("build/cart.lbl").read_text().splitlines()
                 if line.endswith(" .initDrives"))

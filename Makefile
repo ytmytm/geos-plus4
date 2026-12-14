@@ -34,8 +34,10 @@ cart: iec-driver native-drivers ram-driver tdisk
 	printf "%s  %s\n" bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195 "$(GEOS_BIN)/geoskernal.bf40-fcff.prg" | sha256sum -c -
 	ca65 --bin-include-dir "$(GEOS_BIN)" src/desktop.s -o build/desktop.o
 	ld65 -C src/desktop.cfg build/desktop.o -o build/high.prg -m build/desktop.map -Ln build/desktop.lbl
+	ca65 src/cart-boot.s -o build/cart-boot.o
+	ld65 -C reference/geos/geosboot.cfg build/cart-boot.o -o build/cart-boot.bin -m build/cart-boot.map
 	exomizer sfx 0x0700 -t4 -n -q -s "lda #0 sta 65286" -o build/system.prg \
-		build/boot.bin "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
+		build/cart-boot.bin "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
 		build/common.prg build/high.prg
 	ca65 src/cart.s -o build/cart.o
 	ld65 -C src/cart.cfg build/cart.o -o build/geos.bin -m build/cart.map -Ln build/cart.lbl

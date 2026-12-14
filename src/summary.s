@@ -1,0 +1,107 @@
+; Disposable GEOS code after the first OpenDisk and before GetFile.
+; The keyboard screen and probe no longer survive here.
+.segment "CONFIG"
+.scope Summary
+draw:
+    .assert * = $1000, lderror, "cart-boot.s summary entry"
+    jsr $c3b6               ; initialize both TED attribute planes before GetFile
+    lda #0
+    jsr SetPattern
+    jsr i_Rectangle
+    .byte 12,168
+    .word 20,299
+    jsr i_FrameRectangle
+    .byte 12,168
+    .word 20,299
+    .byte $ff              ; inline border pattern at $C742
+    lda curDrive
+    clc
+    adc #'A'-8
+    sta bootLetter
+    ldx #3
+drive:
+    stx slot
+    lda driveX,x
+    sta xpos
+    lda driveY,x
+    sta ypos
+    txa
+    clc
+    adc #'A'
+    sta letter
+    lda profiles,x
+    asl
+    asl
+    asl
+    tax
+    ldy #0
+:   lda models,x
+    sta driveName,y
+    inx
+    iny
+    cpy #8
+    bne :-
+    jsr i_PutString
+xpos: .word 0
+ypos: .byte 0
+letter: .byte "A   "
+driveName: .res 8,0
+    .byte 0
+    ldx slot
+    dex
+    bpl drive
+    lda inputChoice
+    asl
+    asl
+    asl
+    tax
+    ldy #0
+:   lda inputs,x
+    sta inputName,y
+    inx
+    iny
+    cpy #8
+    bne :-
+    ldx summaryMemory
+    ldy #0
+:   lda sizes,x
+    sta memory,y
+    inx
+    iny
+    cpy #8
+    bne :-
+    lda cacheMode
+    beq :+
+    LoadW cache, 'O' + 256*'N'
+    LoadB cache+2, ' '
+:   jsr i_PutString
+    .word 40
+    .byte 32,BOLDON,"GEOS 3.53   PLUS/4",PLAINTEXT,0
+    jsr i_PutString
+    .word 40
+    .byte 98,"Hannes   "
+memory: .res 8,0
+    .byte 0
+    jsr i_PutString
+    .word 176
+    .byte 98,"Shadow   "
+cache: .byte "OFF",0
+    jsr i_PutString
+    .word 40
+    .byte 116,"Input   "
+inputName: .res 8,0
+    .byte 0
+    jsr i_PutString
+    .word 40
+    .byte 152,BOLDON,"Loading DESK TOP from "
+bootLetter: .byte "A",PLAINTEXT,0
+    rts
+slot: .byte 0
+driveX: .byte 40,176,40,176
+driveY: .byte 58,58,76,76
+models: .byte "-       ","1541    ","1551    ","TCBM2SD ","RAM1541 "
+    .res 4*8,' '           ; pinned TCBM profiles only exist after swaps
+    .byte "1571    ","1581    ","RAM1571 ","RAM1581 "
+inputs: .byte "Joystick","1351    ","KoalaPad","PC Joy  ","Lightpen"
+sizes: .byte "None    ","256 KB  ","1024 KB "
+.endscope

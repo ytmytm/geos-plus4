@@ -66,7 +66,8 @@ slot:
     cmp #15
     bne :+
     ldy #16
-:   ldx #0
+:   sty summaryMemory
+    ldx #0
 :   lda memoryNames,y
     sta screen+40*5+21,x
     iny

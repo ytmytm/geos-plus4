@@ -276,9 +276,11 @@ installSD:
     overlay tcbm
 
 .import __CONFIG_LOAD__, __CONFIG_SIZE__
+    .include "summary.s"
     .include "pc-config.s"
 .segment "START"
 installPointer:
+    copy __CONFIG_LOAD__, Summary::draw, __CONFIG_SIZE__
     lda inputChoice
     beq :+
     copy __INPUT_LOAD__, $fb80, __INPUT_SIZE__
@@ -290,7 +292,6 @@ noPen:
     sta Pointer::mode
     cmp #3
     bne :+
-    copy __CONFIG_LOAD__, Config::pcBoot, __CONFIG_SIZE__
     LoadW $09a7, Config::pcBoot
 :   rts
 .assert __INPUT_SIZE__ >= 256, lderror, "pointer copy size"
@@ -370,6 +371,7 @@ profiles: .res 4,0
 inputChoice: .byte 0
 .export cacheMode
 cacheMode: .byte 0
+summaryMemory: .byte 0
 saveCalibration: .byte 0
 calibration: .res 8,0
 

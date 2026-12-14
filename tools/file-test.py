@@ -44,8 +44,11 @@ for number, kind in enumerate((*kinds, "0", "0"), 8):
 commands = ["break $d90a", "g", "delete", f"> $ae ${boot:02x}"]
 commands += ["> $055d $08 $12", setup_return("S"+"R"*ram if ram else "" if native else "R")]
 (work/"boot.bin").unlink(missing_ok=True)
+summary = work/"summary.bin"
+summary.unlink(missing_ok=True)
 commands += ["break $09a9", "g", "delete",
              f'bsave "{work}/boot.bin" 0 $8489 $8491',
+             "break $09e8", "g", "delete", f'bsave "{summary}" 0 $1000 $13ff',
              "break $c2f6", "g", "delete", f'bload "{fixture}" 0 $2000']
 for unit in units:
     (work/f"{unit}.bin").unlink(missing_ok=True)
@@ -69,6 +72,11 @@ with (work/"vice.log").open("w") as log:
         stdout=log, stderr=STDOUT, check=True, timeout=110)
 state = (work/"boot.bin").read_bytes()
 assert state[0] == boot
+info = summary.read_bytes()
+assert b"Loading DESK TOP from "+bytes([65+boot-8])+b"\x1b" in info
+assert b"Input   Joystick" in info
+assert b"Hannes   "+(b"1024 KB" if ram else b"None" if native else b"256 KB") in info
+assert b"Shadow   "+(b"ON" if ram else b"OFF") in info
 if ram:
     assert state[5:9] == bytes([1, 1, 128+ram, 0]), state
 if native:
