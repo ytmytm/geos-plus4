@@ -20,7 +20,9 @@ commands = ["break $d90a", "g", "delete", "> $ae 08", "> $055d 08 12", setup_ret
             "> $0700 a9 40 85 0e a9 07 85 0f a9 00 85 02 20 08 c2",
             "> $0740 47 65 6f 57 72 69 74 65 00", "break $2b31", "g $0700", "delete",
             "break $c256", "g", "delete", "trace exec $cf6c",
-            "break $51a8", "g $c22c", "delete", "break $c2f6", "g", "quit"]
+            "break $51a8", "g $c22c", "delete", "break $c2f6", "g", "delete",
+            # Options > BASIC immediately after DoPreviousMenu.
+            "break $ce96", "g $5555", "delete", "break $d90a", "g", "quit"]
 monitor = work/"reload.mon"
 monitor.write_text("\n".join(commands+[""]))
 trace = work/"reload.trace"
@@ -33,6 +35,7 @@ with (work/"vice.log").open("w") as log:
         stdout=log, stderr=STDOUT, check=True, timeout=100)
 log = trace.read_text().lower()
 assert re.search(r"\.c:2b31 .*\.c:c256 .*\.c:51a8 .*\.c:c2f6 ", log, re.S)
+assert re.search(r"\.c:ce96 .*\.c:d90a ", log, re.S)
 calls = re.findall(r"\.c:cf6c .*? a:(..)", log)
 assert calls == ["90", "a0"] + ["90"]*70, calls
-print(model, "read-only GeoWrite to DeskTop,", "one physical header check and 70 cache hits")
+print(model, "read-only GeoWrite to DeskTop,", "one physical header check and 70 cache hits, DeskTop BASIC menu OK")

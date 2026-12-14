@@ -404,7 +404,15 @@ moved:
 slotLow:  .byte $00,$80,$00,$80
 slotHigh: .byte $83,$90,$9e,$ab
 .endif
-original swapEnd, helpLoadCall
+original swapEnd, basicAfterMenu
+.ifdef SPARSE
+    ; Record 4 assumes that the other drive has 1551 routines at $9074 etc.
+    ; ToBASIC already stops the active server through the GEOS vector.
+    jmp ToBASIC
+.else
+original basicAfterMenu, basicAfterMenu+3
+.endif
+original basicAfterMenu+3, helpLoadCall
 .ifdef SPARSE
     jsr loadHelp
 .else

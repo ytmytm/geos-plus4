@@ -155,3 +155,11 @@ On an empty D81 the free-space comparison at $1EA7 correctly saw 3160 blocks. Th
 The native overlays now agree on four bytes at $96CE–$96D1 immediately before Add2. The paired DeskTop copies these bytes to and from $7F00 with the destination maps. They hold the free block count and, on D81, the loaded BAM page and its dirty flag. The remaining 252 bytes of the old third-page scratch area stay untouched.
 
 `make icon-copy-test` uses xplus4 3.10, C1, Hannes 256 KiB and shadow enabled. It replaces joystick polling with decoded pointer edges in the GEOS event loop. Click DESK TOP, wait past the double-click interval, click it again to pick it up, then click B. The test checks $71 transitions from $80 to $C0 to zero, saves screenshots and extracts the result with c1541 after exit. The original D64 on 1541 A remains byte-identical. On 1551, 1571 and 1581 B the header and all six VLIR records match. Directory links relocate and padding after a record's EOF can contain old buffer bytes. Only the logical payload counts toward the comparison.
+
+### Options → BASIC on mixed drives
+
+The menu entry at $5552 calls DoPreviousMenu. At $5555 the original program prepares a load of VLIR record 4 and jumps through $5B55 to $5FE5. With at least two drives the handler selects the partner and issues I:0 using private 1551 calls at $9074, $907E, $9083 and $906E. With one drive it skips this sequence.
+
+On xplus4 3.10, C1, Hannes 256 KiB and disposable GEOS.D64 copies in 1551 A and 1541 B, the trace reached $9074 on B with bytes 03 09 (SLO) and never reached $CE96. The opposite drive order did reach BASIC. The paired DeskTop replaces the call at $5555 (CVT offset $3EF9) with JMP ToBASIC. SetDevice already stops the previous drive and ToBASIC stops the active drive through ExitTurbo.
+
+The desktop-return test starts the menu handler immediately after DoPreviousMenu following a GeoWrite round trip. Both drive orders reached $CE96 and BASIC at $D90A. This change only applies to the paired DeskTop's BASIC menu item.

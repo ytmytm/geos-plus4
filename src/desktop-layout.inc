@@ -54,3 +54,4 @@ iconVolumeName     = $5a09
 helpLoadCall       = $55a3
 loadHelpRecord     = $5423
 skipVolumeCheck    = $55a9
+basicAfterMenu     = $5555
