@@ -116,7 +116,7 @@ Run [`make pcjoy-test`](../tools/pcjoy-test.py) with py65. The test runs both ap
 
 ### Plus/4 calibration
 
-Hold **Space** during detection or use `POKE 1536,83` before launch. Press **I** to cycle through JOYSTICK, 1351, KOALAPAD, PC JOY and PC CAL. Confirm PC CAL with Return. Release the stick and press Return. The [calibrator](../src/calibrate.s) measures 256 POT samples and extends each idle range by two counts at each end. Hold full left, up, right and down in turn, pressing Return each time. Space cancels during the prompts. The final Return requests a save to the selected boot volume.
+In the automatic startup menu press **I** to cycle through JOYSTICK, 1351, KOALAPAD, PC JOY and PC CAL. Confirm PC CAL with Return. Release the stick and press Return. The [calibrator](../src/calibrate.s) measures 256 POT samples and extends each idle range by two counts at each end. Hold full left, up, right and down in turn, pressing Return each time. Space cancels during the prompts. The final Return requests a save to the selected boot volume.
 
 Each direction requires at least eight counts of travel beyond its idle boundary. The divisor is floor(travel / 8). Motion is ceil(distance beyond the boundary / divisor), capped at eight pixels per update. Y increases downwards. Fire is active low on bit 2.
 

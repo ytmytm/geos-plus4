@@ -30,7 +30,7 @@ Assume total capacity includes the base 64 KiB and all extra pages through $FCFF
 
 ## Experimental 1541 shadow
 
-Enter `POKE 1536,72` before the function key to enable a shared eight-sector cache on verified Hannes banks. The loader sets the staged 1541 flag at $5309 (drive $0303). This applies to every detected IEC 1541 for the session. With Space held, R can still request a RAM disk. The cache uses bank $7C pages $F4–$FB above the RAM1541 extent. Only one turbo server owns them at a time. M-E, initialization, writes and failed reads discard tags. The write command always reaches the medium. Command 4 verifies from disk.
+Enter `POKE 1536,72` before the function key to enable a shared eight-sector cache on verified Hannes banks. The loader sets the staged 1541 flag at $5309 (drive $0303). This applies to every detected IEC 1541 for the session. In the startup menu, R can still request a RAM disk. The cache uses bank $7C pages $F4–$FB above the RAM1541 extent. Only one turbo server owns them at a time. M-E, initialization, writes and failed reads discard tags. The write command always reaches the medium. Command 4 verifies from disk.
 
 The drive indexes track and sector tags by sector modulo eight. On a miss it returns $74–$7B and the physical sector. On a hit it returns $F4–$FB alone. Both encode the Hannes page in the low seven bits. The host temporarily installs a transfer loop in the stack page and restores the home bank for every access to the caller's buffer. Drive-side tags fit inside the IEC1541 segment.
 
@@ -40,7 +40,7 @@ The server samples the write-protect sensor in its idle loop and before lookup. 
 
 ## Native 1571, 1581 and 1551 shadow
 
-Use the same `POKE 1536,72` before boot. Hold Space and select R as well to combine shadow with a fresh RAM1541. These three drive models share one active [cache](../src/shadow.s). Restarting the server invalidates the previous contents. The 1541 retains its separate eight pages. TCBM2SD has no sensor protocol here.
+Use the same `POKE 1536,72` before boot. Select R in the menu to combine shadow with a fresh RAM1541. These three drive models share one active [cache](../src/shadow.s). Restarting the server invalidates the previous contents. The 1541 retains its separate eight pages. TCBM2SD has no sensor protocol here.
 
 | Allocation | Cached sectors | Data | Index in bank $7E |
 |---|---:|---|---|
