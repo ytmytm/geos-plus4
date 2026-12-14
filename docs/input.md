@@ -124,9 +124,11 @@ The original adapter drawing in `beamracer-geos/pcjoystick/pcjoystick.txt` conne
 
 Each direction requires at least eight counts of travel beyond its idle boundary. The divisor is floor(travel / 8). Motion is ceil(distance beyond the boundary / divisor), capped at eight pixels per update. Y increases downwards. The runtime pointer uses FIRE 1 on bit 2.
 
-[PC-JOY CONFIG](../src/pc-config.s) is a sequential GEOS APPL_DATA file. The 13-byte payload contains PCJ, version 1, minimum X/Y, maximum X/Y, left/up/right/down divisors and the XOR of those eight calibration bytes. PC JOY reloads this profile after opening the boot disk. The input selection is part of the [RAM preferences](reset.md#relaunch-from-basic). A failed operation leaves the current settings or defaults available. Recalibration validates the existing profile before updating one sector and reading it back. The C64 binary layout differs.
+[PC-JOY CALIB](../src/pc-config.s) is a one-block CBM PRG. The two-byte load address ($00 $78) precedes 13 bytes containing PCJ, version 1, minimum X/Y, maximum X/Y, left/up/right/down divisors and the XOR of those eight calibration bytes. There is no GEOS header, icon or timestamp. The loader ignores the former PC-JOY CONFIG file. Calibrate once with **K** to create the new file.
 
-`make pc-input-test` uses four cold boots with a disposable true-drive 1541 D64. Injected host events alternate both buttons, check the displayed samples against the saved gains and exercise initial save, reload, asymmetric recalibration and reload again. The test compares the disk before and after the single-sector update.
+With PC JOY selected, setup calls KERNAL LOAD ($FFD5, secondary address zero) on the selected boot disk after mounting and before drive code upload. Reserve this filename on trusted boot disks. LOAD writes from $7800 before the loader can check the end address ($780D), signature, version, divisors and checksum. Without a file the driver uses defaults. After calibration, KERNAL SAVE ($FFD8) creates the file or replaces a validated profile with the @0: prefix. A validation or save error displays a warning. Press **Return** to continue with the measured values or defaults. The input selection remains part of the [RAM preferences](reset.md#relaunch-from-basic).
+
+`make pc-input-test` uses disposable D64 copies in xplus4 3.10. Injected host events alternate both buttons and check the displayed samples against the saved gains. Four cold boots on true-drive 1541 A cover creation, reload, asymmetric recalibration and reload again. Two on 1551 B cover creation and reload. The test checks the PRG directory entry, file bytes, KERNAL calls and TED blanking.
 
 ## Current test boundary
 
@@ -148,7 +150,7 @@ Press F2, select PC JOY with I and press K. Leave mouse grab off. Place the host
 
 Mouse position represents stick deflection. Moving farther from center increases the GEOS pointer speed. Return to center to stop, then left-click for FIRE 1. The emulator maps the right button to FIRE 2. This mode uses the absolute GTK pen event path with a neutral region of ±16 emulated pixels per axis. The other virtual pen and physical analog controller modes remain available.
 
-In the Linux GTK3 build of xplus4 3.10 under Xvfb, simulated X11 mouse moves and clicks on the unmodified emulator window completed all five prompts, returned to setup and produced PC-JOY CONFIG on a disposable 1541 D64. Moving diagonally and returning to center moved and stopped the DeskTop pointer. Actual WSLg delivery remains unverified.
+In the Linux GTK3 build of xplus4 3.10 under Xvfb, simulated X11 mouse moves and clicks on the unmodified emulator window completed all five prompts, returned to setup and produced the previous GEOS profile on a disposable 1541 D64. Moving diagonally and returning to center moved and stopped the DeskTop pointer. Actual WSLg delivery remains unverified.
 
 ## Private xplus4 for SID input
 
