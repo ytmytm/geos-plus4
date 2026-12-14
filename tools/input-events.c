@@ -50,3 +50,20 @@ uint8_t __wrap_read_joyport_potx(void)
     input[0] = 0;
     return __real_read_joyport_potx();
 }
+
+void __real_mouse_poll(void);
+void __wrap_mouse_poll(void);
+
+void __wrap_mouse_poll(void)
+{
+    uint8_t *input = mem_ram + 0x5ff0;
+    if (input[0] == 5) {
+        input[0] = 0;
+        if (!enable_capture) {
+            mouse_host_capture(320, 200);
+        }
+        mouse_host_moved(input[1], input[2]);
+        mouse_button(0, input[3]);
+    }
+    __real_mouse_poll();
+}

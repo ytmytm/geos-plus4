@@ -1,0 +1,152 @@
+--- a/src/joyport/mouse.c
++++ b/src/joyport/mouse.c
+@@ -84,6 +84,8 @@
+ /* extern variables (used elsewhere in the codebase) */
+
+ int _mouse_enabled = 0;
++int serial_mouse_enabled;
++uint8_t serial_mouse_buttons;
+
+ /* Use xvic defaults, if resources get registered the factory default will overwrite these */
+ int mouse_type = MOUSE_TYPE_PADDLE;
+@@ -380,6 +382,10 @@
+
+ static void mouse_button_left(int pressed)
+ {
++    if (serial_mouse_enabled) {
++        serial_mouse_buttons = (serial_mouse_buttons & 0x10) | (pressed ? 0x20 : 0);
++        return;
++    }
+     DBG(("mouse_button_left %d type:%d\n", pressed, mouse_type));
+     switch (mouse_type) {
+         case MOUSE_TYPE_DIGITAL:
+@@ -411,6 +417,10 @@
+
+ static void mouse_button_right(int pressed)
+ {
++    if (serial_mouse_enabled) {
++        serial_mouse_buttons = (serial_mouse_buttons & 0x20) | (pressed ? 0x10 : 0);
++        return;
++    }
+     DBG(("mouse_button_right %d\n", pressed));
+     switch (mouse_type) {
+         case MOUSE_TYPE_DIGITAL:
+--- a/src/plus4/plus4acia.c
++++ b/src/plus4/plus4acia.c
+@@ -76,7 +76,60 @@
+
+ #define ACIA_MODE_HIGHEST   ACIA_MODE_NORMAL
+
+-#include "aciacore.c"
++#ifdef HAVE_MOUSE
++#include "mouse.h"
++#include "resources.h"
++#define ACIA_SERIAL_MOUSE
++extern int serial_mouse_enabled;
++extern uint8_t serial_mouse_buttons;
++
++static int16_t serial_x, serial_y;
++static uint8_t previous_buttons, pending;
++
++static void serial_mouse_reset(void)
++{
++    mouse_poll();
++    mouse_get_raw_int16(&serial_x, &serial_y);
++    pending = previous_buttons = 0;
++}
++
++/* Return one Microsoft 7N1 byte per receive alarm. Carry any excess
++   displacement into subsequent packets. VICE Y grows upwards. */
++static int serial_mouse_read(uint8_t *byte)
++{
++    static uint8_t packet[3];
++    if (!pending) {
++        int16_t x, y, dx, dy;
++        uint8_t buttons = _mouse_enabled ? serial_mouse_buttons : 0;
++        mouse_poll();
++        mouse_get_raw_int16(&x, &y);
++        dx = (int16_t)(x - serial_x);
++        dy = (int16_t)(serial_y - y);
++        dx = dx > 127 ? 127 : dx < -128 ? -128 : dx;
++        dy = dy > 127 ? 127 : dy < -128 ? -128 : dy;
++        if (!dx && !dy && buttons == previous_buttons) {
++            return 0;
++        }
++        serial_x += dx;
++        serial_y -= dy;
++        previous_buttons = buttons;
++        packet[0] = 0x40 | buttons | ((dy & 0xc0) >> 4) | ((dx & 0xc0) >> 6);
++        packet[1] = dx & 0x3f;
++        packet[2] = dy & 0x3f;
++        pending = 3;
++    }
++    *byte = packet[3 - pending--];
++    return 1;
++}
++
++static int enable_serial_mouse(const char *param, void *extra)
++{
++    serial_mouse_enabled = 1;
++    return resources_set_int("Mouse", 1);
++}
++#endif
++
++#include "../aciacore.c"
+
+ /* Flag: Do we enable the ACIA RS232 interface emulation?  */
+ static int _acia_enabled = 0;
+@@ -177,6 +230,10 @@
+
+ static const cmdline_option_t acia_cmdline_options[] =
+ {
++#ifdef HAVE_MOUSE
++    { "-serialmouse", CALL_FUNCTION, 0, enable_serial_mouse, NULL, NULL, NULL,
++      NULL, "Feed a Microsoft mouse to the Plus/4 ACIA (1200 baud, 7N1)" },
++#endif
+     { "-acia", SET_RESOURCE, 0,
+       NULL, NULL, "Acia1Enable", (void *)1,
+       NULL, "Enable the ACIA emulation" },
+--- a/src/aciacore.c
++++ b/src/aciacore.c
+@@ -1000,6 +1000,20 @@
+             break;
+         case ACIA_CMD:
+             acia.cmd = byte;
++#ifdef ACIA_SERIAL_MOUSE
++            if (serial_mouse_enabled) {
++                /* A separately powered mouse needs no host port or RTS. */
++                acia_set_handshake_lines();
++                acia.alarm_active_rx = (byte & ACIA_CMD_BITS_DTR_ENABLE_RECV_AND_IRQ) != 0;
++                if (acia.alarm_active_rx) {
++                    serial_mouse_reset();
++                    set_acia_ticks();
++                } else {
++                    alarm_unset(acia.alarm_rx);
++                }
++                break;
++            }
++#endif
+             if ((acia.cmd & ACIA_CMD_BITS_DTR_ENABLE_RECV_AND_IRQ) && (acia.fd < 0)) {
+                 acia.fd = rs232drv_open(acia.device);
+                 /* enable RX alarm */
+@@ -1232,12 +1246,15 @@
+     do {
+         uint8_t received_byte;
+
+-        if (acia.fd < 0) {
+-            break;
+-        }
+-
+-        if (!rs232drv_getc(acia.fd, &received_byte)) {
++#ifdef ACIA_SERIAL_MOUSE
++        if (serial_mouse_enabled) {
++            if (!acia.alarm_active_rx || acia.ctrl != 0x38 || !serial_mouse_read(&received_byte)) {
++                break;
++            }
++        } else
++#endif
++        if (acia.fd < 0 || !rs232drv_getc(acia.fd, &received_byte)) {
+             break;
+         }
+
+         DEBUG_LOG_MESSAGE((acia.log, "received byte: %u = '%c'.",
