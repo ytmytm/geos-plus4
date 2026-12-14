@@ -76,9 +76,9 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 | $E667–$EF31 | 2251 | IEC 1581 installer, 1746 host bytes and 450 drive bytes |
 | $EF32–$F4E2 | 1457 | RAM disk installers, D64 and shared D71/D81 transport |
 | $F4E3–$F5DF | 253 | SHADOW, bank installer and index initialization |
-| $F5E0–$F827 | 584 | CACHECODE, runs at $F400–$F647 in each participating bank |
-| $F828–$FB86 | 863 | CONFIG, runs at $1000–$135E after SFX |
-| $FB87–$FBFF | **121** | Unallocated |
+| $F5E0–$F889 | 682 | CACHECODE, runs at $F400–$F6A9 in each participating bank |
+| $F88A–$FBE8 | 863 | CONFIG, runs at $1000–$135E after SFX |
+| $FBE9–$FBFF | **23** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.

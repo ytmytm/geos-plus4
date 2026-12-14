@@ -47,11 +47,15 @@ A full bank contributes 228 data pages at $1000–$F3FF. The RAM disk consumes e
 
 The [manager](../src/shadow.s) fills sectors on demand. A single circular doubly linked list orders entries by recency. A hit moves its page to the front. A successful miss uses the first free page or evicts the tail. This allows partial caching even when a whole image will not fit. A sequential scan can still evict frequently reused data. A dedicated full-image shadow avoids that competition when there is enough memory.
 
-Each bank contains identical code at $F400–$F647, with 103 bytes left before the index. $F6AF–$F6FF holds live counts by track so a lookup can skip banks. $F700 holds tracks, with zero for unused entries. $F800 combines a six-bit sector and a two-bit server ID. $F900–$FCFF hold previous and next page/bank pairs, with a sentinel at index $FF in bank $7E. The server ID is the original upload slot, so a renumbered drive keeps its identity. $8n invalidates only that server, $9n queries it, and $A0 fills the immediately preceding miss with IRQs masked.
+Each bank contains identical code at $F400–$F6A9, with 5 bytes left before the index. $F6AF–$F6FF holds live counts by track so a lookup can skip banks. $F700 holds tracks, with zero for unused entries. $F800 combines a six-bit sector and a two-bit server ID. $F900–$FCFF hold previous and next page/bank pairs, with a sentinel at index $FF in bank $7E. The server ID is the original upload slot, so a renumbered drive keeps its identity. $8n invalidates only that server, $9n queries it, and $A0 fills the immediately preceding miss with IRQs masked.
 
 ### What survives ExitTurbo
 
-In the local GEOS 64/128 sources (`c128-geos-rom/geos/drv/drv1541.s`), `__OpenDisk` saves driveType and masks off bit 6 before NewDisk and GetDirHead. It physically reads the header. DoCacheVerify compares that block against the expansion copy using REU operation $93 and status bit 5. A mismatch clears the cache and seeds the new header. The 1581 source checks two blocks. The 1571 source in this tree has a different OpenDisk path. This explains how the 1541 can reuse DeskTop without a dedicated turbo command to identify the medium. Comparing headers alone cannot distinguish two clones whose data sectors differ.
+In the local GEOS 64/128 sources (`c128-geos-rom/geos/drv/drv1541.s`), `__OpenDisk` saves driveType and masks off bit 6 before NewDisk and GetDirHead. It physically reads the header. DoCacheVerify compares that block against the expansion copy using REU operation $93 and status bit 5. A mismatch clears the cache and seeds the new header. The 1581 source checks 40/0 and 40/1 and reseeds 40/0–2 on mismatch. The 1571 source in this tree calls NewDisk and GetDirHead without DoCacheVerify. This explains how the 1541 can reuse DeskTop without a dedicated turbo command to identify the medium. Comparing headers alone cannot distinguish two clones whose data sectors differ.
+
+On Plus/4 the [shadow manager](../src/shadow.s) requests physical data for reads into curDirHead ($8200), including GetDirHead calls outside OpenDisk. The 1541, 1551 and 1571 check all 256 bytes of 18/0. For the 1571 this is a project choice. The 1581 checks 40/0 and both BAM sectors (40/2 then 40/1 through the shared $8900 buffer). Checking both BAM sectors accounts for their sequential reuse of a single page. It also incurs a physical read when switching BAM pages.
+
+For an existing reference, the lookup records its bank and page and returns a miss to the transport. After a successful read $A0 compares against that page using CMP abs,Y in the common mover. A match promotes the page without replacing it. A mismatch clears only that owner's entries and seeds the just-read block. If the primary reference was evicted, the next header lookup conservatively clears that owner's remaining entries. A failed transfer never submits $A0 and the next request cancels the comparison.
 
 The Plus/4 servers preserve the pending lookup or reset across ExitTurbo and M-E. Each hit still needs a short exchange with the drive. The Plus/4 1551 extension uses $87 for this query. An unchanged NewDisk, OpenDisk or SetDevice no longer discards that server's pages. A write still invalidates the writing drive and verification reaches the medium.
 
@@ -62,11 +66,11 @@ The Plus/4 servers preserve the pending lookup or reset across ExitTurbo and M-E
 | 1551 318008-01 | $FA41 compares CPU port bit 4 with $24 and sets $22 at $FA5D. TDISK checks both the flag and the current sample. |
 | 1581 318045-02 | CIA $4000 bit 7 stays low after a change until a seek. The server checks it before reusing data. |
 
-A stable write-protect signal is valid on either level. The change flags depend on DOS and the emulated or physical sensor observing a transition. A backend that silently replaces an image without signaling it can return stale data. These tests do not establish that Pi1551 or real hardware signals every change. TCBM2SD has no such shadow protocol.
+A stable write-protect signal is valid on either level. The change flags depend on DOS and the emulated or physical sensor observing a transition. A silent replacement with identical checked blocks can still return stale data. These tests do not establish that Pi1551 or real hardware signals every change. TCBM2SD has no such shadow protocol.
 
-**Regression checks.** `make shadow-test` uses xplus4 3.10, C1, 256 KiB Hannes and separate disposable images. The [switch test](../tools/shadow-test.py) reads T1 S0 on A, opens B and returns to A. All four models gave a miss then a hit before the fix and two hits afterwards. During a second visit to B, the monitor mounts a clone on A with the same header and ID but different T1 S0 data. The test expects a miss, the replacement data and then a hit. B is a 1551 unless A is a 1551, in which case B is a 1541.
+**Regression checks.** `make shadow-test` uses xplus4 3.10, C1, 256 KiB Hannes and separate disposable images. The [switch test](../tools/shadow-test.py) first seeds a deliberately incorrect header in Hannes while leaving the image mounted. OpenDisk must evict a previously cached T1 S0 without another reset from the drive. The [py65 test](../tools/cache-test.py) changes only the last byte of each checked sector while another owner has a live entry. The switch test then reads T1 S0 on A, opens B and returns to A. All four models gave a miss then a hit before the fix and two hits afterwards. During a second visit to B, the monitor mounts a clone on A with the same header and ID but different T1 S0 data. The test expects a miss, the replacement data and then a hit. B is a 1551 unless A is a 1551, in which case B is a 1541.
 
-The [application test](../tools/desktop-return-test.py) boots two protected D64 copies and runs GeoWrite through GetFile to its first dialog. The monitor invokes EnterDeskTop there. On both 1541 and 1551, the trace from $C22C to DeskTop entry $51A8 contains 71 lookups, no resets and no fills. The test confirms the return to MainLoop. It does not exercise saving a document or selecting Quit through the UI.
+The [application test](../tools/desktop-return-test.py) boots two protected D64 copies and runs GeoWrite through GetFile to its first dialog. The monitor invokes EnterDeskTop there. On both 1541 and 1551, the trace from $C22C to DeskTop entry $51A8 contains one physical 18/0 comparison and 70 cache hits, with no reset. The test confirms the return to MainLoop. It does not exercise saving a document or selecting Quit through the UI.
 
 ### Desk accessory swap space
 
@@ -80,7 +84,7 @@ The [bank manager](../src/shadow.s) saves every page touched by the inclusive ac
 
 GEOS uses **two** 1000-byte planes at $9800 and $9C00. See [the BAM conflict](bam.md). In the local VICE 3.10 source, plus4/ted-mem.c sets bit 0 of TED register $13 on a store to $FF3E and clears it on $FF3F. In plus4/ted.c both screen and color pointers follow this CPU ROM selection. plus4/plus4memhannes256k.c changes CPU banks via $FD16. The TED RAM pointers in plus4/plus4mem.c still use base RAM. Reserving extra attribute pages in each expansion bank would not prevent TED fetching ROM.
 
-The [resident gate](../src/device.s) branches directly to Hannes from the stack page at $0100–$011C. The page mover uses $0120–$0140. The shadow path never enables ROM. Actual overlay replacement and starting IEC turbo still use ROM, so these results do not guarantee a flicker-free display during those operations. No physical TED or 6502plus4 test was performed. If hardware also banks TED fetches, reserving both planes would cost eight pages per bank before considering bitmap fetches. Logical sector numbers could stay linear by skipping the gap in the page translation. Three banks of 220 pages would no longer hold a 683-sector RAM1541 with this metadata layout.
+The [resident gate](../src/device.s) branches directly to Hannes from the stack page at $0100–$011C. The page mover uses $011D–$0140. The shadow path never enables ROM. Actual overlay replacement and starting IEC turbo still use ROM, so these results do not guarantee a flicker-free display during those operations. No physical TED or 6502plus4 test was performed. If hardware also banks TED fetches, reserving both planes would cost eight pages per bank before considering bitmap fetches. Logical sector numbers could stay linear by skipping the gap in the page translation. Three banks of 220 pages would no longer hold a 683-sector RAM1541 with this metadata layout.
 
 #### Isolating TED fetches in VICE
 
@@ -104,12 +108,12 @@ The old 1541 cache indexed eight tags by sector modulo eight. Other models share
 
 In VICE 3.10, C1, Hannes 256 KiB, true-drive 1541 and 1551 with separate disposable GEOS.D64 copies, the [monitor test](../tools/shadow-test.py) calls the DeskTop keyboard handler at $5274. Both drives gave the same counts at $CF6C. On the 1541 the previous ROM (7b35c44) issued 30, 12, 16 and 12 stores to $FF3E during the four key handlers. The current build issued zero on either model.
 
-| Page key | Sector queries | New fills |
-|---|---:|---:|
-| 2 | 8 | 7 |
-| 1 | 6 | 0 |
-| 2 | 8 | 0 |
-| 1 | 6 | 0 |
+| Page key | Sector queries | Physical header checks | Other fills |
+|---|---:|---:|---:|
+| 2 | 8 | 1 | 7 |
+| 1 | 6 | 1 | 0 |
+| 2 | 8 | 1 | 0 |
+| 1 | 6 | 1 | 0 |
 
 `make shadow-test` also attaches a second image with the same ID while turbo is active, then checks writes, verification, refill and turbo re-entry on 1541, 1551 (DOS 318008-01), 1571 and 1581. The [capacity check](../src/cache-full-test.s) writes 3200 distinct pages through the ROM bridge on the emulated 1 MiB machine and reads them all back without disk transfers. The py65 test verifies all five layouts, fills the 684-page pool, tests cross-bank eviction and invalidates one server while retaining other entries at the same track and sector. These results do not establish sensor reliability on physical drives, Pi1551 or Arduino.
 
