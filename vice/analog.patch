@@ -1,0 +1,36 @@
+--- a/src/joyport/joystick.c
++++ b/src/joyport/joystick.c
+@@ -173,7 +173,11 @@
+ static int joystick_autofire_mode[JOYPORT_MAX_PORTS] = {0};
+ static int joystick_autofire_speed[JOYPORT_MAX_PORTS] = {0};
+ 
+-static uint8_t joystick_axis_value[2][2] = { {0x80, 0x80}, {0x80, 0x80} };
++static uint8_t joystick_axis_value[JOYPORT_MAX_PORTS][2] = {
++    [JOYPORT_1] = { 0x80, 0x80 },
++    [JOYPORT_2] = { 0x80, 0x80 },
++    [JOYPORT_PLUS4_SIDCART] = { 0x80, 0x80 }
++};
+ 
+ /*! \todo SRT: offset is unused! */
+ 
+@@ -311,6 +315,9 @@
+ 
+ uint8_t joystick_get_axis_value(unsigned int port, unsigned int pot)
+ {
++    if (port >= JOYPORT_MAX_PORTS || pot >= 2) {
++        return 0x80;
++    }
+     return joystick_axis_value[port][pot];
+ }
+ 
+@@ -825,7 +832,9 @@
+ /* POT mapping (used by GTK joystick drivers) */
+ void joy_set_axis_value(joystick_device_t *joydev, joystick_axis_t *axis, int value)
+ {
+-    if ((joydev->joyport == 0 || joydev->joyport == 1) && (axis->mapping.pot > 0)) {
++    if ((joydev->joyport == JOYPORT_1 || joydev->joyport == JOYPORT_2 ||
++         (machine_class == VICE_MACHINE_PLUS4 && joydev->joyport == JOYPORT_PLUS4_SIDCART)) &&
++        axis->mapping.pot > 0 && axis->mapping.pot <= 2 && axis->maximum > axis->minimum) {
+         int range = axis->maximum - axis->minimum;
+         int scaled = (255 * (value - axis->minimum)) / range;
+         /* CAUTION: POT value is in 0-255 range here */
