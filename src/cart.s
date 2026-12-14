@@ -55,7 +55,32 @@ install:
     ldx #0
     jsr $fcfa               ; BASIC KEY via $FF49, return to Phoenix
     sei
+    LoadB $05f0, $d2        ; CHROUT via the same system ROM trampoline
+    ldy #0
+:   lda greeting,y
+    beq showKey
+    jsr printChar
+    iny
+    bne :-
+showKey:
+    lda $fb
+    and #3
+    ora #'0'
+    jsr printChar
+    lda #13
+printChar:
+    sta $05f2
+    tya
+    pha
+    LoadB $05f4, 7
+    lda $fb
+    ldx #0
+    jsr $fcfa
+    sei
+    pla
+    tay
     rts
+greeting: .byte "GEOS 3.53 ON KEY F",0
 
 sysOffset: .byte 0,1578-1525,1546-1525
 keyOffset: .byte 0,8,16

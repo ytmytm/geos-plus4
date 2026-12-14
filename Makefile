@@ -187,4 +187,8 @@ boot-b-test: pair
 # One build of the shared prerequisites per invocation.
 .PHONY: stage-check stage-vice
 stage-check: smoke desktop-test probe-test setup-test device-test hannes-test
-stage-vice: both-test iec-test slots-test ramdisk-test file-test
+stage-vice: phoenix-test both-test iec-test slots-test ramdisk-test file-test
+
+.PHONY: phoenix-test
+phoenix-test: cart
+	python3 tools/phoenix-test.py "$(VICE_BUILD)/src/xplus4"

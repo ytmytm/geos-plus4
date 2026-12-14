@@ -1,0 +1,36 @@
+"""Read the actual BASIC screen and key table after both VICE reset modes."""
+from pathlib import Path
+from subprocess import run, STDOUT
+import sys
+
+work = Path("build/phoenix")
+work.mkdir(exist_ok=True)
+rom = Path("build/geos.bin").read_bytes()
+lo, hi = work/"lo.bin", work/"hi.bin"
+lo.write_bytes(rom[:16384])
+hi.write_bytes(rom[16384:])
+for slot, args in enumerate((["-functionlo", lo, "-functionhi", hi],
+                             ["-c1", "build/geos.bin"], ["-c2", "build/geos.bin"])):
+    commands = ["break $d90a"]
+    dumps = []
+    for mode in ("cold", "0", "1"):
+        if mode != "cold":
+            commands.append(f"reset {mode}")
+        dump = work/f"{slot}-{mode}.bin"
+        dump.unlink(missing_ok=True)
+        dumps.append(dump)
+        commands.extend(["g", f'bsave "{dump}" 0 $055f $0fe7'])
+    monitor = work/"reset.mon"
+    monitor.write_text("\n".join(commands+["quit", ""]))
+    with (work/f"{slot}.log").open("w") as log:
+        run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice",
+             "-console", "+sound", "-warp", *args, "-initbreak", "reset",
+             "-moncommands", monitor.resolve(), "-limitcycles", "12000000"],
+            stdout=log, stderr=STDOUT, check=True, timeout=30)
+    for dump in dumps:
+        data = dump.read_bytes()
+        banner = bytes(ord(c) & 63 for c in f"GEOS 3.53 ON KEY F{slot+1}")
+        assert banner in data[0xc00-0x55f:], dump
+        offset = 8+sum(data[:slot])
+        assert data[offset:offset+8] == f"SYS{(1525,1578,1546)[slot]}\r".encode(), dump
+    print(f"C{slot} GEOS greeting and F{slot+1} after cold boot and both resets OK")
