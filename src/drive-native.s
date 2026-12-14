@@ -25,6 +25,19 @@ entry:
     jsr turnaround
     lda #1
     jsr sendByte
+    jmp loop
+change:
+    sta $77
+    eor #$60
+    sta $78
+exit:
+    jsr turnaround
+    lda #1
+    jsr sendByte
+    pla
+    sta $73
+    plp
+    rts
 loop:
     jsr recvByte
     beq exit
@@ -40,6 +53,17 @@ loop:
     pla
     cmp #TURBO_WRITE
     beq write
+.ifdef D81
+    bit $4000
+    bmi :+
+    jsr refresh
+    lda job
+    cmp #1
+    beq :+
+    jsr report
+    jmp loop
+:
+.endif
     lda #$80
     jsr submit
     jsr report
@@ -54,6 +78,15 @@ loop:
     jmp loop
 write:
     jsr Drv_RecvWord
+.ifdef D81
+    bit $4000
+    bmi :+
+    lda #$0b                ; disk changed, do not write to the new medium
+    sta job
+    jsr report
+    jmp loop
+:
+.endif
     lda #$90
     jsr submit
 .ifdef D81
@@ -73,18 +106,44 @@ ready:
     lda #1
     jsr sendByte
     jmp loop
-change:
-    sta $77
-    eor #$60
-    sta $78
-exit:
-    jsr turnaround
-    lda #1
-    jsr sendByte
+
+.ifdef D81
+; CIA PA7 stays low until a seek. DOS 318045-02 can return the previous
+; track even after jobs $92 and $B0. Force a cache replacement before
+; retrying the original read, including when it requests the directory.
+refresh:
+    lda track
+    pha
+    lda track+1
+    pha
+    lda #40
+    sta track
+    lda #0
+    sta track+1
+    lda #$92
+    jsr submit
+    lda job
+    cmp #1
+    bne :+
+    lda #$b0
+    jsr submit
+    lda job
+    cmp #1
+    bne :+
+    tsx
+    lda $0102,x
+    cmp #40
+    bne alternate
+    dec track
+alternate:
+    lda #$80
+    jsr submit
+:   pla
+    sta track+1
     pla
-    sta $73
-    plp
+    sta track
     rts
+.endif
 report:
     jsr turnaround
     lda job

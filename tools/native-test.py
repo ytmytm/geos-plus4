@@ -14,6 +14,10 @@ image = bytearray(disk.read_bytes())
 image[2] = 65
 image[-254] = 66
 disk.write_bytes(image)
+replacement = bytearray(image)
+replacement[-254] = 92
+other = work/f"second.{ext}"
+other.write_bytes(replacement)
 flags = ["-D", "D81"] if model == "1581" else []
 drive = Path(f"build/drive{model}.bin")
 fixture = work/"transfer.bin"
@@ -22,12 +26,11 @@ run(["ca65", *flags, "-D", f"PAYLOAD={drive.stat().st_size}", "-D", f"LAST={last
      "src/native-test.s", "-o", work/"transfer.o"], check=True)
 run(["ld65", "-C", "src/native-test.cfg", work/"transfer.o", "-o", fixture,
      "-Ln", work/"transfer.lbl"], check=True)
-done = next(line.split()[1] for line in (work/"transfer.lbl").read_text().splitlines()
-            if line.endswith(" .done"))
+labels = {name.lstrip("."): value for _, value, name in
+          (line.split() for line in (work/"transfer.lbl").read_text().splitlines())}
 result = work/"result.bin"
 result.unlink(missing_ok=True)
 monitor = work/"boot.mon"
-# Only the track limit differs in this isolated sector fixture.
 monitor.write_text(f"""break $d90a
 g
 delete
@@ -37,11 +40,15 @@ bload "{fixture}" 0 $2000
 bload "build/iec1541.overlay" 0 $9000
 > $9573 ${tracks+1:02x}
 bank default
-break ${done}
+break ${labels["exchangeMedia"]}
 g $2000
 delete
+attach "{other}" 8
+break ${labels["done"]}
+g
+delete
 bank ram
-bsave "{result}" 0 $5000 $5208
+bsave "{result}" 0 $5000 $53ff
 quit
 """)
 with (work/"vice.log").open("w") as log:
@@ -50,8 +57,12 @@ with (work/"vice.log").open("w") as log:
          "-8", disk.resolve(), "-initbreak", "reset", "-moncommands", monitor.resolve(),
          "-limitcycles", "24000000"], stdout=log, stderr=STDOUT, check=True, timeout=60)
 data = result.read_bytes()
-assert data[512:] == bytes.fromhex("02 00 00 00 00 25 00 00 00"), data[512:]
+assert data[512:522] == bytes.fromhex("02 00 00 00 00 25 00 00 00 00"), data[512:522]
+if model == "1581":
+    assert data[522] == 0x29, data[522]
+assert data[768:] == replacement[-256:], data[768:774]
+assert other.read_bytes() == replacement
 image[-254] += 1
 assert data[:512] == image[:256]+image[-256:]
 assert disk.read_bytes() == image
-print(model, "turbo, first and last sectors, physical write, verify, renumber and restart OK")
+print(model, "turbo, first and last sectors, physical write, verify, renumber, restart and media change OK")
