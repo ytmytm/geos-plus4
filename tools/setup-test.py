@@ -153,6 +153,8 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
     assert m[base:base+4] == profiles
 
 
+exercise([13, 0, 0, 0], 3, 8, "S", 8, cache="N/A")
+exercise([13, 1, 0, 0], 3, 8, "S", 8, cache=684)
 for choice, size in enumerate((3420, 2737, 2054, 220, 3420)):
     exercise([1, 10, 0, 0], 15, 8, "S"+"R"*choice, 8, choice%4,
              10 if choice%4 else 0, size)

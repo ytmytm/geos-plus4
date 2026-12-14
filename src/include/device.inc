@@ -18,6 +18,9 @@ PROFILE_1571 = 9
 PROFILE_1581 = 10
 PROFILE_RAM71 = 11
 PROFILE_RAM81 = 12
+PROFILE_SD2IEC = 13
+SD2IEC_CHANGE = $96cd
+SD2IEC_EXEC = $03dc
 
 ; Private cartridge services, called with the interrupt mask set.
 SHADOW_CALL = $cf6c

@@ -29,7 +29,7 @@ memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
 capacities: .byte "3420","2737","2054","220 ","684 ","OFF ","N/A "
 inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD","PC JOY  ","LIGHTPEN"
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
-    .byte " RAM1541"," RAM1571"," RAM1581"
+    .byte " RAM1541"," RAM1571"," RAM1581"," SD2IEC "
 .repeat 26,i
     .charmap $41+i,$41+i
 .endrepeat
@@ -123,7 +123,11 @@ slot:
     bne model
 showPhysical:
     lda profiles,x
-    cmp #PROFILE_1571
+    cmp #PROFILE_SD2IEC
+    bne :+
+    lda #9
+    bne model
+:   cmp #PROFILE_1571
     bcc model
     sbc #PROFILE_1571-4
 model:
@@ -426,6 +430,8 @@ checkServers:
     stx cacheLayout          ; SWAP FILE also needs the pool with shadow off
     ldy #3
 :   lda profiles,y
+    beq nextServer
+    cmp #PROFILE_SD2IEC
     beq nextServer
     cmp #PROFILE_SD
     bne supportedCache

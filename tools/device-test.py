@@ -64,7 +64,8 @@ def test(selector, masked):
         cpu.pc = entry
         cpu.a = unit
         cpu.p = cpu.UNUSED | masked
-        for _ in range(8000):
+        # SD2IEC first installs the IEC overlay and patches its transport.
+        for _ in range(10000):
             if cpu.pc == ret:
                 break
             if mem.visible:
@@ -94,6 +95,8 @@ def test(selector, masked):
                     if kind >= 11:
                         transport = (out/"ram-native.bin").read_bytes()
                         expected = expected[:76]+transport[76:]+expected[len(transport):]
+                if kind == 13:
+                    expected = (out/"sd2iec.overlay").read_bytes()
                 if kind == 4:
                     expected = (out/"ramdisk.overlay").read_bytes()
                 if kind in (5, 6):
@@ -133,7 +136,7 @@ def test(selector, masked):
         m[0xcede:0xcee0] = bytes([kind, kind])
         select(10, 13)
         select(11, 13)
-    for kind in (5, 6, 7, 8, 9, 10, 11, 12):
+    for kind in (5, 6, 7, 8, 9, 10, 11, 12, 13):
         m[0xcede] = kind
         select(10)
         select(8)

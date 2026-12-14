@@ -213,6 +213,10 @@ stageKernel:
 .endmacro
 
 switchDriver:
+    cmp #PROFILE_SD2IEC
+    bne :+
+    jmp installSD2IEC
+:
     cmp #PROFILE_RAM71
     bcc :+
     jmp installLargeRAM
@@ -343,6 +347,8 @@ nextProfile:
     beq skipTurbo
     inc NUMDRV
     inc driveType,x
+    cmp #PROFILE_SD2IEC
+    beq markTurbo
     cmp #PROFILE_RAM71
     bcc :+
     sbc #PROFILE_RAM71-DRV_1571
@@ -358,10 +364,11 @@ physical:
     cmp #PROFILE_SD
     beq skipTurbo
     cmp #PROFILE_1571
-    bcc :+
+    bcc markTurbo
     sbc #PROFILE_1571-DRV_1571
     sta driveType,x
-:   lda #$80                ; M-W succeeded, M-E pending
+markTurbo:
+    lda #$80                ; M-W succeeded, M-E pending
     sta turboFlags,x
 skipTurbo:
     dex
@@ -561,12 +568,14 @@ loop:
     rts
 next:
 .endmacro
+    match sdBanner, banner-sdBanner, PROFILE_SD2IEC
     match banner, banner71-banner, PROFILE_1541
     match banner71, banner81-banner71, PROFILE_1571
     match banner81, doubleSide-banner81, PROFILE_1581
 noMatch:
     lda #0
     rts
+sdBanner: .byte "73,SD2IEC V"
 banner: .byte "73,CBM DOS V2.6 1541,00,00",0
 banner71: .byte "73,CBM DOS V3.0 1571,00,00",0
 banner81: .byte "73,COPYRIGHT CBM DOS V10 1581,00,00",0
@@ -611,7 +620,20 @@ nextUpload:
     sta $7306+3
     sta $5306+3
     lda profiles-8,y
-    cmp #PROFILE_SD
+    cmp #PROFILE_SD2IEC
+    bne :+
+    lda #uploadFailed-sdSignature
+    ldx #<sdSignature
+    ldy #>sdSignature
+    jsr openStatus
+    ldy unit+1
+    lda $0800
+    cmp #'0'
+    bne uploadFailed
+    cmp $0801
+    beq skipUpload
+    bne uploadFailed
+:   cmp #PROFILE_SD
     beq skipUpload
     cmp #PROFILE_1571
     beq send71
@@ -648,6 +670,8 @@ skipUpload:
     bne nextUpload
     lda #0
     rts
+; SD2IEC recognizes Configure 1541 by CRC $B272 and M-E $03DC.
+sdSignature: .byte "M-W",0,3,2,$45,$c7
 uploadFailed:
     tya
     sec
@@ -761,6 +785,62 @@ drive1581: .incbin "build/drive1581.bin"
 end1581:
 .assert (end1581-drive1581) .mod 25 = 0, error, "partial 1581 M-W chunk"
 .assert __MENU_SIZE__ <= $7306-$6800, lderror, "menu overlaps staged 1581 code"
+.segment "SD2IEC"
+installSD2IEC:
+    jsr installIEC
+    LoadW $900a, SD2IEC_CHANGE
+    lda #<SD2IEC_EXEC
+    sta $9073
+    ; Patch the D64 overlay without moving the shared KERNAL gateway.
+    ldx #9
+:   lda timeoutCode,x
+    sta $92c0,x
+    lda lengthCode,x
+    sta $9256,x
+    dex
+    bpl :-
+    inx
+:   lda wire,x
+    sta $9097,x
+    lda sendCode,x
+    sta $9274,x
+    lda receiveCode,x
+    sta $92e3,x
+    lda tailCode,x
+    sta $96a6,x
+    inx
+    cpx #$2c
+    bne :-
+:   lda wire,x
+    sta $9097,x
+    lda sendCode,x
+    sta $9274,x
+    lda receiveCode,x
+    sta $92e3,x
+    inx
+    cpx #$3c
+    bne :-
+:   lda receiveCode,x
+    sta $92e3,x
+    inx
+    cpx #$4e
+    bne :-
+    ldx #0
+:   lda mainCode,x
+    sta $957a,x
+    inx
+    cpx #$ee
+    bne :-
+    ldx #0
+    rts
+wire:        .incbin "build/sd2iec.overlay", $97, $3c
+lengthCode:  .incbin "build/sd2iec.overlay", $256, 10
+sendCode:    .incbin "build/sd2iec.overlay", $274, $3c
+timeoutCode: .incbin "build/sd2iec.overlay", $2c0, 10
+receiveCode: .incbin "build/sd2iec.overlay", $2e3, $4e
+mainCode:    .incbin "build/sd2iec.overlay", $57a, $ee
+tailCode:    .incbin "build/sd2iec.overlay", $6a6, $2c
+
 .segment "RAMDISK"
 installRAM:
     ; RAM1541 has long NOP gaps between fixed D64 entry points.
