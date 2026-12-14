@@ -181,3 +181,9 @@ VICE stopwatch readings for unit 11 start at $D90A just before injecting F2. Bot
 | MainLoop $C2F6 | 190,738,612 | 84,105,444 |
 
 The measured 2.27× speedup covers the entire startup to MainLoop. Physical hardware, other DOS ROMs, file allocation, VLIR writes, media changes and mixed IEC/TCBM operation remain unverified. IEC renumbering is still disabled.
+
+## Sequential file round trip
+
+`make file-test` runs the [file client](../src/file-test.s) in xplus4 with Hannes 256 KiB, C1 and disposable D64 copies on a true 1551 A and a true 1541 B. The startup request assigns RAM1541 to C. On each of C, B and A the client calls SaveFile with an APPL_DATA header and 509 bytes. This forces a one-byte final data block after two full blocks of 254 bytes each. A fourth block stores the header.
+
+After OpenDisk, FindFile supplies the T/S for ReadFile. The host checks a different pattern per unit, three trailing guard bytes, the change in free block count, all 35 BAM entries after DeleteFile and FILE_NOT_FOUND from the second lookup. All three units passed in VICE. The test uses the GEOS file API throughout. It does not cover VLIR, power loss, physical media or a nearly full directory.

@@ -38,6 +38,7 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 | `make setup-test` | Exercise startup keyboard selection, empty slots, RAM availability and TED register restoration. |
 | `make hannes-test` | Check alias rejection and all 683 RAM1541 sector addresses with py65. |
 | `make ramdisk-test` | Boot a 1541 with VICE Hannes 256 KiB, write and verify on B, switch to A and back, then reload DeskTop. |
+| `make file-test` | Create, reopen, read and delete a 509-byte GEOS file on RAM1541, IEC 1541 and 1551 in one session. |
 | `make slots-test` | Boot D with four true drives and check independent sector contents across both buses. |
 | `make iec-test` | Cold boot with just one 1541 at #11, check the BAM, name and icon mapping, reload DeskTop and test turbo writes and readback on a disposable disk. |
 | `make probe-test` | Check both TCBM probes with scripted KERNAL status replies in py65. |

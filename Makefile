@@ -174,3 +174,7 @@ ramdisk-test: pair
 .PHONY: setup-test
 setup-test: cart
 	python3 tools/setup-test.py
+
+.PHONY: file-test
+file-test: pair
+	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4"
