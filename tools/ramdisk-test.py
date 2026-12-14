@@ -1,0 +1,71 @@
+"""Start with a true 1541 and a requested RAM1541 on VICE Hannes 256 KiB."""
+from pathlib import Path
+from subprocess import run, STDOUT
+import sys
+
+work = Path("build/ramdisk")
+work.mkdir(exist_ok=True)
+disk = work/"boot.d64"
+disk.write_bytes(Path("build/GEOS.D64").read_bytes())
+pattern = bytes((i*37+7) & 255 for i in range(256))
+(work/"pattern.bin").write_bytes(pattern)
+fixture = work/"transfer.bin"
+run(["ca65", "src/ramdisk-test.s", "-o", work/"transfer.o"], check=True)
+run(["ld65", "-C", "src/iec-test.cfg", work/"transfer.o", "-o", fixture,
+     "-Ln", work/"transfer.lbl"], check=True)
+done = (work/"transfer.lbl").read_text().split()[1]
+monitor = work/"boot.mon"
+for name in ("boot", "result", "loop", "reload"):
+    (work/f"{name}.bin").unlink(missing_ok=True)
+monitor.write_text(f"""break $d90a
+g
+delete
+> $0600 $52
+> $055d $08 $12
+break $09a9
+g
+delete
+bank ram
+bsave "{work}/boot.bin" 0 $8489 $8495
+bank default
+break $c2f6
+g
+delete
+bank ram
+bsave "{work}/loop.bin" 0 $8489 $8495
+bload "{fixture}" 0 $2000
+bload "{work}/pattern.bin" 0 $5000
+bank default
+break ${done}
+g $2000
+delete
+bsave "{work}/result.bin" 0 $5200 $54ff
+break $51a8
+g $c22c
+delete
+bsave "{work}/reload.bin" 0 $8140 $815c
+quit
+""")
+with (work/"vice.log").open("w") as log:
+    run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice", "-console",
+         "+sound", "-warp", "-ramsize", "256", "-memoryexphack", "2",
+         "-c1", "build/geos.bin", "+trapdevice8", "-drive8type", "1541",
+         "-drive8truedrive", "-8", disk.resolve(), "-drive9type", "0", "+trapdevice9",
+         "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "130000000"],
+        stdout=log, stderr=STDOUT, check=True, timeout=100)
+for name in ("boot", "loop"):
+    state = (work/f"{name}.bin").read_bytes()
+    assert state[4:9] == bytes([2, 1, 0x81, 0, 0]), state
+result = (work/"result.bin").read_bytes()
+assert result[256:266] == bytes.fromhex("00 00 00 00 25 00 00 00 00 00"), result[256:266]
+assert result[:256] == pattern
+bam = result[512:]
+assert bam[:4] == bytes([18,1,65,0]) and bam[0x90:0x97] == b"RAM1541"
+assert bam[0xab:0xbd] == b"\x12\x02GEOS format V1.0"
+for t, n in enumerate([21]*17+[19]*7+[18]*6+[17]*5, 1):
+    bits = (1 << n) - 1
+    if t == 18:
+        bits &= ~7
+    assert bam[t*4:t*4+4] == bytes([bits.bit_count()])+bits.to_bytes(3, "little"), t
+assert (work/"reload.bin").read_bytes()[11:] == b"\xa8\x51DeskTop P/4 V2.0"
+print("Hannes 256 KiB RAM1541 BAM, verify, B/A/B readback and EnterDeskTop OK")

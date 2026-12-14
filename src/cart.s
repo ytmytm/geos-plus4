@@ -14,6 +14,7 @@
 
 ; Phoenix sets $FB. Use the same SYS locations as Parobek.
 install:
+    LoadB RAM_REQUEST, 0
     lda $fb
     and #3
     tax
@@ -66,6 +67,7 @@ stub:
     stx $fb
     jmp $8003
 stubEnd:
+    .assert $05f5+stubEnd-stub <= RAM_REQUEST, error, "SYS stub overlaps request"
 
 start:
     cld
@@ -143,6 +145,10 @@ copySystem:
 .endmacro
 
 switchDriver:
+    cmp #PROFILE_RAM
+    bne :+
+    jmp installRAM
+:
     cmp #PROFILE_1541
     bne :+
     jmp installIEC
@@ -195,6 +201,12 @@ initDrives:
     beq skipTurbo
     inc NUMDRV
     inc driveType,x
+    cmp #PROFILE_RAM
+    bne physical
+    lda #$80 | DRV_1541
+    sta driveType,x
+    bne skipTurbo
+physical:
     cmp #PROFILE_SD
     beq skipTurbo
     lda #$80                ; M-W succeeded, M-E pending
@@ -289,6 +301,7 @@ select:
     jsr $ffc3
 launch:
     jsr detectHannes
+    jsr initRAM
     jmp $100d               ; SYS4109 from the SFX header
 name: .byte "CD:GEOS.D64"
 endName:
@@ -330,6 +343,7 @@ noMatch:
 banner: .byte "73,CBM DOS V2.6 1541,00,00",0
 bannerEnd:
     .include "hannes-probe.s"
+    .include "ram-init.s"
 .assert __PROBE_SIZE__ >= 256, lderror, "probe size"
 .assert __BRIDGE_SIZE__ < 256, lderror, "bridge size"
 
@@ -356,9 +370,9 @@ driveEnd:
 .segment "IEC1581"
     .res $d80, $ff
 .segment "RAMDISK"
-    .res $700, $ff
-.segment "HANNES"
-    .res $200, $ff
+installRAM:
+    overlay ramdisk
+ramdisk: .incbin "build/ramdisk.overlay"
 .segment "SHADOW"
     .res $400, $ff
 .segment "PAD"

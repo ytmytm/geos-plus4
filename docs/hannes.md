@@ -42,3 +42,11 @@ GEOSCONF64 ShadowInit and ShadowCache clear two link bytes and OR them to detect
 `make ram-driver` links [the D64 overlay](../src/ramdisk.s) at $9000–$96D1 (file offsets $0000–$06D1, build/ramdisk.map). The last 195 bytes at $960F–$96D1 are padding. Each 228-page extent uses $1000–$F3FF of a different bank. D64 indexes 0, 228 and 456 start banks $7C, $7D and $7E. The last sector is $7E:$F200. Reject invalid sectors before they can wrap into the next track.
 
 A 26-byte temporary loop at $0100–$0119 saves the previous stack-page contents inside the overlay. It switches banks twice per byte, so even an unaligned GEOS buffer above $1000 works. IRQs stay masked throughout the transfer. No GEOS code or buffer access occurs outside the home bank. The py65 test checks writes against every linear page and tests read and verification at both ends of each extent. It does not model TED fetches.
+
+## Requesting a RAM disk
+
+Enter `POKE 1536,82` in BASIC before pressing the GEOS function key. The installer clears the byte at $0600 on reset. Startup consumes the request once. This explicit opt-in replaces any previous RAM disk. Without it the probe restores all sampled bytes and leaves the banks unallocated. The formatter requires three verified banks and a free slot. It prefers the boot unit's partner, skipping A, then tries B, C and D. It never replaces a detected physical drive.
+
+[Initialization](../src/ram-init.s) creates the D64 BAM at $7D:$9100, an empty directory on 18/1 and an empty border on 18/2. Only metadata is initialized. Unallocated sectors may contain old data. GEOS sees type $81, profile 4 and no uploaded turbo code. The switch ends at $CF78, with one byte free at $CF79 (build/desktop.map). ROM layout and file offsets are in [the linker summary](rom.md#memory-map-and-reservations).
+
+`make ramdisk-test` boots the C1 cartridge and a disposable copy of GEOS.D64 on a true 1541 #8 in xplus4 with Hannes 256 KiB. It checks both drive types before and after DeskTop initialization, all 35 BAM entries, a write to T35 S16, successful and deliberately failed verification, readback after visiting the physical disk and EnterDeskTop from B. It does not test physical hardware or preservation across a cold start.

@@ -30,7 +30,7 @@ vice: check
 
 .PHONY: cart
 GEOS_BIN = ../kicad-tcbm2sd/Nowy folder/geos/bin
-cart: iec-driver tdisk
+cart: iec-driver ram-driver tdisk
 	printf "%s  %s\n" bdd4991b749aa12f33ded6ad183df916b3487f3973abcf3b857230dd41934195 "$(GEOS_BIN)/geoskernal.bf40-fcff.prg" | sha256sum -c -
 	ca65 --bin-include-dir "$(GEOS_BIN)" src/desktop.s -o build/desktop.o
 	ld65 -C src/desktop.cfg build/desktop.o -o build/high.prg -m build/desktop.map -Ln build/desktop.lbl
@@ -159,10 +159,14 @@ slots-test: pair
 	python3 tools/slots-test.py "$(VICE_BUILD)/src/xplus4" 1551 1541 1541 1541
 
 .PHONY: hannes-test
-hannes-test: cart ram-driver
+hannes-test: cart
 	python3 tools/hannes-test.py
 
 .PHONY: ram-driver
 ram-driver: check
 	ca65 -g src/ramdisk.s -o build/ramdisk.o
 	ld65 -C src/iec1541.cfg build/ramdisk.o -o build/ramdisk.overlay -m build/ramdisk.map -Ln build/ramdisk.lbl
+
+.PHONY: ramdisk-test
+ramdisk-test: pair
+	python3 tools/ramdisk-test.py "$(VICE_BUILD)/src/xplus4"

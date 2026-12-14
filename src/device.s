@@ -25,9 +25,10 @@ setDevice:
     cmp #PROFILE_1541
     bcc missing
     beq supported
-    cpy #10
+    cmp #PROFILE_RAM
+    beq supported
     bcs missing
-    cmp #PROFILE_SD+1
+    cpy #10
     bcs missing
 supported:
     cmp activeKind
@@ -65,6 +66,7 @@ save:
     dex
     bpl save
     lda profile-8,y
+    sta activeKind
     ldx deviceBank
     jsr $0100
 restore:
@@ -75,8 +77,6 @@ restore:
     bne restore
     pla
     tay
-    lda profile-8,y
-    sta activeKind
     jsr publish               ; publish type and curDrive while IRQs remain masked
 failed:
     plp

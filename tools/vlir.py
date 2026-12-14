@@ -55,11 +55,17 @@ assert system[2:] in rom
 drivers = rom.index(Path("build/tcbm2sd.overlay").read_bytes())
 iec = Path("build/iec1541.overlay").read_bytes() + Path("build/drive1541.bin").read_bytes()
 end = rom.index(iec, drivers + 2*1746 + 500) + len(iec)
-assert rom[end:] == bytes([255]) * (32768-end)
+ram = Path("build/ramdisk.overlay").read_bytes()
+assert rom[end:end+2*0xd80] == b"\xff" * (2*0xd80)
+ram_start = end+2*0xd80
+assert rom[ram_start+55:ram_start+55+len(ram)] == ram
+shadow = ram_start+55+len(ram)
+assert rom[shadow:] == bytes([255]) * (32768-shadow)
 last = next(line for line in Path("build/cart.map").read_text().splitlines()
             if line.startswith("SHADOW "))
+assert int(last.split()[1], 16) == 0x8000+shadow
 free = 0xfbff - int(last.split()[2], 16)
-print("ROM: SFX", len(system)-2, "reserved", 0x7c00-end-free, "free", free)
+print("ROM: SFX", len(system)-2, "reserved", 2*0xd80+0x400, "free", free)
 print("Disk SFX: before adding LOAD", free + len(system)-2)
 # Compress each driver separately for independent retrieval.
 for i in range(7):

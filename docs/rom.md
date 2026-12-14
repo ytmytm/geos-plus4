@@ -56,30 +56,29 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 
 | CPU read address | Bytes | Contents |
 |---|---:|---|
-| $8000–$81FB | 508 | Header, KEY, SYS, loader and runtime copy service at $800A |
-| $81FC–$82BF | 196 | BRIDGE, runs at $0700–$07C3 |
-| $82C0–$8537 | 632 | PROBE, runs at $0A00–$0C77 |
-| $8538–$B857 | 13088 | SFX package excluding the two PRG address bytes |
-| $B858–$C7EF | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $C7F0–$D231 | 2626 | IEC 1541 copy loop, 1746-byte host overlay and 825 bytes of drive code |
-| $D232–$DFB1 | 3456 | IEC 1571 reserve |
-| $DFB2–$ED31 | 3456 | IEC 1581 reserve |
-| $ED32–$F431 | 1792 | RAM disk reserve |
-| $F432–$F631 | 512 | Hannes bank access reserve |
-| $F632–$FA31 | 1024 | Shadow reserve |
-| $FA32–$FBFF | **462** | Unallocated |
+| $8000–$8207 | 520 | Header, KEY, SYS, loader and runtime copy service at $800A |
+| $8208–$82D6 | 207 | BRIDGE, runs at $0700–$07CE |
+| $82D7–$8635 | 863 | PROBE, runs at $0A00–$0D5E |
+| $8636–$B956 | 13089 | SFX package excluding the two PRG address bytes |
+| $B957–$C8EE | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $C8EF–$D330 | 2626 | IEC 1541 copy loop, 1746-byte host overlay and 825 bytes of drive code |
+| $D331–$E0B0 | 3456 | IEC 1571 reserve |
+| $E0B1–$EE30 | 3456 | IEC 1581 reserve |
+| $EE31–$F539 | 1801 | RAM1541 copy loop and 1746-byte overlay |
+| $F53A–$F939 | 1024 | Shadow reserve |
+| $F93A–$FBFF | **710** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
 
-**10240 bytes of $FF padding are reserved for required ports.** Each $0D80 allocation matches a GEOS64 slot including drive code and fits the examined IEC variants. The RAM disk baseline is [Configure R](configure-vlir.md) record 5. The 512-byte Hannes and 1024-byte shadow estimates need measurement. Shadow also needs expansion space for sectors and metadata. Physical 1581 and D81 support is required regardless of RAM disk capacity. Even 512 KiB Hannes cannot hold a full RAM1581 image.
+**7936 bytes of $FF padding are reserved for required ports.** Each $0D80 allocation matches a GEOS64 slot including drive code and fits the examined IEC variants. The RAM disk baseline is [Configure R](configure-vlir.md) record 5. The Hannes probe and formatter run in PROBE. The shadow estimate is 1024 bytes. Shadow also needs expansion space for sectors and metadata. Physical 1581 and D81 support is required regardless of RAM disk capacity. Even 512 KiB Hannes cannot hold a full RAM1581 image.
 
-Reservations protect space against loader growth. Replace padding with code as each port progresses and check the map after every link. ROM capacity leaves the active $9000 code limit at 1746 bytes. Startup and SetDevice share the same three overlay images.
+Reservations protect space against loader growth. Replace padding with code as each port progresses and check the map after every link. ROM capacity leaves the active $9000 code limit at 1746 bytes. Startup and SetDevice share the same four overlay images.
 
 ## If the code outgrows ROM
 
-1. The system package occupies 13088 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13088 bytes for **13550 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
+1. The system package occupies 13089 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13089 bytes for **13799 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
 3. After boot, switching drivers must work with the boot disk removed. EnterDeskTop searches any active drive for DESK TOP. Configure and its drivers may ship as a boot disk VLIR file. Every record needed later must already have a persistent copy in ROM or reserved RAM before handing over control. On 64 KiB the overlay catalog stays in ROM. IEC, RAM disk and shadow take priority over D80/D82 and CIAIDE-style BAM paging.
 
 ## Verification

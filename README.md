@@ -18,7 +18,9 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 `make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and writes `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on TCBM2SD #8. Tests use a copy of geos_3_53-clean.d64 with DeskTop. Drive selection and mount error handling are pending.
 
-**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. The 1541 turbo driver reads, writes and verifies sectors. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 10240 bytes for the pending 1571, 1581, RAM disk, Hannes and shadow ports, leaving 462 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+**Optional [Hannes RAM1541](docs/hannes.md#requesting-a-ram-disk).** To initialize a new empty RAM disk, enter `POKE 1536,82` in BASIC before pressing the GEOS function key. This replaces any previous RAM disk. Tested with VICE Hannes 256 KiB.
+
+**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. The 1541 turbo driver reads, writes and verifies sectors. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 7936 bytes for the pending 1571, 1581 and shadow ports, leaving 710 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 
@@ -29,6 +31,8 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 | Command from the repository root | Result |
 |---|---|
 | `make pair` | Local ROM and patched D64 with checksums. Requires the local GEOS inputs. |
+| `make hannes-test` | Check alias rejection and all 683 RAM1541 sector addresses with py65. |
+| `make ramdisk-test` | Boot a 1541 with VICE Hannes 256 KiB, write and verify on B, switch to A and back, then reload DeskTop. |
 | `make slots-test` | Boot D with four true drives and check independent sector contents across both buses. |
 | `make iec-test` | Cold boot with just one 1541 at #11, check the BAM, name and icon mapping, reload DeskTop and test turbo writes and readback on a disposable disk. |
 | `make probe-test` | Check both TCBM probes with scripted KERNAL status replies in py65. |

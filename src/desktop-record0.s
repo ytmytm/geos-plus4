@@ -198,7 +198,18 @@ moved:
     rts
 slotLow:  .byte $00,$80,$00,$80
 slotHigh: .byte $83,$90,$9e,$ab
-original $5417, $5b24
+original $5417, $5a48
+.ifdef SPARSE
+    ; The original CMP #3 / BCS rejects RAM1541 ($81) as a partner.
+    tya
+    eor #1
+    tay
+    lda _driveType,y
+    and #$0f
+.else
+original $5a48, $5a51
+.endif
+original $5a51, $5b24
 
 .segment "OTHER"
     .incbin "desktop.cvt", $02fa+($5b24-$1956)
