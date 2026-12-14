@@ -40,9 +40,9 @@ The loader blanks TED during staging and detection. Setup uses attributes at $60
 
 ### Boot handoff and input selection
 
-The [bridge](../src/boot/cart.s) installs the selected overlay after decompression. The [booter](../reference/geos/geosboot.s) clears $8000–$8BFF, initializes the selected pointer and sets one default drive. The bridge redirects JSR SetDevice at $0994 to initDrives, which publishes all configured slots and selects the boot unit before OpenDisk at $09A6. Press **I** to cycle through the joystick and [SID profiles](input.md#sid-cartridge-prototype). The ROM includes the [calibrator](input.md#plus4-calibration). Only its saved profile uses the boot disk. EnterDeskTop must bypass cold-start setup.
+The [bridge](../src/boot/cart.s) installs the disk overlay after decompression. The [booter](../reference/geos/geosboot.s) clears $8000–$8BFF, initializes the built-in joystick and sets one default drive. The bridge redirects JSR SetDevice at $0994 to initDrives, which publishes all configured slots and selects the boot unit before OpenDisk at $09A6. The [input loader](input.md#keyboard-only-startup) runs at $0E00 after OpenDisk and before the summary. It uses $1800–$196F for a retained candidate or a bounded file read. DeskTop can overwrite this buffer once installation finishes.
 
-The [cartridge boot build](../src/boot/cart-boot.s) uses the obsolete disk reload entry at $0900–$0907 to set $C323 to $2B before jumping to $0924. Both screen initializations at $C332 now leave TED blank during the pattern fill and OpenDisk. The summary replaces the credit call and string at $09B8–$09E7. The byte-checked reference build stays unchanged. After OpenDisk succeeds the [summary](../src/boot/summary.s) reads curDrive, displays the selected input and memory settings and lists A–D. The Cache field shows the shared capacity in sectors, OFF or N/A. Below the loading message, “Enhanced by YTM/Elysium in 2026” spans 243 pixels in the GEOS system font with BOLDON and OUTLINEON. PLAINTEXT restores the normal style. After drawing the summary at $1000, the booter restores $3B at $C323, enables TED at $09C0 and resumes GetFile setup at $09E8. The screen fill at $C332 overwrites $6000, so that range cannot hold code needed during GetFile. The summary is disposable once loading starts.
+The [cartridge boot build](../src/boot/cart-boot.s) uses the obsolete disk reload entry at $0900–$0907 to set $C323 to $2B before jumping to $0924. Both screen initializations at $C332 now leave TED blank during the pattern fill and OpenDisk. The input and summary calls replace the credit call and string at $09B8–$09E7. The byte-checked reference build stays unchanged. After OpenDisk succeeds the loader installs the selected driver. The [summary](../src/boot/summary.s) reads curDrive, displays the selected input and memory settings and lists A–D. The Cache field shows the shared capacity in sectors, OFF or N/A. Below the loading message, “Enhanced by YTM/Elysium in 2026” spans 243 pixels in the GEOS system font with BOLDON and OUTLINEON. PLAINTEXT restores the normal style. After drawing the summary at $1000, the booter restores $3B at $C323, enables TED at $09C3 and resumes GetFile setup at $09E8. The screen fill at $C332 overwrites $6000, so that range cannot hold code needed during GetFile. The summary is disposable once loading starts.
 
 ### Alternative with the system on disk
 
@@ -66,19 +66,19 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 
 | CPU read address | Bytes | Contents |
 |---|---:|---|
-| $8000–$844E | 1103 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
-| $844F–$8501 | 179 | BRIDGE, runs at $0700–$07B2 |
-| $8502–$8ADC | 1499 | PROBE, runs at $0A00–$0FDA |
-| $8ADD–$960A | 2862 | MENU, runs at $6800–$732D |
-| $960B–$A351 | 3399 | Startup SFX excluding the PRG header |
-| $A352–$D038 | 11495 | Resident kernel SFX excluding the PRG header |
-| $D039–$DFD0 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $DFD1–$E736 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
-| $E737–$F01A | 2276 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
-| $F01B–$F706 | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
-| $F707–$FAD3 | 973 | RAM disk installers, D64 and shared D71/D81 transport |
-| $FAD4–$FBCD | 250 | SHADOW, bank installer and index initialization |
-| $FBCE–$FBFF | **50** | Unallocated |
+| $8000–$8414 | 1045 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
+| $8415–$84C8 | 180 | BRIDGE, runs at $0700–$07B3 |
+| $84C9–$8AA3 | 1499 | PROBE, runs at $0A00–$0FDA |
+| $8AA4–$95ED | 2890 | MENU, runs at $6800–$7349 |
+| $95EE–$A32D | 3392 | Startup SFX excluding the PRG header |
+| $A32E–$D014 | 11495 | Resident kernel SFX excluding the PRG header |
+| $D015–$DFAC | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $DFAD–$E712 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
+| $E713–$EFF6 | 2276 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
+| $EFF7–$F6E2 | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
+| $F6E3–$FAAF | 973 | RAM disk installers, D64 and shared D71/D81 transport |
+| $FAB0–$FBA9 | 250 | SHADOW, bank installer and index initialization |
+| $FBAA–$FBFF | **86** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -96,13 +96,13 @@ The first ld65 pass omits the startup SFX and emits build/prelink.bin.boot.prg w
 | PRG file offset | RAM after unpacking | Use |
 |---|---|---|
 | $0002–$0301 | $0B00–$0DFF | CACHECODE below the Hannes window, copied to $F400–$F6FF in each participating bank |
-| $0302–$0471 | $0E00–$0F6F | INPUT copied to $FB80–$FCEF when replacing the joystick |
-| $0472–$0501 | $0F70–$0FFF | Padding to CONFIG |
-| $0502–$070B | $1000–$1209 | CONFIG executes in place for the summary |
-| $070C–$0861 | $120A–$135F | Padding to RESUME |
-| $0862–$0B1D | $1360–$161B | RESUME verifies the resident kernel and restores the input area |
+| $0302–$0429 | $0E00–$0F27 | INPUTLOAD validates and installs an optional disk driver |
+| $042A–$0501 | $0F28–$0FFF | Padding to CONFIG |
+| $0502–$071B | $1000–$1219 | CONFIG executes in place for the summary |
+| $071C–$0861 | $121A–$135F | Padding to RESUME |
+| $0862–$0B2C | $1360–$162A | RESUME verifies the resident kernel and restores the input area |
 
-The booter ends at $0A24. BOOTCFG has 484 bytes free through $17FF. The startup SFX stages at $1001–$1D47. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 1234 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
+The booter ends at $0A24. BOOTCFG has 469 bytes free through $17FF. The startup SFX stages at $1001–$1D40. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 1206 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
 
 The sprite collision fix costs 48 ROM bytes compared with 637442b. Run `make vlir` to check the stored fragments and unused ROM tail. See build/cart.map and build/desktop.map for ROM and resident addresses.
 
@@ -112,8 +112,8 @@ An experiment put M-E startup code in RAM under ROM at $FF40. In xplus4 a store 
 
 ## If the code outgrows ROM
 
-1. The system package occupies 14894 bytes including both decompressors. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. The linker map above gives actual Plus/4 installer sizes.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. Moving both streams would free 14894 bytes for **14944 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires the bridge and the cartridge service that stages the second SFX. A disk version would need a separate loader for it. Disk loading is a fallback design.
+1. The system package occupies 14887 bytes including both decompressors. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. The linker map above gives actual Plus/4 installer sizes.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. Moving both streams would free 14887 bytes for **14973 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires the bridge and the cartridge service that stages the second SFX. A disk version would need a separate loader for it. Disk loading is a fallback design.
 3. Keep all runtime installers accessible after boot disk removal. The kernel searches active drives for DESK TOP. No other system file can be assumed present on a replacement volume.
 
 ## Verification

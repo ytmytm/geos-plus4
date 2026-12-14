@@ -7,11 +7,11 @@
 * **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with stock GEOS fastloader support and optional Hannes caching.
 * **TCBM drives.** Keep the original 1551, use a Pi1551 in 1551 or compatible browser mode, or connect a TCBM2SD. Mix either protocol on the two parallel ports.
 * **Boot from A, B, C or D.** Choose any detected boot drive from #8 through #11, even with no drive at #8. DeskTop handles four drives with three icons.
-* **More input drivers.** Alongside the built-in joystick, choose a 1351 mouse, KoalaPad or analog PC joystick through a SID cartridge.
+* **More input drivers.** Keep the built-in joystick or load a 1351, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse driver from the boot volume. A soft restart can reuse the selected driver in RAM.
 * **Hannes RAM expansion.** Use verified expansion memory for a RAM disk, a disk cache or both. Desk accessories can also use spare expansion memory for temporary storage.
 * **Shared LRU disk cache.** Even when a disk image is larger than the available RAM, GEOS caches the sectors you actually read. When the pool fills, it replaces the least recently used sector across eligible drives. For example, a 256 KiB Plus/4 can cache 684 of a D81’s 3200 sectors.
 
-The dedicated 32 KiB ROM contains the kernel, startup menu, input drivers and disk drivers. Keep the ROM installed. Once DeskTop opens you can exchange disks. To return to DeskTop, leave a copy of the matching `DESK TOP` on any active drive. GEOS searches RAM disks first.
+The dedicated 32 KiB ROM contains the kernel, startup menu, joystick and disk drivers. Keep the ROM installed. Once DeskTop opens you can exchange disks. To return to DeskTop, leave a copy of the matching `DESK TOP` on any active drive. GEOS searches RAM disks first.
 
 ### Starting GEOS
 
@@ -57,7 +57,7 @@ The cache serves the 1541, 1551, 1571, 1581 and SD2IEC. Switching drives or retu
 
 ### Input
 
-The built-in joystick is the default. The SID cartridge profile adds a 1351 mouse, KoalaPad and analog PC joystick. See [input hardware and emulator options](input.md#sid-cartridge-prototype).
+The built-in joystick is the default and takes over if loading fails. Use the paired DeskTop to switch drivers from its input menu. Replacing the driver requires its file on the open disk. The NST and ACIA drivers are experimental. Their motion tests use simulated registers. The SID cartridge profile adds a 1351 mouse, KoalaPad and analog PC joystick. See [input hardware and emulator options](input.md#sid-cartridge-prototype).
 
 For [PC JOY](input.md#pc-joystick-adapter), press **K** and confirm center, left, right, up and down with either fire button. Calibration returns to setup. Start with PC JOY selected to save `PC-JOY CALIB` as a standard PRG on the selected writable boot disk. Recalibrate if you used the old GEOS profile.
 
@@ -67,7 +67,8 @@ Build the ROM and disks together with `make pair` using the [local source files]
 
 * `build/geos.bin` contains both 16 KiB halves. See the [linker map and space budget](rom.md#memory-map-and-reservations).
 * `build/GEOS.D64` uses the clean Plus/4 disk with the patched application. The [D64 builder](../tools/bootdisk.py) checks the full extracted CVT.
-* `build/GEOS.D71` and `build/GEOS.D81` contain DeskTop alone. The [native builder](../tools/native-disks.py) compares the CVT after normalizing relocated links at offsets 1–2 and 19–20.
+* `build/GEOS.D71` and `build/GEOS.D81` contain DeskTop and the six input files. The [native builder](../tools/native-disks.py) compares the CVT after normalizing relocated links at offsets 1–2 and 19–20.
+* `build/input/*.cvt` contains the six Plus/4 input files. The [builder](../tools/input-files.py) reads back all six on each format and checks the directory entry, info block and code.
 
 Use this DeskTop on every return volume. The original can overwrite kernel code when displaying D and hang when leaving for BASIC with an IEC partner. Data disks need no system files.
 

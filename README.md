@@ -4,7 +4,7 @@
 
 This private build runs on a **64 KiB Plus/4 with a 32 KiB GEOS ROM and a matching DeskTop disk**. A single IEC drive at #11 is enough. The [startup menu](docs/rom.md#keyboard-setup) detects IEC 1541/1571/1581 and both TCBM positions independently. Each parallel port can use the 1551 or TCBM2SD protocol. The experimental [SD2IEC driver](docs/drivers.md#sd2iec-compatibility) uses stock GEOS fastloader support with a pre-mounted D64, D71 or D81. Optional Hannes memory adds a RAM disk, shared cache and desk accessory storage.
 
-[GEOS slots A–D](docs/devices.md#boot-from-basic) correspond to #8–11. The ROM supplies the kernel and drivers. Once DeskTop starts, you can remove the boot disk. Returning to DeskTop requires the paired `DESK TOP` on any active drive.
+[GEOS slots A–D](docs/devices.md#boot-from-basic) correspond to #8–11. The ROM supplies the kernel, disk drivers and default joystick. The [other input drivers](docs/input.md#keyboard-only-startup) load from the selected boot disk. Once DeskTop starts, you can remove the boot disk. Returning to DeskTop requires the paired `DESK TOP` on any active drive.
 
 ## Digital archaeology
 
@@ -16,7 +16,7 @@ This private build runs on a **64 KiB Plus/4 with a 32 KiB GEOS ROM and a matchi
 
 The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobek. Reset leaves BASIC active. Press **F1 for C0** (`SYS1525`), **F2 for C1** (`SYS1578`) or **F3 for C2** (`SYS1546`). Starting GEOS overwrites the BASIC program in RAM.
 
-`make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and creates DeskTop-only `build/GEOS.D71` and `build/GEOS.D81` volumes with c1541. Checksums cover all four files in `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on the selected TCBM2SD (#8 or #9). Tests use a copy of geos_3_53-clean.d64 with DeskTop. On a mount error the loader displays the channel 15 code. Press Return to retry or choose another detected drive with A–D.
+`make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and creates `build/GEOS.D71` and `build/GEOS.D81` volumes with c1541. All three include six type-10 files exported as CVTs under build/input. The build reads [two local icon archives](docs/sources.md). Checksums cover all four files in `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on the selected TCBM2SD (#8 or #9). Tests use a copy of geos_3_53-clean.d64 with DeskTop. On a mount error the loader displays the channel 15 code. Press Return to retry or choose another detected drive with A–D.
 
 **[Startup menu](docs/rom.md#keyboard-setup).** After detection the menu opens automatically. GEOS starts after ten seconds using the [last accepted setup in RAM](docs/reset.md#relaunch-from-basic), falling back to BASIC’s last recognized device or the lowest available unit. Any key cancels the countdown for this session. **A–D** select the boot drive directly, **I** cycles through the input drivers, **K** calibrates PC JOY, **R** cycles RAM disk types in the first free slot from B through D, **S** toggles the shared cache and **Return** starts immediately. The first key also performs its menu action. In [PC JOY calibration](docs/input.md#plus4-calibration), either FIRE confirms each position. The last measurement returns to setup. Start with PC JOY selected to save the ordinary PRG `PC-JOY CALIB` on the selected boot disk. Run **K** once if you used the old GEOS profile.
 
@@ -63,7 +63,7 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 | [desktop](src/desktop/) | DESK TOP application, record 0 and its address definitions |
 | [drivers](src/drivers/) | 1551, TCBM2SD and IEC overlays, drive-side servers and native filesystem code |
 | [hannes](src/hannes/) | Expansion probe, bank transfers, RAM disks, cache and accessory storage |
-| [input](src/input/) | SID input, PC joystick calibration and profile I/O |
+| [input](src/input/) | Disk input loader, SID, NST, ACIA, PC joystick calibration and profile I/O |
 | [include](src/include/) | Shared GEOS definitions and device constants |
 | [tests](src/tests/) and [experiments](src/experiments/) | Machine-code fixtures and isolated routing prototypes. Host tests live in [tools](tools/). |
 
@@ -89,6 +89,7 @@ Use focused tests while editing. At a milestone, `make stage-check stage-vice` b
 | `make shadow-test` | Check DeskTop page changes on both D64 transports, hits, same-ID replacement, write/verify and turbo restart on four drive types in VICE, plus 3200 Hannes pages. |
 | `make icon-copy-test` | Drag DESK TOP from a 1541 to a 1551, 1571 and 1581. Compare the header and six VLIR records. |
 | `make input-vice` | Build [private Linux xplus4](docs/input.md#private-xplus4-for-sid-input) with four independent SID input patches. |
+| `make input-disk-test` | Check boot and manual driver replacement on D71 and D81 in xplus4. |
 | `make input-cart-test` | Check movement and buttons through the SID cartridge registers with injected host events. |
 | `make pc-input-test` | Check PRG creation and loading on disposable 1541 and 1551 disks, plus replacement on 1541. |
 | `make swap-test` | Check three icons, keyboard and drop handlers, drive identities and 1541 addresses. |

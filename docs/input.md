@@ -48,7 +48,7 @@ The name `inputVector` is easy to misread. At $F792 the event dispatcher checks 
 
 ### Would two more drivers fit?
 
-I linked two independent ca65 size probes at $FB80 with a hard $017A limit. Each includes the three GEOS entries, writable state, left-button transitions and the 320 × 200 bounds logic from [input.s](../src/input/input.s). These are feasibility measurements for separately loaded drivers. Neither probe ships in the ROM or on the boot disk.
+I linked two independent ca65 size probes at $FB80 with a hard $017A limit. Each includes the three GEOS entries, writable state, left-button transitions and the 320 × 200 bounds logic from [input.s](../src/input/input.s). These are feasibility measurements for separately loaded drivers. These were the first size probes. The [disk builds](#keyboard-only-startup) below include the shared layout and device ID.
 
 | Probe | Last byte | Bytes | Free |
 |---|---|---:|---:|
@@ -61,7 +61,7 @@ There is a cheaper first hardware test. On a confirmed native card with firmware
 
 **Serial.** The probe uses $FD00–$FD03 with control $38 and command $01, as observed in the [Mouse Extension](https://plus4world.com/software/Mouse_Extension) 1.0p PRG at file offsets $0423–$0431. At 1200 baud with 7N1 a byte takes 7.5 ms. An IRQ handler accumulates signed deltas from three-byte Microsoft packets between GEOS samples. It chains other interrupts to $F7E2 and includes a stop routine. Synthetic py65 tests delivered individual bytes, injected an overrun and checked resynchronization, signed motion and button state.
 
-The 26-byte margin excludes integration outside the slot. DeskTop must disable ACIA interrupts and restore the IRQ vector before overwriting a live serial driver. Check ToBASIC, reset and failed loads too. Measure lost packets while disk routines mask interrupts and while system ROM hides the RAM vector. No hardware timing or end-to-end file loading was tested.
+The 26-byte margin excludes integration outside the slot. DeskTop must disable ACIA interrupts and restore the IRQ vector before overwriting a live serial driver. Check ToBASIC, reset and failed loads too. Measure lost packets while disk routines mask interrupts and while system ROM hides the RAM vector. The initial probes did not test hardware timing or file loading.
 
 ## Three uses of POTX and POTY
 
@@ -94,7 +94,24 @@ All three need a verified card mapping for the axes and buttons. Shared register
 
 ## Keyboard-only startup
 
-The ROM carries the drivers and [calibrator](#plus4-calibration). The built-in joystick remains the recovery option. The [private emulator](#private-xplus4-for-sid-input) can supply each SID profile. Disk-based driver replacement through the original DeskTop selector remains unverified.
+The ROM contains the joystick and [calibrator](#plus4-calibration). Press **I** to select a device. The [builder](../tools/input-files.py) exports GEOS sequential USR files with a type-10 directory entry and info block under `build/input/`. It imports them into each paired D64, D71 and D81 and compares the exported files after accounting for relocated sector pointers.
+
+| File | Code and state before padding | Icon | Use |
+|---|---:|---|---|
+| JOYSTICK | 381 | 128 JOYSTICK | Return to the original port 2 driver from DeskTop |
+| 1351 | 195 | 128 COMM 1351 | Proportional SID mouse |
+| KOALAPAD | 154 | New tablet bitmap | Absolute SID coordinates |
+| PC JOY | 247 | PC-Joy | Analog joystick with boot calibration |
+| AMIGA | 195 | 128 COMM 1351 | Native NST counters in Amiga mode |
+| SERIAL | 354 | 128 COMM 1351 | Microsoft serial mouse on the ACIA |
+
+The joystick needs no file at startup. The other five [builds](../src/input/input.s) occupy $FB80–$FCEF including padding. The boot code first initializes the joystick, opens the selected volume and calls [the loader](../src/input/load.s) before drawing the summary. It checks the directory type, info block, address range, read length and two running sums before replacing the joystick with interrupts masked. On failure the summary shows Joystick. Use the paired files from the same build. The sums detect accidental changes and are not an authentication mechanism.
+
+After reset, valid [preferences](reset.md#relaunch-from-basic) and an unchanged selection allow reuse of the saved 368 bytes. The two sums cover the three JMP entries, the ID at $FB89 and the code from $FB98. They exclude the 14 bytes at $FB8A–$FB97 used for live state and calibration. The earlier 378-byte trial included $FCF9, which changed during a VICE soft restart. PC JOY still checks its separate calibration PRG during setup.
+
+**Manual changes.** The [paired DeskTop](../src/desktop/desktop-record0.s) skips the original first-file lookup at $326F. Otherwise adding type-10 files could replace the starter selection on entry. The input menu still calls $3B6C. It stages the selected driver in the inactive BAM snapshot buffers at $7E00 and $7F00, checks its destination and size, disables ACIA reception, restores the GEOS IRQ vector and installs the driver. Use trusted Plus/4 files. This menu does not verify the build fingerprint, update the startup preference or read PC-JOY CALIB. Select PC JOY in setup to apply saved calibration.
+
+**Emulation.** `make input-disk-test` boots AMIGA on a 1581 and SERIAL on a 1571 with xplus4 3.10, C1 and disposable D81/D71 copies. The monitor supplies filenames at the return from the selector and checks the installed code and IRQ vector after each change, including SERIAL to JOYSTICK. Motion and button tests for these two devices use synthetic registers in py65. Real input delivery from NST or an RS-232 adapter, packet loss during disk transfers and physical hardware remain unverified.
 
 ### PC joystick calibration on the boot disk
 
@@ -162,17 +179,17 @@ With PC JOY selected, setup calls KERNAL LOAD ($FFD5, secondary address zero) on
 
 `make pc-input-test` uses disposable D64 copies in xplus4 3.10. Injected host events alternate both buttons and check the displayed samples against the saved gains. Four cold boots on true-drive 1541 A cover creation, reload, asymmetric recalibration and reload again. Two on 1551 B cover creation and reload. The test checks the PRG directory entry, file bytes, KERNAL calls and TED blanking.
 
-## Current test boundary
+## Original DeskTop test boundary
 
 Run `make archaeology`. The py65 test checks the menu and overlay pointers, starts at $3B6C with a simulated successful GetFile, forces the StashRAM branch and follows the original initialization. It supplies $77 (right and fire) and $FF (idle) at the TED read. The second sample changes state, a further sample advances X, and two idle samples release fire. This checks CPU code only. It does not exercise the file chooser, a real file replacement, TED timing or mouse hardware.
 
 ## SID cartridge prototype
 
-Press **I** during keyboard setup to choose joystick, 1351, KoalaPad or PC analog input. The joystick remains the default. The other choices install [a shared input driver](../src/input/input.s) after SFX and before the original JSR $FB80. The mode at $FB89 selects wrapping relative counters or absolute coordinates with lift rejection. Holding the button generates a single transition. No device is detected automatically. The analog driver uses the calibration above.
+The SID builds share button handling and movement limits. Holding a button generates a single transition. No device is detected automatically.
 
 The address assumption follows the local VICE 3.10 plus4/cart/plus4-sidcart.c configuration with SID at $FD40 and the extra joystick port at $FD80. POTX and POTY are $FD59 and $FD5A. The 1351 button uses active-low bit 4 and the tablet uses bit 2. Cards with different wiring need a different profile. Neither button mapping nor axis ranges have been verified on hardware.
 
-The [ROM map](rom.md#memory-map-and-reservations) assigns 368 bytes at $FB80–$FCEF in RAM, leaving 10 of the conservative 378 bytes. Setup moves to $6800 above the temporary TED screen. Its code is disposable after selection. The bridge keeps the choice at $0791. `make setup-test` checks keyboard cycling, signed wrap, motion bounds, buttons and lift with simulated contacts and registers. `make ramdisk-test` injects the 1351 choice and compares the installed code in xplus4. This tests installation only.
+The [ROM map](rom.md#memory-map-and-reservations) places the disposable input loader at $0E00. The bridge keeps the choice at $079E. `make setup-test` checks keyboard cycling, signed wrap, motion bounds, buttons, lift and fallback after a missing file or damaged resident code. `make ramdisk-test` checks 1351 installation in xplus4.
 
 ### Launching input drivers
 
