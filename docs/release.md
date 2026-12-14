@@ -37,7 +37,7 @@ Setup remembers the last accepted choices in RAM. Without a usable saved selecti
 | 1551 or Pi1551 in 1551 mode | 35-track disk or D64 | TCBM #8 or #9 |
 | TCBM2SD protocol | `GEOS.D64` in the startup directory | TCBM #8 or #9 |
 
-**Experimental SD2IEC support.** Mount a working copy of GEOS.D64 before starting the ROM. The [new driver](drivers.md#sd2iec-compatibility) uses the existing GEOS fastloader in SD2IEC firmware. No firmware patch is required. The prototype passed a simulated AVR and Plus/4 boot. Physical timing, firmware variants and SD card writes still need testing. Use disposable images.
+**Experimental SD2IEC support.** Mount a working copy of GEOS.D64 before starting the ROM. The 1541 and SD2IEC share one [GEOS fastloader driver](drivers.md#sd2iec-compatibility). The ROM uploads the drive program to a 1541 and uses the existing GEOS loader in SD2IEC firmware. No firmware patch is required. The prototype passed a simulated AVR and Plus/4 boot. Physical timing, firmware variants and SD card writes still need testing. Use disposable images.
 
 The ROM supplies the turbo code, including TDISK for the 1551. Both parallel ports are detected independently. Two drives may use the same protocol or different ones. On a TCBM2SD mount error, check the DOS status, then press **Return** to retry or choose another drive.
 
