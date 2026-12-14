@@ -23,3 +23,7 @@ SHADOW_HIT = $fb56
 SHADOW_RESET = $80
 SHADOW_LOOKUP = $81
 SHADOW_FILL = $82
+
+; DeskTop saves these four bytes with the destination BAM during VLIR copy.
+NATIVE_STATE = $96ce
+NATIVE_SIZE = 4

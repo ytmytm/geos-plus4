@@ -463,8 +463,10 @@ tick:
 :   rts
 .ifdef NATIVE
     .include "native-fs.inc"
-    .out .sprintf("Native overlay free: %d", $6d2-(*-base))
-    .res $6d2-(*-base), $ea
+    .out .sprintf("Native overlay free: %d", NATIVE_STATE-DISK_BASE-(*-base))
+    .res NATIVE_STATE-DISK_BASE-(*-base), $ea
+    .res NATIVE_SIZE, 0
+    .assert *-base = $6d2, error, "native state overlaps Add2"
 .else
     pad $96d2
 .endif

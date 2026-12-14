@@ -85,6 +85,24 @@ twoMaps:
 cleared:
 original eraseMapsEnd, saveMapsEntry
 
+; A new ROM overlay has no knowledge of the saved destination BAM.
+; Carry its free count, page number and dirty flag across the source read.
+.macro copyNativeState source, dest
+    .local done, loop
+    ldy copyUnit
+    lda _driveType,y
+    and #2                  ; native types 2 and 3, excluding RAM1541
+    beq done
+    ldx #NATIVE_SIZE-1
+loop:
+    lda source,x
+    sta dest,x
+    dex
+    bpl loop
+    inx
+done:
+.endmacro
+
 saveMaps:
     ldy #0
 :   lda curDirHead,y
@@ -93,6 +111,10 @@ saveMaps:
     sta savedBam2,y
     iny
     bne :-
+.ifdef SPARSE
+    copyNativeState NATIVE_STATE, savedBam3
+    .res saveMapsEnd-recordStart-(*-main), $ea
+.else
     ldy copyUnit
     lda _driveType,y
     and #$0f
@@ -100,9 +122,6 @@ saveMaps:
     bne saved
     tya
     jsr selectDrive
-.ifdef SPARSE
-    .res saveMapsEnd-recordStart-(*-main), $ea
-.else
     ldy #0
 :   lda bam3,y
     sta savedBam3,y
@@ -122,6 +141,7 @@ restoreMaps:
     iny
     bne :-
 .ifdef SPARSE
+    copyNativeState savedBam3, NATIVE_STATE
     .res restoreMapsEnd-recordStart-(*-main)-1, $ea
 .else
     ldy copyUnit

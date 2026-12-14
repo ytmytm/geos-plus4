@@ -141,3 +141,11 @@ In VICE with IEC A and RAM B the kernel reported two slots, but DeskTop reduced 
 The four-drive carousel exposed a second assumption in DeskTop P/4. OpenDisk read the correct D81 header, but the icon used the D64 name at offset $90. The native D81 name starts at $04. The paired build routes the name copy ($3376), rename pointer ($33A0) and icon ($5A09) through volumeName. Site addresses live in [desktop-layout.inc](../src/desktop-layout.inc).
 
 The xplus4 3.10 test with 1571, 1581 and two 1541 drives booted D and checked drive types, names and sector contents after both rotations. It does not exercise interactive renaming. The patch also skips legacy second-page operations at $9C80 to protect Plus/4 memory. Whole-disk copy, erase and format on native volumes remain unsupported.
+
+## Why an empty D81 was full on the second batch
+
+On an empty D81 the free-space comparison at $1EA7 correctly saw 3160 blocks. The first allocation batch reduced the count to 3136. The next NxtBlkAlloc returned X=3 at $200F. The ROM had reinstalled the destination overlay after reading another batch from the source. Its private counter was zero, even though DeskTop had restored the bitmap at $8900. The same failure occurred on D71.
+
+The native overlays now agree on four bytes at $96CE–$96D1 immediately before Add2. The paired DeskTop copies these bytes to and from $7F00 with the destination maps. They hold the free block count and, on D81, the loaded BAM page and its dirty flag. The remaining 252 bytes of the old third-page scratch area stay untouched.
+
+`make icon-copy-test` uses xplus4 3.10, C1, Hannes 256 KiB and shadow enabled. It replaces joystick polling with decoded pointer edges in the GEOS event loop. Click DESK TOP, wait past the double-click interval, click it again to pick it up, then click B. The test checks $71 transitions from $80 to $C0 to zero, saves screenshots and extracts the result with c1541 after exit. The original D64 on 1541 A remains byte-identical. On 1551, 1571 and 1581 B the header and all six VLIR records match. Directory links relocate and padding after a record's EOF can contain old buffer bytes. Only the logical payload counts toward the comparison.

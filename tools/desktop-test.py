@@ -13,7 +13,10 @@ assert original[0xc0a0-0xbf3e:0xc0a3-0xbf3e] == bytes.fromhex("20 a1 c2")
 assert original[0xc2b0-0xbf3e:0xc2b3-0xbf3e] == bytes.fromhex("4c 1d d5")
 limit = 0xd537-0xbf3e
 assert original[limit-1:limit+1] == bytes.fromhex("c9 0a")
-assert high[0xcf7a-0xbf3e:] == original[0xcf7a-0xbf3e:limit] + bytes([12]) + original[limit+1:]
+cache = 0xfb55-0xbf3e
+assert original[cache:cache+25] == bytes([255])*25
+assert high[0xcf7a-0xbf3e:cache] == original[0xcf7a-0xbf3e:limit] + bytes([12]) + original[limit+1:cache]
+assert high[cache+25:] == original[cache+25:]
 
 
 def search(start, active, target):
@@ -274,5 +277,9 @@ for entry, stop in ((0x1e05, 0x1e2d), (0x22f3, 0x231e), (0x2350, 0x4000)):
         cpu.step()
     assert cpu.pc == stop
     assert m[0x9c80:0x9d80] == list(range(256))
-    assert m[0x7f00:0x8000] == [0x55]*256
-print("Paired DeskTop 1581 map routines preserve TED color RAM and legacy scratch OK")
+    assert m[0x7f04:0x8000] == [0x55]*252
+    if entry == 0x22f3:
+        assert m[0x7f00:0x7f04] == [0]*4
+    if entry == 0x2350:
+        assert m[0x96ce:0x96d2] == [0x55]*4
+print("Paired DeskTop 1581 map routines preserve TED color RAM and transfer native state OK")

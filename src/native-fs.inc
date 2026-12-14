@@ -358,8 +358,9 @@ __PutDirHead:
     jmp writeSector
 
 .ifdef D81
-pageNumber: .byte 0
-dirty: .byte 0
+.export pageNumber, dirty
+pageNumber = NATIVE_STATE+2
+dirty = NATIVE_STATE+3
 flush:
     ldx dirty
     beq headDone
@@ -406,7 +407,7 @@ sideTwo:
     rts
 .endif
 
-freeCount: .word 0
+freeCount = NATIVE_STATE
 __CalcBlksFree:
     MoveW freeCount, r4
 .ifdef D81

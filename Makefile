@@ -233,3 +233,9 @@ bam-test: pair
 native-file-test: pair
 	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" 8
 	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" 9
+
+.PHONY: icon-copy-test
+icon-copy-test: pair
+	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1551
+	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1571
+	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1581
