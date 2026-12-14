@@ -70,7 +70,7 @@ I wrote [desktoppatch.tas](https://github.com/ytmytm/c64-geos-ramdrives/blob/454
 
 For three drives the original uses #11 as temporary storage. With four it saves the bytes aliased by driveType and turboFlags at index 16−8, then performs four ChangeDiskDevice operations. For target A these are #8 → #16, #10 → #8, #11 → #10 and #16 → #11. It restores the aliased bytes afterwards. The source requires extended SetDevice checks and tests sysRAMFlg bit 6. This is different from [Area6510 InstallDriveD](https://bitbucket.org/mkgit64/area6510/src/master/releases/geos-instdrvd/), whose README warns that stock DeskTop V2 cannot swap with D occupied.
 
-### Plus/4 rotation experiment
+### Plus/4 rotation
 
 Letters in the table identify the original devices. The first three columns after the action are screen positions. Only one device is hidden.
 
@@ -82,11 +82,9 @@ Letters in the table identify the original devices. The first three columns afte
 | C onto A again | A | B | C | D |
 | C onto B | A | C | D | B |
 
-With three devices, exchange the target and C directly. With four, C replaces the target, the hidden device takes C and the displaced device becomes hidden. The other working position stays fixed. The [ca65 prototype](../src/experiments/carousel.s) permutes four device identities. It tests the permutation alone. The [runtime implementation](devices.md#mapping-geos-numbers-to-hardware) also renumbers the IEC drives that move.
+With three devices, exchange the target and C directly. With four, C replaces the target, the hidden device takes C and the displaced device becomes hidden. The other working position stays fixed. The [runtime implementation](devices.md#mapping-geos-numbers-to-hardware) also renumbers the IEC drives that move.
 
-Run `make carousel-test` with ACME, ca65 and ld65. The [original patch and CVT](../reference/tests/carousel/) and py65 are included. The [test](../tools/carousel-test.py) executes the assembled historical patch with stubbed selection, renumbering and UI calls. Distinct type bytes track drive identities. It compares all 6 three-drive and 24 four-drive permutations for both targets, plus missing-icon guards on Plus/4. ACME warns about old binary literal widths and the implicit CBM output format.
-
-The [test layout](../src/experiments/carousel.cfg) fits within the existing 163-byte swap region. In build/carousel/carousel.map the code occupies $5374–$539C (41 bytes), leaving 118 bytes through $5412. The four-byte table occupies $5413–$5416. The raw test binary starts at offset zero for $5374 and the table is at offset $9F. Neither the boot disk nor the reference rebuild installs it.
+Run `make carousel-test` with ACME, c1541, ca65 and ld65. The [original patch and CVT](../reference/tests/carousel/) and py65 are included. The [test](../tools/carousel-test.py) compares my assembled DeskTop128 patch with record 0 from `build/desktop-sparse.cvt`, the file used to build the release disks. It executes the Plus/4 view initialization and C drop handler with simulated UI and drive calls. It checks all six three-drive and 24 four-drive permutations for both targets, then repeats the four-drive cases with both TCBM port orders, IEC and RAM. It also checks that missing icons prevent a swap.
 
 ## Boot drive and current drive
 

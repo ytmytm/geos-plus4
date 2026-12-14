@@ -132,9 +132,7 @@ desktop-test: pair
 	python3 tools/desktop-test.py
 
 .PHONY: pair
-pair: cart desktop-rebuild
-	ca65 -D SPARSE --bin-include-dir build src/desktop/desktop-record0.s -o build/desktop-sparse.o
-	ld65 -C src/desktop/desktop-record0.cfg build/desktop-sparse.o -o build/desktop-sparse.cvt -m build/desktop-sparse.map
+pair: cart build/desktop-sparse.cvt
 	python3 tools/bootdisk.py "$(GEOS_BIN)/geos_3_53-clean.d64"
 	python3 tools/native-disks.py
 	python3 tools/input-files.py build/GEOS.D64 build/GEOS.D71 build/GEOS.D81
@@ -142,6 +140,10 @@ pair: cart desktop-rebuild
 
 cart-test: pair
 	python3 tools/cart-test.py
+
+build/desktop-sparse.cvt: desktop-rebuild
+	ca65 -D SPARSE --bin-include-dir build src/desktop/desktop-record0.s -o build/desktop-sparse.o
+	ld65 -C src/desktop/desktop-record0.cfg build/desktop-sparse.o -o build/desktop-sparse.cvt -m build/desktop-sparse.map
 
 vlir: cart
 	python3 tools/vlir.py
@@ -151,11 +153,9 @@ geo-test: vlir
 	python3 tools/geo-test.py
 
 .PHONY: carousel-test
-carousel-test:
+carousel-test: build/desktop-sparse.cvt
 	mkdir -p build/carousel
 	cd build/carousel && acme -I ../../reference/tests/carousel ../../reference/tests/carousel/desktoppatch.tas
-	ca65 -g src/experiments/carousel.s -o build/carousel/carousel.o
-	ld65 -C src/experiments/carousel.cfg build/carousel/carousel.o -o build/carousel/carousel.bin -m build/carousel/carousel.map
 	python3 tools/carousel-test.py
 
 .PHONY: archaeology
@@ -177,12 +177,6 @@ boot-unit-test:
 .PHONY: renumber-test
 renumber-test: check tdisk
 	python3 tools/renumber-test.py
-
-.PHONY: route-test
-route-test: carousel-test
-	ca65 src/experiments/route.s -o build/carousel/route.o
-	ld65 -C src/experiments/route.cfg build/carousel/route.o -o build/carousel/route.bin -m build/carousel/route.map -Ln build/carousel/route.lbl
-	python3 tools/route-test.py
 
 .PHONY: device-test
 device-test: cart

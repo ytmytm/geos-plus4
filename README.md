@@ -75,7 +75,7 @@ The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switc
 | [hannes](src/hannes/) | Expansion probe, bank transfers, RAM disks, cache and accessory storage |
 | [input](src/input/) | Input driver loader, SID, NST, ACIA, PC joystick calibration and profile I/O |
 | [include](src/include/) | Shared GEOS definitions and device constants |
-| [tests](src/tests/) and [experiments](src/experiments/) | Machine-code fixtures and isolated routing prototypes. Host tests live in [tools](tools/). |
+| [tests](src/tests/) | Machine-code test fixtures. Host tests live in [tools](tools/). |
 
 ## Building and testing
 
@@ -119,11 +119,10 @@ Use focused tests while editing. At a milestone, `make stage-check stage-vice` b
 | `make mixed-test` | [Read A → B → A](docs/drivers.md#mixed-tcbm-pair) with Pi1551 browser on A and Pi1551 emulating 1551 on B. |
 | `make pcjoy-test` | [PCJ Calibrator](docs/input.md#the-original-pcj-calibrator). Run the C64 and C128 binaries from PCjoy.d64 with synthetic POT readings in py65. |
 | `make boot-unit-test` | Check BASIC LOAD → SYS for devices 8–11 in the pinned xplus4 with virtual disks. |
-| `make route-test` | [Resolve GEOS numbers after swaps](docs/devices.md#mapping-geos-numbers-to-hardware). TCBM keeps its port, IEC follows the GEOS number and RAM keeps its base page. Includes carousel-test. |
 | `make renumber-test` | Trace [1551 device number limits](docs/devices.md#physical-renumbering) in py65 using TDISK and DOS ROM 318008-01. |
 | `make archaeology` | Check DeskTop metadata and embedded TDISK, then trace the formatter and joystick in py65 with simulated I/O. |
 | `make desktop-rebuild` | [Partial ca65 rebuild of DeskTop P/4](docs/desktop.md) from a local clean D64. Compare the entire CVT byte for byte. |
-| `make carousel-test` | [Three icons and four drives](docs/desktop.md#three-icons-and-four-drives). Compare the Plus/4 prototype with the 1997 DeskTop128 patch in py65. Requires local ACME sources and a C128 CVT. |
+| `make carousel-test` | [Three icons and four drives](docs/desktop.md#three-icons-and-four-drives). Compare the release DeskTop with my 1997 DeskTop128 patch in py65. Requires ACME. |
 | `make desktop-test` | py65 and c1541. [DeskTop search on A–D and swap conditions for C](docs/devices.md#desktop-plus4), [BAM conflict with color memory](docs/bam.md). |
 | `make vlir` and `make geo-test` | Inspect local MagicDesk CVTs, measure Exomizer output and run GeoRAM routines in py65. |
 | `make check` | Python 3, ca65 and ld65. Rebuild both drivers and boot code, verify SHA-256 and generate `build/*.overlay` and `build/common.bin`. Verify KERNAL JMP instructions against the tracked high fragment. |

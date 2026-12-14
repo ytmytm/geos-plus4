@@ -11,8 +11,8 @@ cvt = Path("reference/tests/carousel/128_desktop.cvt").read_bytes()
 start = 762 + 0x4ffe - int.from_bytes(cvt[323:325], "little")
 assert cvt[start:start+5] == bytes.fromhex("a9 08 2c a9 09")
 legacy = cvt[start:start+3] + old[2:]
-code = (out/"carousel.bin").read_bytes()
-assert len(code) == 0x5417-0x5374
+code = Path("build/desktop-sparse.cvt").read_bytes()[762:762+0x41ce]
+assert len(code) == 0x41ce
 
 
 def historical(order, pos):
@@ -45,24 +45,34 @@ def historical(order, pos):
     raise AssertionError(hex(cpu.pc))
 
 
-def rotate(order, pos):
-    cpu = MPU(pc=0x5374+3*pos)
+def rotate(order, pos, profiles):
+    # Run the DeskTop entry hook and the real C drop handler. Stub UI and bus I/O.
+    cpu = MPU(pc=0x51a8)
     m = cpu.memory
-    m[0x5374:0x5417] = code
-    m[0x5413:0x5417] = order
-    cpu.stPushWord(0x3fff)
-    before = m.copy()
-    for _ in range(40):
-        if cpu.pc == 0x4000:
-            result = m[0x5413:0x5417]
-            assert m[:0x5413] == before[:0x5413] and m[0x5417:] == before[0x5417:]
-            if not order[pos] or not order[2]:
-                assert cpu.p & 1 and result == list(order)
-            else:
-                assert not cpu.p & 1 and cpu.a == order[2]
-            return result
-        assert 0x5374 <= cpu.pc < 0x5413
-        cpu.step()
+    m[0x1956:0x1956+len(code)] = code
+    m[0x8489] = 8
+    m[0x848e:0x8492] = [int(bool(unit)) for unit in order]
+    m[0x88c7:0x88cb] = order  # cache owners follow the hardware
+    m[0xcedc:0xcee0] = profiles
+    changes = []
+    for step in range(500):
+        if cpu.pc == 0x51ab:
+            cpu.pc = 0x5374+3*pos
+            cpu.stPushWord(0x3fff)
+            continue
+        if step and cpu.pc in (0x51a8, 0x4000):
+            assert cpu.sp == (0xfd if cpu.pc == 0x51a8 else 0xff)
+            assert (cpu.pc == 0x51a8) == all(order[:3])
+            return m[0x88c7:0x88cb], m[0xcedc:0xcee0], changes
+        elif cpu.pc == 0xc2b0:
+            m[0x8489] = cpu.a
+        elif cpu.pc == 0xc2bc:
+            changes.append((m[0x8489], cpu.a))
+        elif cpu.pc not in (0x4086, 0x3b4b, 0xc232):
+            cpu.step()
+            continue
+        cpu.x = 0
+        cpu.pc = cpu.stPopWord()+1
     raise AssertionError(hex(cpu.pc))
 
 
@@ -70,7 +80,27 @@ for pos in (0, 1):
     for count in (3, 4):
         for devices in permutations(range(8, 8+count)):
             order = devices + (0,)*(4-count)
-            assert rotate(order, pos) == historical(order, pos)
-    rotate((8, 9, 0, 0), pos)
-    rotate((0, 0, 10, 11), pos)
-print("DeskTop128 vs Plus/4: 60 rotations and missing-icon guards OK")
+            expected = historical(order, pos)
+            # IEC-only swaps park the outgoing unit at #16 even with three drives.
+            moves = [(8+pos, 16), (10, 8+pos)]
+            if count == 4:
+                moves.append((11, 10))
+            # The parked drive now occupies the last slot in the profile table.
+            last = 7+count
+            moves.append((last, last))
+            profiles = [int(bool(unit)) for unit in order]
+            assert rotate(order, pos, profiles) == (expected, profiles, moves)
+            if count == 4:
+                # Two fixed TCBM ports, one IEC drive and one RAM disk.
+                for ports in ((5, 8), (7, 6)):
+                    profile = dict(zip(range(8, 12), (*ports, 1, 4)))
+                    before = [profile[u] for u in order]
+                    after = [profile[u] for u in expected]
+                    iec = [(a, b) for a, b in moves[:-1] if order[a-8] == 10]
+                    if order[pos] == 10:
+                        iec.append(moves[-1])
+                    assert rotate(order, pos, before) == (expected, after, iec)
+    for missing in ([8, 9, 0, 0], [0, 0, 10, 11]):
+        profiles = [int(bool(unit)) for unit in missing]
+        assert rotate(missing, pos, profiles) == (missing, profiles, [])
+print("DeskTop128 vs Plus/4: 60 IEC and 96 mixed rotations, missing-icon guards OK")
