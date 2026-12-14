@@ -3,30 +3,26 @@
 .setcpu "6502"
 .include "geos.inc"
 .include "device.inc"
+.include "desktop-layout.inc"
 profiles = BANK_SAVE+1
 .segment "CVT"
-    .incbin "desktop.cvt", 0, $02fa
+    .incbin "desktop.cvt", 0, recordOffset
 
 .code
 main:
 .macro original first, limit
-    .assert *-main = first-$1956, error, "DeskTop record offset changed"
-    .incbin "desktop.cvt", $02fa+first-$1956, limit-first
+    .assert *-main = first-recordStart, error, "DeskTop record offset changed"
+    .incbin "desktop.cvt", recordOffset+first-recordStart, limit-first
 .endmacro
 
-selectDrive = $1af1
-bam2 = $8900
-bam3 = $9c80             ; conflicts with TED color memory on Plus/4
-driveData = $88bf       ; indexed by device number
-
-original $1956, $1e05
+original recordStart, eraseMapsEntry
 clearMaps:
     ldy #$dd
     lda #0
 :   sta curDirHead,y
     iny
     bne :-
-    ldy $0520
+    ldy eraseType
     cpy #DRV_1571
     bcc cleared
     bne twoMaps
@@ -42,17 +38,17 @@ twoMaps:
     iny
     bne :-
 cleared:
-original $1e2d, $22f3
+original eraseMapsEnd, saveMapsEntry
 
 saveMaps:
     ldy #0
 :   lda curDirHead,y
-    sta $8a80,y
+    sta savedHeader,y
     lda bam2,y
-    sta $7e00,y
+    sta savedBam2,y
     iny
     bne :-
-    ldy $70
+    ldy copyUnit
     lda _driveType,y
     and #$0f
     cmp #DRV_1581
@@ -61,74 +57,74 @@ saveMaps:
     jsr selectDrive
     ldy #0
 :   lda bam3,y
-    sta $7f00,y
+    sta savedBam3,y
     iny
     bne :-
 saved:
-original $231e, $2350
+original saveMapsEnd, restoreMapsEntry
 
 restoreMaps:
-    jsr $232c
+    jsr prepareRestore
     ldy #0
-:   lda $8a80,y
+:   lda savedHeader,y
     sta curDirHead,y
-    lda $7e00,y
+    lda savedBam2,y
     sta bam2,y
     iny
     bne :-
-    ldy $70
+    ldy copyUnit
     lda _driveType,y
     and #$0f
     cmp #DRV_1581
     bne restored
     ldy #0
-:   lda $7f00,y
+:   lda savedBam3,y
     sta bam3,y
     iny
     bne :-
 restored:
     rts
-original $237b, $3742
+original restoreMapsEnd, drawLetter
 .ifdef SPARSE
     ; A is still on the stack at $3740. Use the actual descriptor Y.
     sec
-    sbc #$14
+    sbc #firstDriveIcon
     tay
     lda letterY,y
     sta r1H
-    LoadW r11, $0119
+    LoadW r11, letterX
     tya
     clc
     adc #'A'
-    jsr $c145
-    jmp $376c
+    jsr PutChar
+    jmp finishLetter
 letterY: .byte $28,$4c,$78
 drop:
     bit three
     bpl :+
     jmp swap
 :   rts
-    .res $376c-$1956-(*-main), $ea
+    .res finishLetter-recordStart-(*-main), $ea
 .else
-original $3742, $376c
+original drawLetter, finishLetter
 .endif
-original $376c, $38be
+original finishLetter, nameLookup
 .ifdef SPARSE
     lda curDrive
     jsr iconIndex
     beq firstName
     cmp #1
     beq secondName
-    lda #$36
+    lda #<thirdName
     bne storeName
 firstName:
-    lda #$12
+    lda #<primaryName
     bne storeName
 secondName:
-    lda #$24
+    lda #<partnerName
 storeName:
     sta $00,x
-    lda #2
+    lda #>primaryName
     sta $01,x
     rts
 iconUnit:
@@ -136,32 +132,32 @@ iconUnit:
     and #1
     eor curDrive
     rts
-    .res $38e4-$1956-(*-main), $ea
+    .res nameLookupEnd-recordStart-(*-main), $ea
 .else
-original $38be, $38e4
+original nameLookup, nameLookupEnd
 .endif
-original $38e4, $4819
+original nameLookupEnd, unitToIcon
 .ifdef SPARSE
     lda curDrive
     jsr iconIndex
-    adc #$14
+    adc #firstDriveIcon
     rts
     jmp iconUnit
     .res 4, $ea
 .else
-original $4819, $4829
+original unitToIcon, iconToUnitEnd
 .endif
-original $4829, $51a8
+original iconToUnitEnd, desktopEntry
 .ifdef SPARSE
     jsr prepareView
     nop
-original $51ac, $527c
+original afterViewHook, keyHook
 .else
-original $51a8, $527c
+original desktopEntry, keyHook
 .endif
 .ifdef SPARSE
     jmp driveKey
-original $527f, $5374
+original resumeKey, swapEntry
 
 ; Keep both jump targets used by the original C drop and keyboard table.
     lda #8
@@ -182,7 +178,7 @@ driveKey:
     bcs ignored
 swap:
     sta target
-    jsr $4086
+    jsr closeView
     lda target
     ldy #11
     jsr move
@@ -213,17 +209,17 @@ choose:
     beq ignored
     tya
     pha
-    jsr $4086
+    jsr closeView
     pla
 redraw:
     jsr SetDevice
     bnex ignored
-    jsr $3b4b
-    jmp $51a8
+    jsr refreshDrive
+    jmp desktopEntry
 ignored:
     rts
 normalKey:
-    jmp $527f
+    jmp resumeKey
 prepareView:
     lda #0
     sta three
@@ -244,9 +240,9 @@ prepared:
     ldx #$48
     lda #0
     rts
-    .res $5417-$1956-(*-main), $ea
+    .res swapEnd-recordStart-(*-main), $ea
 .else
-original $527c, $5374
+original keyHook, swapEntry
 
 ; Original physical renumbering via #11. Replace before enabling mixed drives.
 swapA:
@@ -256,10 +252,10 @@ swapB:
     lda #9
     ldx driveType+2
     beq done
-    bit $88c4
+    bit swapFlags
     bvc done
     pha
-    jsr $4086
+    jsr closeView
     PopB r10L
     jsr selectDrive
     lda driveType+3
@@ -276,8 +272,8 @@ swapB:
     jsr moveDrive
     lda r10L
     jsr selectDrive
-    jsr $3b4b
-    jmp $51a8
+    jsr refreshDrive
+    jmp desktopEntry
 done:
     rts
 
@@ -322,7 +318,7 @@ moved:
 slotLow:  .byte $00,$80,$00,$80
 slotHigh: .byte $83,$90,$9e,$ab
 .endif
-original $5417, $5a43
+original swapEnd, partnerCheck
 .ifdef SPARSE
     ; Every configured slot has a ROM driver. No disk driver file is needed.
     tya
@@ -331,9 +327,9 @@ original $5417, $5a43
     lda _driveType,y
     beq noPartner
     inc NUMDRV
-    jmp $5a6f
+    jmp openPartner
 noPartner:
-    jmp $5abc
+    jmp noPartnerExit
 iconIndex:
     bit three
     bpl pairIndex
@@ -350,10 +346,10 @@ destUnit: .byte 0
 portProfile:
     .byte PROFILE_1551_A, PROFILE_1551_B
     .byte PROFILE_SD_A, PROFILE_SD_B
-    .res $5a6f-$1956-(*-main), $ea
-original $5a6f, $5a92
+    .res openPartner-recordStart-(*-main), $ea
+original openPartner, thirdGate
     lda three
-original $5a95, $5abf
+original afterGate, loadDriver
 
 ; Move a slot to a vacant number. Stop the old overlay before moving its
 ; turbo flag. Reuse the fourth slot only when D is unconfigured.
@@ -400,10 +396,10 @@ publish:
     tax
 failed:
     rts
-    .res $5b24-$1956-(*-main), $ea
+    .res recordEnd-recordStart-(*-main), $ea
 .else
-original $5a43, $5b24
+original partnerCheck, recordEnd
 .endif
 
 .segment "OTHER"
-    .incbin "desktop.cvt", $02fa+($5b24-$1956)
+    .incbin "desktop.cvt", recordOffset+(recordEnd-recordStart)
