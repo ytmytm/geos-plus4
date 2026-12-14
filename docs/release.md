@@ -53,7 +53,7 @@ GEOS has four slots, A–D (#8–11). DeskTop has three icons. With A, B and C p
 * A soft reset can retain a matching RAM disk. Changing its type or starting with it disabled can destroy its contents. Save important files elsewhere.
 * Desk accessories can save application memory in the expansion even with caching off. Without a usable pool GEOS uses its disk swap file.
 
-The cache serves the 1541, 1551, 1571, 1581 and SD2IEC. Switching drives or returning from an application can reuse cached data. A physical header check may still cause disk activity. A mismatch, a detected disk change or a write invalidates that drive’s entries. TCBM2SD and RAM disks bypass the cache. **Disable caching if images can change silently with identical headers.** See [cache behavior and measurements](hannes.md#shared-shadow).
+The cache serves the 1541, 1551, 1571, 1581 and SD2IEC. Switching drives or returning from an application can reuse cached data. A physical header check may still cause disk activity. Writes drop only the addressed sector, even on a failed transfer. A header mismatch or detected disk change still clears that drive’s entries. TCBM2SD and RAM disks bypass the cache. **Disable caching if images can change silently with identical headers or before a written header is reread.** See [cache behavior and measurements](hannes.md#shared-shadow).
 
 ### Input
 

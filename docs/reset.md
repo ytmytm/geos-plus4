@@ -62,7 +62,7 @@ After a soft reset press the cartridge function key again. Detection and the ten
 
 [Setup preferences](../src/boot/preferences.s) occupy home RAM $FFED–$FFF5 under ROM. The first eight bytes contain P4, version 1, boot unit, input, shadow request, verified Hannes bank count and RAM disk type. The ninth byte is the XOR of all eight. The loader saves them after successful upload and RAM disk initialization. A checksum mismatch or an unknown signature select defaults. A missing boot device leaves the BASIC preference or first detected drive selected. The RAM disk requires the same bank count, a supported type and a free B–D slot. PC calibration remains a boot disk file.
 
-Bank $7E at $F6AA–$F6AB holds the RAM disk type and completion byte $A5. A matching retained type skips formatting. An interrupted format clears the completion byte before touching the BAM. A changed type or missing marker starts a fresh disk when requested. Booting with the disk disabled releases its space to the shared pool. The marker cannot detect damage to individual sectors. The boot process rebuilds the shadow index since media may have changed.
+Bank $7E at $F8FE–$F8FF holds the RAM disk type and completion byte $A5. Save files before switching from a ROM using $F6AA–$F6AB. The new ROM cannot resume that RAM disk. A matching retained type skips formatting. An interrupted format clears the completion byte before touching the BAM. A changed type or missing marker starts a fresh disk when requested. Booting with the disk disabled releases its space to the shared pool. The marker cannot detect damage to individual sectors. The boot process rebuilds the shadow index since media may have changed.
 
 ### Kernel reuse
 

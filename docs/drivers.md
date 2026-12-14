@@ -163,13 +163,13 @@ EnterTurbo uses the existing $CF48 stack-page bridge with IRQs masked. Y holds t
 
 The 1541 VIA at $1800 transfers two bits at a time. Each falling CLK edge starts a byte. A command consists of a length and a reversed payload. The drive dispatches the subset used by the Plus/4, including the combined read ($04AF) and write ($05FE) operations from GEOS 1571 with 1541 timing. These are command identifiers, not entry addresses in the uploaded server. A sector travels from byte 255 down to 0, followed by a length of one and a DOS job result. Verify bypasses cache and consumes the entire block even on mismatch. Job result 1 means success. Other job codes map to GEOS errors by adding $1E.
 
-With cache enabled, the uploaded 1541, 1571 and 1581 servers receive the private $0487 query. It reports the original slot and pending sensor reset before a read. A cache hit skips the sector command. Writes and failed reads mark the server for invalidation. On a 1541 the first physical read after insertion refreshes the drive ID. SD2IEC skips the sensor query and uses the [header comparison](hannes.md#shared-shadow).
+With cache enabled, the uploaded 1541, 1571 and 1581 servers receive the private $0487 query. It reports the original slot and pending sensor reset before a read. A cache hit skips the sector command. Writes drop only the addressed sector on the host. Failed reads can still mark the server for invalidation. On a 1541 the first physical read after insertion refreshes the drive ID. SD2IEC skips the sensor query and uses the [header comparison](hannes.md#shared-shadow).
 
 ChangeDiskDevice sends $0439 followed by quit ($0420). ExitTurbo preserves X on success. PurgeTurbo also stops the server. A stalled block handshake or invalid status length releases the bus, clears the resident flag and returns NO_SYNC. Further attempts refuse M-E until a fresh upload. The system KERNAL serial routines and drive-side waits can still stall.
 
 ### Memory and verification
 
-The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $DFA5. The 856 transport bytes begin at ROM file offset $5FCB ($DFCB). The assembled overlay executes at $9000–$96D1 and leaves the shared GEOS tail at $96D2 intact. Drive code at file offset $6323 maps at $E323, stages at $5306–$56ED and executes at $0300–$06E7. The ld65 maps build/iec1541.map and build/drive1541.map cover 1746 and 1000 bytes respectively. There are 24 bytes before the sector buffer at $0700.
+The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $DFD1. The 856 transport bytes begin at ROM file offset $5FF7 ($DFF7). The assembled overlay executes at $9000–$96D1 and leaves the shared GEOS tail at $96D2 intact. Drive code at file offset $634F maps at $E34F, stages at $5306–$56ED and executes at $0300–$06E7. The ld65 maps build/iec1541.map and build/drive1541.map cover 1746 and 1000 bytes respectively. There are 24 bytes before the sector buffer at $0700.
 
 `make iec-test` runs the [1541 fixture](../tools/iec-test.py) on VICE 3.10 xplus4 with 64 KiB, DOS 325302-01+901229-05, true drive emulation, traps off and a fresh D64 per run. It covers C0 PAL #8, C2 NTSC #10 and C1 PAL #11. C1 PAL #9 was also tested separately. The monitor compared the uploaded drive bytes before decompression. It checked the BAM, name, slot, turbo flags and kernel integrity, then reloaded DeskTop. The [fixture](../src/tests/iec-test.s) wrote track 1 sector 0, verified it, deliberately changed one byte in RAM and received WR_VER_ERR. After stopping and restarting turbo it read back the original pattern. ToBASIC stopped the server and an ordinary DOS I command returned 00. After emulator exit the D64 matched the expected pattern and every other byte was unchanged. The silent-peer test in `make device-test` uses py65 and synthetic port inputs.
 
@@ -215,8 +215,8 @@ The [ROM map](rom.md#memory-map-and-reservations) includes a 55-byte 1571 instal
 
 | Model | Host file offset | Filesystem padding | Server file offset | Staging | Drive execution |
 |---|---|---:|---|---|---|
-| 1571 | $6742 | 18 | $6E14 | $4B06–$4CE0 | $0300–$04DA |
-| 1581 | $703B (vectors), $678E (shared transport), $7087 (filesystem) | 1 | $749C | $7B06–$7D44 | $0300–$053E |
+| 1571 | $676E | 18 | $6E40 | $4B06–$4CE0 | $0300–$04DA |
+| 1581 | $7067 (vectors), $67BA (shared transport), $70B3 (filesystem) | 1 | $74C8 | $7B06–$7D44 | $0300–$053E |
 
 See [BAM handling](bam.md#implemented-file-operations) for the independent GEOS file tests.
 
@@ -230,7 +230,7 @@ Mount an image before starting GEOS, for example with `OPEN 15,8,15,"CD:GEOS.D71
 | 03 E2 | SD2/D71 | 14 | IEC 1571, 70 tracks |
 | 04 E2 | SD2/D81 | 15 | IEC 1581, 80 tracks |
 
-A FAT directory or DNP returns type 1. Unknown types and DOS text replies leave the slot unused. M-R can read a configured ROM file or return fixed 1541 identification bytes from c1541_magics independently of the mount. G-P selects the overlay once at startup. Rerun setup after changing geometry. Within a geometry the shared cache checks the header and invalidates on writes. It cannot detect silent replacement by another image with identical checked blocks.
+A FAT directory or DNP returns type 1. Unknown types and DOS text replies leave the slot unused. M-R can read a configured ROM file or return fixed 1541 identification bytes from c1541_magics independently of the mount. G-P selects the overlay once at startup. Rerun setup after changing geometry. Within a geometry the shared cache checks the header and drops the written sector before transfer. It cannot detect silent replacement by another image with identical checked blocks.
 
 The firmware must include CONFIG_LOADER_GEOS. For all three geometries the ROM requests the same GEOS fastloader. It sends `4D 2D 57 00 03 02 45 C7` as a binary M-W command. Starting from $FFFF, the two payload bytes produce CRC $B272. In firmware `src/doscmd.c`, handle_memwrite selects FL_GEOS_S23_1541 and the 1 MHz transfer functions. M-E $03DC enters load_geos. On re-entry the firmware can reuse previous_loader. A stale partial upload, missing loader support or device reset can invalidate this sequence.
 
@@ -262,6 +262,6 @@ After `make pair`, use the bytes of each `build/drive*.bin` server in upload ord
 
 | Server | Bytes | Cache off | A | B | C | D |
 |---|---:|---|---|---|---|---|
-| 1541 | 1000 | $A188 | $E4DE | $9954 | $1FCA | $6240 |
-| 1571 | 475 | $0446 | $919A | $E2B1 | $77CC | $04E7 |
-| 1581 | 575 | $A19E | $7FEB | $F1D6 | $2392 | $ADAF |
+| 1541 | 1000 | $C957 | $8C01 | $F18B | $7715 | $0A9F |
+| 1571 | 475 | $25C5 | $B019 | $C332 | $564F | $2564 |
+| 1581 | 575 | $9B45 | $4530 | $CB0D | $1949 | $9774 |
