@@ -16,7 +16,7 @@ Support 1551 (real or Pi1551 emulation) and TCBM2SD in either physical TCBM posi
 
 The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobek. Reset leaves BASIC active. Press **F1 for C0** (`SYS1525`), **F2 for C1** (`SYS1578`) or **F3 for C2** (`SYS1546`). Starting GEOS overwrites the BASIC program in RAM.
 
-`make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and writes `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on the selected TCBM2SD (#8 or #9). Tests use a copy of geos_3_53-clean.d64 with DeskTop. On a mount error the loader displays the channel 15 code. Press Return to retry or choose another detected drive with A–D.
+`make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and creates DeskTop-only `build/GEOS.D71` and `build/GEOS.D81` volumes with c1541. Checksums cover all four files in `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on the selected TCBM2SD (#8 or #9). Tests use a copy of geos_3_53-clean.d64 with DeskTop. On a mount error the loader displays the channel 15 code. Press Return to retry or choose another detected drive with A–D.
 
 **[Startup menu](docs/rom.md#keyboard-setup).** Hold **Space** during drive detection after starting GEOS, or enter `POKE 1536,83` before the function key. Select a detected drive with **A–D**, cycle joystick, 1351 and KoalaPad with **I**, toggle a fresh RAM disk with **R** if available and press **Return** to boot. Without setup, GEOS prefers BASIC’s last recognized device.
 
@@ -26,7 +26,7 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 **Experimental [1541 shadow](docs/hannes.md#experimental-1541-shadow).** Use `POKE 1536,72` before the function key in xplus4 with Hannes 256 KiB. Leave it disabled when media changes may be invisible to the write-protect sensor.
 
-**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. The 1541 turbo driver reads, writes and verifies sectors. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 7936 bytes for the pending 1571, 1581 and shadow ports, leaving 976 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
+**Current status.** DeskTop boots from TCBM (#8 or #9) or an [IEC 1541](docs/drivers.md#iec-1541-turbo) at #8, #9, #10 or #11. On 64 KiB, [native IEC](docs/drivers.md#native-iec-sector-tests) boot and file tests also pass with 1571/D71 on A and 1581/D81 on B. Avoid whole-disk copy, erase and format on these experimental volumes. Use disposable images while testing. Use the paired DeskTop for returns on D. The loader [probes both TCBM ports](docs/devices.md#startup-probes-for-a-and-b) for TCBM2SD or the stock 1551 DOS banner. For the latter it uploads [TDISK from ROM](docs/devices.md#1551-and-tdisk). The linker reserves 1024 bytes for additional shadow support, leaving 3396 bytes free. If space runs out, move the system package to the boot disk and keep the loader and drivers in ROM.
 
 The [GEOS RAM RESET handler](docs/reset.md) now returns through EnterDeskTop without loading GEOS BOOT. A reset that selects the system ROM still starts BASIC.
 
@@ -39,8 +39,11 @@ Use focused tests while editing. At a milestone, `make stage-check stage-vice` b
 | Command from the repository root | Result |
 |---|---|
 | `make stage-check` | Reference checks and smoke, DeskTop, drive discovery, setup, SetDevice and Hannes on py65. |
+| `make native-sector-test` | Exercise both native IEC servers, including media replacement and persistent writes in xplus4. |
+| `make native-file-test` | Boot each native volume and check GEOS file operations on both drives. |
+| `make bam-test` | Check every D71 and D81 bitmap position and paging errors with py65. |
 | `make stage-vice` | Stock xplus4 with two 1551s, IEC boot on D, four slots, RAM1541 and multi-sector files. |
-| `make pair` | Local ROM and patched D64 with checksums. Requires the local GEOS inputs. |
+| `make pair` | Local ROM and patched D64, D71 and D81 with checksums. Requires the local GEOS inputs. |
 | `make setup-test` | Exercise startup keyboard selection, empty slots, RAM availability and TED register restoration. |
 | `make hannes-test` | Check alias rejection and all 683 RAM1541 sector addresses with py65. |
 | `make ramdisk-test` | Boot a 1541 with VICE Hannes 256 KiB, write and verify on B, switch to A and back, then reload DeskTop. |

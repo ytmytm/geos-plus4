@@ -4,7 +4,7 @@ The first milestone is a private, reproducible ROM and boot disk pair. The relea
 
 ## DeskTop on release disks
 
-Include the same patched DESK TOP on every disk in a release. Extract the complete CVT from each finished image and compare it byte for byte with the DeskTop built for that ROM. The [current builder](../tools/bootdisk.py) performs this check on the single D64 produced by `make pair`. When testing media replacement, return through EnterDeskTop with the boot disk removed and another release disk mounted. User data disks may omit DESK TOP.
+Include the same patched DESK TOP on every disk in a release. Extract the complete CVT from each finished image and compare it byte for byte with the DeskTop built for that ROM. The [D64 builder](../tools/bootdisk.py) compares the full CVT. The [D71 and D81 builder](../tools/native-disks.py) normalizes only the relocated sector links at CVT offsets 1–2 and 19–20 before comparison. The native images contain DeskTop and an empty border at 18/18 or 40/39. When testing media replacement, return through EnterDeskTop with the boot disk removed and another release disk mounted. User data disks may omit DESK TOP.
 
 ## First working pair
 
@@ -14,9 +14,9 @@ Include the same patched DESK TOP on every disk in a release. Extract the comple
 
 The [two-port test](drivers.md#tcbm2sd-on-both-ports) passes the media replacement and read portion of step 2. The loader recognizes the second Pi1551 browser or [preloads TDISK into an emulated 1551](drivers.md#mixed-tcbm-pair) before decompression. General discovery, the A–D map and recovery from bus failures still need integration.
 
-Step 3 now reaches MainLoop and reloads the [paired DeskTop](desktop.md#how-a-fourth-icon-overwrote-enterdesktop) through $C22C on each solitary 1541. The test enters $C22C from the monitor on the same disk. After reloading, the [turbo test](drivers.md#iec-1541-turbo) verifies a single sector write and an independent readback on a disposable D64. Application launch, interactive operation, file and directory writes, media replacement and retry remain open.
+Step 3 now reaches MainLoop and reloads the [paired DeskTop](desktop.md#how-a-fourth-icon-overwrote-enterdesktop) through $C22C on each solitary 1541. The test enters $C22C from the monitor on the same disk. After reloading, the [turbo test](drivers.md#iec-1541-turbo) verifies a single sector write and an independent readback on a disposable D64. Separate tests cover file creation and deletion and same-ID media replacement under turbo. Application launch, interactive operation and EnterDeskTop recovery on missing media remain open.
 
-Keep the compressed kernel in ROM for these tests. The current [map](rom.md) has 976 unassigned bytes after 7936 bytes of reservations. The reservations are estimates. Before moving the kernel to disk, prove that the system PRG can be loaded from the boot volume on each transport. A second file outside the mounted D64 would change the deployment requirements.
+Keep the compressed kernel in ROM for these tests. The current [map](rom.md) has 3396 unassigned bytes after a 1024-byte reserve for further shadow work. Before moving the kernel to disk, prove that the system PRG can be loaded from the boot volume on each transport. A second file outside the mounted D64 would change the deployment requirements.
 
 ## Decisions shared by the components
 

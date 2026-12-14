@@ -78,12 +78,12 @@ Initially copy the entire overlay on every slot change, even between identical m
 
 The ROM build redirects the public SetDevice JMP at $C2B0 to [device.s](../src/device.s). Its entry at $CEE8 handles A–D. It returns X=13 for inactive drives, unsupported profiles, unpinned parallel types on C/D and unsafe calls. Other device numbers retain the original $D51D handler. Success runs the code at $D530 with the limit at $D537 raised to 12 to set FA, drive type and curDrive. EnterDeskTop now guards OpenDisk after a failed selection.
 
-The selector is saved during boot while the high RAM is writable under ROM. The [startup probes](devices.md#startup-probes-for-a-and-b) set the four profiles. In the integration test B uses the 1551 driver at its original physical #9. The original port table remains intact. A second test uses U0 on both ports. Only D64 overlays are present. The four-slot resolver is still a separate experiment.
+The selector is saved during boot while the high RAM is writable under ROM. The [startup probes](devices.md#startup-probes-for-a-and-b) set the four profiles. In the integration test B uses the 1551 driver at its original physical #9. The original port table remains intact. A second test uses U0 on both ports. The same resolver now selects native D71 and D81 overlays for the corresponding IEC models.
 
 | Resident bytes in build/desktop.map | Offset in build/high.prg including header | Purpose |
 |---|---|---|
 | $CEDB | $0F9D | Runtime cartridge selector $05, $0A or $0F |
-| $CEDC–$CEDF | $0F9E–$0FA1 | A–D profiles, 0 absent, 1 IEC 1541, 2 original 1551, 3 TCBM2SD, 4 RAM1541, 5/6 fixed 1551 A/B, 7/8 fixed TCBM2SD A/B |
+| $CEDC–$CEDF | $0F9E–$0FA1 | A–D profiles, 0 absent, 1 IEC 1541, 2 original 1551, 3 TCBM2SD, 4 RAM1541, 5/6 fixed 1551 A/B, 7/8 fixed TCBM2SD A/B, 9 IEC 1571, 10 IEC 1581 |
 | $CEE0 | $0FA2 | Active driver kind |
 | $CEE1–$CF79 | $0FA3–$103B | Selection, bridge template and guarded OpenDisk |
 
@@ -170,9 +170,9 @@ ExitTurbo preserves X on success and leaves the code resident. The current Purge
 
 ### Memory and verification
 
-The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $CE4C. The 856 transport bytes begin at ROM file offset $4E72 ($CE72). The resulting overlay executes at $9000–$96D1. build/iec1541.map allocates all 1746 bytes including internal padding. The shared GEOS tail starts at $96D2. Drive code at file offset $51CA maps at $D1CA, stages at $5306–$56ED and executes at $0300–$06E7 on the 1541. build/drive1541.map leaves 24 bytes before the sector buffer at $0700. The startup bridge has six bytes free before $07D9. PROBE has 544 bytes free before $1000.
+The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $CF3C. The 856 transport bytes begin at ROM file offset $4F62 ($CF62). The resulting overlay executes at $9000–$96D1. build/iec1541.map allocates all 1746 bytes including internal padding. The shared GEOS tail starts at $96D2. Drive code at file offset $52BA maps at $D2BA, stages at $5306–$56ED and executes at $0300–$06E7 on the 1541. build/drive1541.map leaves 24 bytes before the sector buffer at $0700. The startup bridge has 96 bytes free before $07D9. PROBE has 296 bytes free before $1000.
 
-Run `make iec-test` for D or pass the xplus4 path and unit 8–11 to [iec-test.py](../tools/iec-test.py) after `make pair`. VICE 3.10 xplus4, 64 KiB, C1, one true-drive 1541 with DOS 325302-01+901229-05, traps off, passed separately for each unit. A disposable boot image was mounted before reset. The monitor compared all 825 drive bytes before decompression. It checked the BAM, name, slot, turbo flags and kernel integrity, then reloaded DeskTop. The [fixture](../src/iec-test.s) wrote track 1 sector 0, verified it, deliberately changed one byte in RAM and received WR_VER_ERR. After stopping and restarting turbo it read back the original pattern. ToBASIC stopped the server and an ordinary DOS I command returned 00. After emulator exit the D64 matched the expected pattern and every other byte was unchanged. The silent-peer test in `make device-test` uses py65 and synthetic port inputs.
+Run `make iec-test` for D or pass the xplus4 path and unit 8–11 to [iec-test.py](../tools/iec-test.py) after `make pair`. VICE 3.10 xplus4, 64 KiB, C1, one true-drive 1541 with DOS 325302-01+901229-05, traps off, passed separately for each unit. A disposable boot image was mounted before reset. The monitor compared the uploaded drive bytes before decompression. It checked the BAM, name, slot, turbo flags and kernel integrity, then reloaded DeskTop. The [fixture](../src/iec-test.s) wrote track 1 sector 0, verified it, deliberately changed one byte in RAM and received WR_VER_ERR. After stopping and restarting turbo it read back the original pattern. ToBASIC stopped the server and an ordinary DOS I command returned 00. After emulator exit the D64 matched the expected pattern and every other byte was unchanged. The silent-peer test in `make device-test` uses py65 and synthetic port inputs.
 
 Historical VICE stopwatch readings before multi-drive detection and menu support for unit 11 start at $D90A just before injecting F2. Both runs used the same paired D64. The old ROM was rebuilt from ec4abbe. Counts include the initial detection delay and drive upload where applicable.
 
@@ -195,3 +195,14 @@ After OpenDisk, FindFile supplies the T/S for ReadFile. The host checks a differ
 `make native-sector-test` runs xplus4 3.10 with true 1571 (310654-05) or 1581 (318045-02) on #8. It creates a disposable D71 or D81 with distinct bytes on the first and last sectors. The Plus/4 test at $2000 uploads the [server](../src/drive-native.s) via M-W and starts it via M-E. The servers share the [two-wire protocol](../src/iec-wire.inc) with the 1541. The 1571 uses U0>M1 and job 4 at $0700. The 1581 uses DOS $FF54 and job 3 at $0600. A successful RAM readback after job $90 initially hid an unchanged disk image on the 1581. Flushing with $FF6C and job $86 made the change persistent.
 
 Both tests read T1 S0 and the final sector (T70 S16 or T80 S39), write the latter, verify correct and incorrect buffers, renumber to #10 and read back after a fresh M-E. The test compares the complete image after emulator exit. This is separate from the DeskTop boot and allocation tests.
+
+Both servers also read a replacement image with the same disk ID without an intervening OpenDisk. On the 1581 a read of 80/39 could still return the old track after DOS jobs $92 and $B0. The server checks CIA PA7, rejects a write after a detected change with job status $0B and reads another track to evict the stale one before retrying the requested read. The test checks both complete images after exit. These results depend on VICE modelling the change signal.
+
+The [ROM map](rom.md#memory-map-and-reservations) includes a 55-byte installer per native model. Host images execute at $9000–$96D1. File offsets below start at byte zero of geos.bin. Staging addresses are on the Plus/4 before GEOS starts.
+
+| Model | Host file offset | Host padding | Server file offset | Staging | Drive execution |
+|---|---|---:|---|---|---|
+| 1571 | $56D9 | 35 | $5DAB | $4B06–$4C18 | $0300–$0412 |
+| 1581 | $5EF5 | 16 | $65C7 | $7306–$747C | $0300–$0476 |
+
+See [BAM handling](bam.md#implemented-file-operations) for the independent GEOS file tests.

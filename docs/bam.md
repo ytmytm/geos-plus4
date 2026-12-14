@@ -1,6 +1,12 @@
 # BAM handling on a 64 KiB GEOS Plus/4
 
-**Proposed layout.** Keep the header at $8200 and one additional page at $8900 for the active medium. D71 fits entirely. D81 alternates two pages in this buffer. Hannes is optional. The current ROM boots D64. The following describes the planned ports.
+The [native overlays](../src/native-fs.inc) keep the header at $8200 and one additional page at $8900 for the active medium. D71 fits entirely. D81 alternates two pages in this buffer. Hannes is optional. The GEOS file routines use this layout on 64 KiB. The design notes below also cover integration work that remains open.
+
+## Implemented file operations
+
+D71 stores the second bitmap at $8900 and its counts from $82DD. D81 flushes the dirty page before changing between 40/1 and 40/2 and on PutDirHead. A failed flush retains the page number and dirty state. A failed read leaves the page invalid. Switching overlays discards local state. There is no rollback across writes or guarantee of recovery if a disk is removed during an update.
+
+`make bam-test` checks all 1366 D71 and 3200 D81 bitmap positions in py65, invalid sectors, duplicate frees and injected page I/O failures. `make native-file-test` boots xplus4 3.10 with a true-drive 1571 A and 1581 B in turn on 64 KiB. Both drives save, read and delete a 509-byte file and restore both BAM sectors. The second run fills the first allocation range to force use of tracks above 35 or 40.
 
 ## GEOS64/128 memory use
 

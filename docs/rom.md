@@ -2,7 +2,7 @@
 
 ## Starting from BASIC
 
-`make cart` builds one 32768-byte `build/geos.bin` image from the [ca65 loader](../src/cart.s) using the [ld65 layout](../src/cart.cfg). It requires Exomizer and the local files in the [source inventory](sources.md). The private ROM contains GEOS code. Insert the paired boot disk in an IEC 1541 #8–11 or 1551 #8–9 or place GEOS.D64 containing DeskTop in the startup directory on TCBM2SD #8–9. The test uses a copy of geos_3_53-clean.d64 without GEOS KERNAL, GEOS BOOT or TDISK.
+`make cart` builds one 32768-byte `build/geos.bin` image from the [ca65 loader](../src/cart.s) using the [ld65 layout](../src/cart.cfg). It requires Exomizer and the local files in the [source inventory](sources.md). The private ROM contains GEOS code. Insert the paired boot disk in an IEC 1541/1571/1581 #8–11 or 1551 #8–9 or place GEOS.D64 containing DeskTop in the startup directory on TCBM2SD #8–9. The test uses a copy of geos_3_53-clean.d64 without GEOS KERNAL, GEOS BOOT or TDISK.
 
 | ROM location | Key | BASIC command | Selector |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 
 After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two bits of $FB distinguish slots. The installer writes a short RAM entry at $05F5, $062A or $060A and calls BASIC KEY ($FF49) via $FCFA. The definition includes SYS and Return. The installer prints GEOS 3.53 ON KEY F1, F2 or F3 through CHROUT. An earlier build registered the key silently, leaving only the built-in 3-PLUS-1 announcement visible. `make phoenix-test` checks the BASIC screen and key after cold startup, soft reset and hard reset. Windows GTK3VICE 3.10 accepts the full 32 KiB C1 image with `-cart geos.bin`. Keep IRQs masked during ROM scanning. Enabling IRQs before Phoenix finished led to the BREAK monitor instead of BASIC. Addresses and keys follow Parobek conventions. Two simultaneous cartridges still need testing.
 
-SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the Exomizer SFX package to $1001. There is no planned return to the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. It sends CD:GEOS.D64 only for the selected TCBM2SD. The 1551 and 1541 paths upload their respective drive code before the jump to $100D (SYS4109). The prototype lacks missing-image and missing-device handling.
+SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the Exomizer SFX package to $1001. There is no planned return to the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. It sends CD:GEOS.D64 only for the selected TCBM2SD. The 1551 and IEC paths upload their respective drive code before the jump to $100D (SYS4109). A failed TCBM2SD mount returns to keyboard selection with the DOS status when available.
 
 Exomizer unpacks the booter to $0900, low KERNAL to $8C00, common tail to $96D2 and high KERNAL to $BF40. Even common.prg needs a PRG header. The unpacker overwrites gaps between segments. Only after SFX returns to $0700 can the helper copy the selected overlay from ROM to $9000, restore KERNAL and jump to $0900. The linker limits startup code at $0700 to $0700–$07D8. The Plus/4 KERNAL copies 12 bytes from $CFB3 into $07D9–$07E4 at $F3AC. OPEN uses this code at $F030 to fetch filename bytes. Overwriting it hung the first two-port probe during command transmission in VICE. DeskTop clears $FB at $51B6. The bridge saves the selector to $CEDB under ROM. The runtime switch uses a temporary stack-page bridge.
 
@@ -30,7 +30,7 @@ Capture FA on entry to the ROM before the first SETLFS. Preserve it separately f
 
 Hold **Space** while the ROM scans the drives or type `POKE 1536,83` in BASIC before launching GEOS. [The menu](../src/setup.s) samples the keyboard matrix directly. **A–D** select a recognized boot drive. **R** requests a fresh [RAM1541](hannes.md#requesting-a-ram-disk) and shows its proposed slot. N/A means that three verified banks or a free slot other than A are missing. **Return** accepts. No settings are written to disk. Selection precedes the adapter-specific mount command. Without a menu the saved FA wins if ready, otherwise the lowest recognized device wins. On a TCBM2SD mount error, setup offers a retry or a different boot device.
 
-The detection screen prompts for Space before drive probing starts. It shares the menu’s TED attributes at $6000 and characters at $6400 because the normal BASIC screen overlaps the live startup code. It restores $FF14, $FF15 and $FF19 before loading GEOS. The ld65 TEMP area at $0A00–$0FFF has 544 bytes free. `make setup-test` simulates active-low key contacts on py65. `make ramdisk-test` captures the menu in build/ramdisk/setup.png and injects R and Return samples in xplus4.
+The detection screen prompts for Space before drive probing starts. It shares the menu’s TED attributes at $6000 and characters at $6400 because the normal BASIC screen overlaps the live startup code. It restores $FF14, $FF15 and $FF19 before loading GEOS. The ld65 TEMP area at $0A00–$0FFF has 296 bytes free. `make setup-test` simulates active-low key contacts on py65. `make ramdisk-test` captures the menu in build/ramdisk/setup.png and injects R and Return samples in xplus4.
 
 ### Boot handoff and input selection
 
@@ -58,31 +58,31 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 
 | CPU read address | Bytes | Contents |
 |---|---:|---|
-| $8000–$8358 | 857 | Header, KEY, SYS, loader and runtime copy service at $800A |
-| $8359–$842B | 211 | BRIDGE, runs at $0700–$07D2 |
-| $842C–$880B | 992 | PROBE, runs at $0A00–$0DDF |
-| $880C–$8A7A | 623 | MENU, runs at $6800–$6A6E |
-| $8A7B–$8B8D | 275 | INPUT, runs at $FB80–$FC92 |
-| $8B8E–$BEB3 | 13094 | SFX package excluding the two PRG address bytes |
-| $BEB4–$CE4B | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $CE4C–$D5B1 | 1894 | IEC 1541 installer, 856 host bytes and 1000 bytes of drive code |
-| $D5B2–$E331 | 3456 | IEC 1571 reserve |
-| $E332–$F0B1 | 3456 | IEC 1581 reserve |
-| $F0B2–$F42F | 894 | RAM1541 installer and 856 host bytes |
-| $F430–$F82F | 1024 | Shadow reserve |
-| $F830–$FBFF | **976** | Unallocated |
+| $8000–$8394 | 917 | Header, KEY, SYS, loader and runtime copy service at $800A |
+| $8395–$840D | 121 | BRIDGE, runs at $0700–$0778 |
+| $840E–$88E5 | 1240 | PROBE, runs at $0A00–$0ED7 |
+| $88E6–$8B6A | 645 | MENU, runs at $6800–$6A84 |
+| $8B6B–$8C7D | 275 | INPUT, runs at $FB80–$FC92 |
+| $8C7E–$BFA3 | 13094 | SFX package excluding the two PRG address bytes |
+| $BFA4–$CF3B | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $CF3C–$D6A1 | 1894 | IEC 1541 installer, 856 host bytes and 1000 bytes of drive code |
+| $D6A2–$DEBD | 2076 | IEC 1571 installer, 1746 host bytes and 275 drive bytes |
+| $DEBE–$E73D | 2176 | IEC 1581 installer, 1746 host bytes and 375 drive bytes |
+| $E73E–$EABB | 894 | RAM1541 installer and 856 host bytes |
+| $EABC–$EEBB | 1024 | Shadow reserve |
+| $EEBC–$FBFF | **3396** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
 
-**7936 bytes of $FF padding are reserved for required ports.** Each $0D80 allocation matches a GEOS64 slot including drive code and fits the examined IEC variants. The RAM disk baseline is [Configure R](configure-vlir.md) record 5. The Hannes probe and formatter run in PROBE. The shadow estimate is 1024 bytes. Shadow also needs expansion space for sectors and metadata. Physical 1581 and D81 support is required regardless of RAM disk capacity. Even 512 KiB Hannes cannot hold a full RAM1581 image.
+**1024 bytes of $FF padding remain for further shadow support.** The current 1541 cache is already linked. The RAM disk baseline is [Configure R](configure-vlir.md) record 5. The Hannes probe and formatter run in PROBE. The shadow estimate is 1024 bytes. Shadow also needs expansion space for sectors and metadata. Physical 1581 and D81 support is required regardless of RAM disk capacity. Even 512 KiB Hannes cannot hold a full RAM1581 image.
 
-Reservations protect space against loader growth. Replace padding with code as each port progresses and check the map after every link. ROM capacity leaves the active $9000 code limit at 1746 bytes. Startup and SetDevice share the same four overlay images.
+Reservations protect space against loader growth. Replace padding with code as each port progresses and check the map after every link. ROM capacity leaves the active $9000 code limit at 1746 bytes. Startup and SetDevice share the same six overlay images.
 
 ## If the code outgrows ROM
 
 1. The system package occupies 13094 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13094 bytes for **14070 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13094 bytes for **16490 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
 3. After boot, switching drivers must work with the boot disk removed. EnterDeskTop searches any active drive for DESK TOP. Configure and its drivers may ship as a boot disk VLIR file. Every record needed later must already have a persistent copy in ROM or reserved RAM before handing over control. On 64 KiB the overlay catalog stays in ROM. IEC, RAM disk and shadow take priority over D80/D82 and CIAIDE-style BAM paging.
 
 ## Verification

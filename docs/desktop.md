@@ -135,3 +135,9 @@ With four true drives in xplus4, booting D gives NUMDRV=4 at $09A9 and 2 at Desk
 ### Why a working RAM disk disappeared
 
 In VICE with IEC A and RAM B the kernel reported two slots, but DeskTop reduced NUMDRV to one. The sector test could still switch to B, open it and read back data. At $5A5D the original compares the entire partner type against 3. BCS at $5A63 sends $81 to the same decrement at $5A7C as an unavailable drive. The patched code at $5A43 checks for a configured partner and skips the disk driver file lookup because all active profiles have ROM drivers. NUMDRV then stays at two through MainLoop. The longer instruction sequence occurs twice on the source D64. The image builder follows the directory entry and VLIR chain to patch only the live first record, then extracts and compares the complete CVT.
+
+## Why a mounted D81 had a blank name
+
+The four-drive carousel exposed a second assumption in DeskTop P/4. OpenDisk read the correct D81 header, but the icon used the D64 name at offset $90. The native D81 name starts at $04. The paired build routes the name copy ($3376), rename pointer ($33A0) and icon ($5A09) through volumeName. Site addresses live in [desktop-layout.inc](../src/desktop-layout.inc).
+
+The xplus4 3.10 test with 1571, 1581 and two 1541 drives booted D and checked drive types, names and sector contents after both rotations. It does not exercise interactive renaming. The patch also skips legacy second-page operations at $9C80 to protect Plus/4 memory. Whole-disk copy, erase and format on native volumes remain unsupported.
