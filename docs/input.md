@@ -142,7 +142,22 @@ The address assumption follows the local VICE 3.10 plus4/cart/plus4-sidcart.c co
 
 The [ROM map](rom.md#memory-map-and-reservations) assigns 368 bytes at $FB80–$FCEF in RAM, leaving 10 of the conservative 378 bytes. Setup moves to $6800 above the temporary TED screen. Its code is disposable after selection. The bridge keeps the choice at $078D. `make setup-test` checks keyboard cycling, signed wrap, motion bounds, buttons and lift with simulated contacts and registers. `make ramdisk-test` injects the 1351 choice and compares the installed code in xplus4. This tests installation only.
 
-### PC JOY without a physical controller
+### Launching input drivers
+
+Run `make help` for a summary. Each launcher starts the patched GTK3 xplus4 in PAL mode with the C1 ROM and a writable D64 on a true-drive 1541 at #8. Press **F2** and use **I** to match the GEOS input driver to the emulated device. Press **Return** to start.
+
+| 64 KiB | Hannes 256 KiB | GEOS driver | Host input |
+|---|---|---|---|
+| `make joystick` | `make joystick-hannes` | JOYSTICK | Numeric keypad on port 2, 0 fires |
+| `make mouse1351` | `make mouse1351-hannes` | 1351 | Captured mouse |
+| `make koalapad` | `make koalapad-hannes` | KOALAPAD | Captured mouse |
+| `make lightpen` | `make lightpen-hannes` | LIGHTPEN | Absolute mouse position, capture off |
+| `make pcjoy-mouse` | `make pcjoy-mouse-hannes` | PC JOY | [Mouse as stick](#pc-joy-without-a-physical-controller), capture off |
+| `make pcjoy` | `make pcjoy-hannes` | PC JOY | First analog controller on SID port 11 |
+
+All launchers accept `HANNES=0`, `HANNES=256` or `HANNES=1024`. For example, run `make koalapad HANNES=1024` for 1 MiB. The two PC JOY launchers share build/pcjoy.d64 and its calibration. Use **K** when switching controllers. The other launchers share build/input.d64. Each working disk is copied from build/GEOS.D64 only when missing. Close VICE before reusing the same disk.
+
+## PC JOY without a physical controller
 
 Run `make pcjoy-mouse` in the project directory. This uses the patched GTK3 xplus4 with PAL normal borders and a writable build/pcjoy.d64. The first run copies GEOS.D64 if the working disk is missing. Later runs keep the calibration on that copy.
 

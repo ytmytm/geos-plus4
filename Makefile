@@ -291,16 +291,61 @@ input-cart-test: input-vice
 pc-input-test: input-cart-test pair
 	python3 tools/pc-input-test.py
 
-.PHONY: pcjoy-mouse
-pcjoy-mouse: build/input-vice/xplus4 build/pcjoy.d64
+.PHONY: help
+help:
+	@printf '%s\n' \
+		'GEOS Plus/4   make <target>' \
+		'  pair          Build the ROM and D64, D71 and D81 boot images' \
+		'  cart          Build build/geos.bin only' \
+		'  input-vice    Rebuild patched GTK3 xplus4' \
+		'  check         Check the reference build (default)' \
+		'  stage-check   Run host and CPU tests' \
+		'  stage-vice    Run the VICE integration suite' \
+		'  pc-input-test Test SID input and PC JOY calibration on disk' \
+		'' \
+		'Launch xplus4 with C1 and a writable 1541 disk in A.' \
+		'Press F2, then I to select the matching driver and Return to boot.' \
+		'  joystick      Joystick on port 2 (numpad, 0 fires)' \
+		'  mouse1351     1351 with mouse capture' \
+		'  koalapad      KoalaPad with mouse capture' \
+		'  lightpen      Virtual light pen (no capture)' \
+		'  pcjoy-mouse   PC JOY with mouse (no capture, K calibrates)' \
+		'  pcjoy         PC JOY with first analog controller on SID port 11' \
+		'' \
+		'Default: 64 KiB. Append -hannes for 256 KiB or set HANNES=1024 for 1 MiB.' \
+		'  make mouse1351-hannes' \
+		'  make pcjoy-mouse HANNES=1024'
+
+PC_TARGETS := pcjoy-mouse pcjoy
+OTHER_TARGETS := joystick mouse1351 koalapad lightpen
+INPUT_TARGETS := $(OTHER_TARGETS) $(PC_TARGETS)
+HANNES_TARGETS := $(addsuffix -hannes,$(INPUT_TARGETS))
+.PHONY: $(INPUT_TARGETS) $(HANNES_TARGETS)
+$(HANNES_TARGETS): HANNES = 256
+HANNES ?= 0
+memory_0 = -ramsize 64 -memoryexphack 0
+memory_256 = -ramsize 256 -memoryexphack 2
+memory_1024 = -ramsize 1024 -memoryexphack 3
+
+sid_port = -sidcart -sidcartjoy -controlport11device
+input_joystick = -joydev2 1
+input_mouse1351 = -sid1351
+input_koalapad = $(sid_port) koala -mouse
+input_lightpen = $(sid_port) lightpenup
+input_pcjoy-mouse = $(sid_port) pcjoy
+input_pcjoy = $(sid_port) 2 -paddles1inputjoyaxis -extrajoydev3 4
+
+$(PC_TARGETS) $(addsuffix -hannes,$(PC_TARGETS)): build/pcjoy.d64
+$(OTHER_TARGETS) $(addsuffix -hannes,$(OTHER_TARGETS)): build/input.d64
+$(INPUT_TARGETS) $(HANNES_TARGETS): build/input-vice/xplus4
 	@test -f build/geos.bin || $(MAKE) cart
 	build/input-vice/xplus4 -default -directory /usr/local/share/vice -pal -c1 build/geos.bin \
-		-drive8type 1541 -drive8truedrive +trapdevice8 -8 build/pcjoy.d64 \
-		-sidcart -sidcartjoy -controlport11device pcjoy
+		-drive8type 1541 -drive8truedrive +trapdevice8 -8 $(filter %.d64,$^) \
+		$(or $(memory_$(HANNES)),$(error HANNES must be 0, 256 or 1024)) $(input_$(patsubst %-hannes,%,$@))
 
 build/input-vice/xplus4: tools/input-vice.py tools/input-events.c $(wildcard vice/*.patch)
 	$(MAKE) input-vice
 
-build/pcjoy.d64:
+build/pcjoy.d64 build/input.d64:
 	@test -f build/GEOS.D64 || $(MAKE) pair
 	cp build/GEOS.D64 $@
