@@ -13,7 +13,7 @@ for mode, options in enumerate(["-sid1351",
                                "-sidcart -sidcartjoy -controlport11device lightpenup"], 1):
     cmds = ["break $d90a", "g", "delete",
             f'bload "{work}/test.bin" 0 $2000', f"break ${done}"]
-    for i, (x, y) in enumerate([(0, 0), (40, 60), (60, 80)]):
+    for i, (x, y) in enumerate([(0, 0), (41, 61), (60, 80)] if mode == 1 else [(0, 0), (40, 60), (60, 80)]):
         if mode == 2:
             y = (-y) & 255
         output = work/f"{mode}-{i}.bin"
@@ -33,11 +33,12 @@ for mode, options in enumerate(["-sid1351",
     assert [b[2] & bit for b in samples] == [bit, 0, bit]
     x, y = zip(*(b[:2] for b in samples))
     if mode == 1:
+        assert (x[1] & 126, y[1] & 126) == (104, 2)
         assert x[0] < x[1] < x[2] and y[1] > y[0] and y[2] < y[1]
     elif mode == 2:
         assert 45 <= x[0] < x[1] < x[2] <= 226 and 50 <= y[0] < y[1] < y[2] <= 249
     else:
-        expected = [(0, 0), (40, 60), (60, 80)] if mode == 3 else [(255, 255), (49, 229), (60, 209)]
+        expected = [(0, 0), (41, 61), (60, 80)] if mode == 1 else [(0, 0), (40, 60), (60, 80)] if mode == 3 else [(255, 255), (49, 229), (60, 209)]
         for actual, xy in zip(samples, expected):
             for value, ideal in zip(actual, xy):
                 assert ideal <= value <= ideal+ideal*5//255

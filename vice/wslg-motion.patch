@@ -1,0 +1,40 @@
+--- a/src/arch/gtk3/uimachinewindow.c
++++ b/src/arch/gtk3/uimachinewindow.c
+@@ -160,10 +160,21 @@
+ #endif
+ }
+
++/* WSLg forwards XWarpPointer through RDP. Synthetic motion can arrive
++ * after the next real motion. Track consecutive positions instead. */
++static gboolean local_motion;
++static gboolean have_position;
++static float previous_x, previous_y;
++
+ static void mouse_host_capture(int warp_x, int warp_y)
+ {
+     enable_capture = true;
+
++    local_motion = g_getenv("WSL_DISTRO_NAME") != NULL;
++    have_position = FALSE;
++    if (local_motion) {
++        return;
++    }
+     warp(warp_x, warp_y);
+
+     /* future mouse moments will be captured relative from here */
+@@ -186,6 +197,15 @@
+         return;
+     }
+
++    if (local_motion) {
++        if (have_position) {
++            mouse_move(x - previous_x, y - previous_y);
++        }
++        previous_x = x;
++        previous_y = y;
++        have_position = TRUE;
++        return;
++    }
+     delta_x = x - host_delta_origin_x;
+     delta_y = y - host_delta_origin_y;
+
