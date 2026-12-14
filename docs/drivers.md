@@ -138,7 +138,7 @@ A separate control ran the same boot image on a single VICE 1551 with drive 9 di
 
 The second case uses the ordinary xplus4 binary in VICE_BUILD. In both tests the monitor compares the uploaded payload before M-E, then checks the slot table at the first OpenDisk ($09A6) and at MainLoop ($C2F6). Each ReadFile returned X=0 and the expected 254 bytes, including the second read of A. The 1551 startup needs more emulated cycles than the U0 boot. A 40 million cycle limit interrupted a working boot, so the tests with 1551 on A allow 90 million.
 
-All four TCBM pairings now have emulated read coverage. Physical hardware, writes, drive reset recovery and booting from B remain open.
+All four TCBM pairings now have emulated read coverage. See [booting from B](devices.md#starting-from-the-second-tcbm-port-alone) and [file tests](#sequential-file-round-trip) for separate coverage. Hardware and drive-only reset recovery remain open.
 
 ### Why VICE returned NO_SYNC
 
@@ -154,7 +154,7 @@ A separate NO_SYNC occurred after DeskTop had already loaded from A and opened B
 
 [The runtime 1551 source](../src/drivers/1551.s) is based on the [September 2024 disassembly](../reference/geos/drv1551-disasm/drv1551.s). Edit `__OpenDisk` directly there. The runtime assembly uses the driver's own labels for `__NewDisk`, `__GetDirHead` and `__ChkDkGEOS`. `make check` assembles both versions independently and compares every byte outside the OpenDisk range before redirecting the five shared file I/O calls.
 
-OpenDisk retries the NewDisk and GetDirHead sequence once on X=$21. It saves driveType on the stack and reuses the $8200 pointer set by GetDirHead. The replacement occupies exactly $93F3–$943A (72 bytes, no spare bytes) in build/1551-open.map. The reference build and its checksum are unchanged. The py65 smoke test injects success, persistent errors and an error change. The VICE test checks the actual partner open at $5A75, GEOS volume recognition and an active turbo session at MainLoop before reading A → B → A.
+OpenDisk retries the NewDisk and GetDirHead sequence once on X=$21. It saves driveType on the stack and reuses the $8200 pointer set by GetDirHead. The replacement occupies exactly $93F3–$943A (72 bytes, no spare bytes) in build/1551-open.map. The reference build and its checksum are unchanged. The py65 smoke test injects success, persistent errors and an error change. The VICE test checks the actual partner open at $5A75, an active A at $31F2 just after OpenDisk and GEOS volume recognition at MainLoop. A VICE trace after adding a space to the BASIC greeting showed a successful return at $31F2 (X=0), then another visit to B and ExitTurbo before MainLoop. Both servers can therefore be resident but idle ($80/$80) at $C2F6. The test checks A active again after reading A → B → A.
 
 ## IEC 1541 turbo
 

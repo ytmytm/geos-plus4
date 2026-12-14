@@ -43,9 +43,14 @@ if args.both:
     partner = f"""break $5a75
 g
 delete
-bsave "{work}/partner.bin" 0 $8489 $8495"""
+bsave "{work}/partner.bin" 0 $8489 $8495
+break $31f2
+g
+delete
+bsave "{work}/reopen.bin" 0 $8489 $8495"""
 profiles = next(int(line.split()[1], 16) for line in Path("build/cart.lbl").read_text().splitlines()
                 if line.endswith(" .profiles"))
+after = f'bsave "{work}/after.bin" 0 $8489 $8495' if args.both else ""
 monitor.write_text(f"""break $d90a
 g
 delete
@@ -73,6 +78,7 @@ break {done}
 g $2000
 bank ram
 bsave "{result}" 0 $5000 $52ff
+{after}
 quit
 """)
 with TemporaryDirectory() as card:
@@ -117,7 +123,13 @@ assert slots[4:9] == boot[4:9], slots
 if args.both:
     partner_state = (work/"partner.bin").read_bytes()
     assert partner_state[0] == 9 and partner_state[9:11] == bytes([0x80, 0xc0]), partner_state
-    assert slots[0] in (8, 9) and slots[slots[0]+1] == 0xc0, slots
+    # Check A immediately after OpenDisk. DeskTop may select A again
+    # without reading it after stopping B before MainLoop.
+    for name in ("reopen", "after"):
+        state = (work/f"{name}.bin").read_bytes()
+        assert state[0] == 8 and state[9:11] == bytes([0xc0, 0x80]), state
+    assert slots[0] in (8, 9), slots
+    assert slots[9:11] in (bytes([0x80, 0x80]), bytes([0xc0, 0x80]), bytes([0x80, 0xc0])), slots
     assert slots[2] == 0xff, slots  # OpenDisk recognized the GEOS volume
 else:
     assert slots[0] == 8, slots
