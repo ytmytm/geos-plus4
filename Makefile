@@ -1,5 +1,8 @@
-.PHONY: check
-check:
+.PHONY: check tcbm-drivers
+check: tcbm-drivers
+
+# Assemble and verify both TCBM overlays, the shared tail and port 9 operands.
+tcbm-drivers:
 	python3 tools/check.py
 
 .PHONY: smoke configure
@@ -127,7 +130,7 @@ magiccart: magic64 magic128
 	sha256sum build/magic64.bin build/magic128.bin > build/magic.sha256
 
 .PHONY: release
-release: check pair magiccart
+release: pair magiccart
 	sha256sum -c build/pair.sha256
 	sha256sum -c build/magic.sha256
 	python3 tools/release.py
@@ -238,7 +241,7 @@ both-test: pair
 	python3 tools/dual-test.py --both "$(XPLUS4)"
 
 .PHONY: iec-driver
-iec-driver: check
+iec-driver: tcbm-drivers
 	ca65 -g src/drivers/drive1541.s -o build/drive1541.o
 	ld65 -C src/drivers/drive1541.cfg build/drive1541.o -o build/drive1541.bin -m build/drive1541.map -Ln build/drive1541.lbl
 	ca65 -g src/drivers/iec1541.s -o build/iec1541.o
@@ -319,7 +322,7 @@ hannes-test: cart
 	python3 tools/cache-test.py
 
 .PHONY: ram-driver
-ram-driver: check
+ram-driver: tcbm-drivers
 	ca65 -g src/hannes/ram-native.s -o build/ram-native.o
 	ld65 -C src/drivers/iec1541.cfg build/ram-native.o -o build/ram-native.bin -m build/ram-native.map
 	ca65 -g src/hannes/ramdisk.s -o build/ramdisk.o
@@ -356,6 +359,12 @@ boot-b-test: pair
 	python3 tools/boot-b-test.py "$(XPLUS4)"
 	python3 tools/boot-b-test.py
 
+# Keep the standard and Magic Cart test environments separate.
+.PHONY: release-test
+release-test:
+	$(MAKE) -j1 stage-check stage-vice
+	$(MAKE) -j1 magic-test
+
 # One build of the shared prerequisites per invocation.
 .PHONY: stage-check stage-vice
 stage-check: bam-test smoke desktop-test probe-test setup-test device-test hannes-test
@@ -366,7 +375,7 @@ phoenix-test: cart
 	python3 tools/phoenix-test.py "$(XPLUS4)"
 
 .PHONY: native-drivers native-sector-test
-native-drivers: check
+native-drivers: tcbm-drivers
 	ca65 -g -D NATIVE src/drivers/iec1541.s -o build/iec1571.o
 	ld65 -C src/drivers/iec1541.cfg build/iec1571.o -o build/iec1571.overlay -m build/iec1571.map -Ln build/iec1571.lbl
 	ca65 -g -D NATIVE -D D81 src/drivers/iec1541.s -o build/iec1581.o
@@ -432,6 +441,7 @@ help:
 		'GEOS Plus/4   make <target>' \
 		'  pair          Build the ROM and D64, D71 and D81 boot images' \
 		'  release       Package three ROMs and the boot disks in build/release/assets' \
+		'  release-test  Run local CPU, VICE and Magic Cart suites' \
 		'  cart          Build build/geos.bin only' \
 		'  fetch         Cache verified optional emulator downloads for offline use' \
 		'  xplus4        Build GTK3 VICE from pinned sources' \

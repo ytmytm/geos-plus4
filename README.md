@@ -95,7 +95,7 @@ Use copies of valuable disks. Avoid whole-disk copy, erase and format on D71 and
 
 ## Build from source
 
-Install GNU Make, Python 3, ca65 and ld65 from cc65, Exomizer, c1541 with GEOS support and sha256sum. Run the following from the repository root.
+Install GNU Make, Python 3, ca65 and ld65 from cc65, Exomizer, c1541 with GEOS support and sha256sum. Only the standalone disk tool `c1541` from VICE is needed to build release files. Run the following from the repository root.
 
 ```sh
 make pair
@@ -128,7 +128,7 @@ Launchers reuse writable disks. The single-drive defaults are `build/input.d64` 
 
 ## Development and testing
 
-Run `make help` for common commands. The [Make target reference](docs/make.md) groups the full list by task. Start with `make check` for the reference build, `make stage-check` for CPU tests and `make stage-vice` for emulator integration. See the [ROM maps](docs/rom.md#memory-map-and-reservations) and [reset paths](docs/reset.md) when debugging.
+Run `make release-test` locally for the CPU, VICE and Magic Cart suites. Run `make help` for common commands. The [Make target reference](docs/make.md) groups the full list by task. Start with `make check` for the reference build, `make stage-check` for CPU tests and `make stage-vice` for emulator integration. See the [ROM maps](docs/rom.md#memory-map-and-reservations) and [reset paths](docs/reset.md) when debugging.
 
 ## Source layout
 

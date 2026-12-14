@@ -1,6 +1,6 @@
 # Preparing a GEOS Plus/4 release
 
-I use the Pi1551 release process. GitHub Actions builds ZIP files for each push, pull request and manual run. I check the artifacts against a local build and create a draft separately. No workflow pushes tags or publishes releases.
+I use the Pi1551 release process. GitHub Actions builds ZIP files for each push, pull request and manual run. I check the artifacts against a local build and create a draft separately. No workflow pushes tags or publishes releases. The workflow extracts only `c1541` from Ubuntu’s VICE package to build the disks. It never installs or starts the emulator. The build checks driver layout, file contents and checksums. Test suites run locally on request.
 
 ## Build and inspect offline
 
@@ -25,7 +25,7 @@ Keep the padded Magic64 emulator image, private firmware and test disks out of t
 
 ## Select the candidate
 
-1. Review [release notes and hardware limits](release.md). Update the first section for the current release. Run `make stage-check`, `make stage-vice` and the [Magic Cart tests](rom.md#magic-cart-tests). Use disposable media and record which configurations passed.
+1. Review [release notes and hardware limits](release.md). Update the first section for the current release. Run [`make release-test`](make.md#test-suites) locally for CPU, VICE and [Magic Cart tests](rom.md#magic-cart-tests). Use disposable media and record which configurations passed.
 2. Once the repository is on GitHub, use an authenticated GitHub CLI in the checkout. Choose a successful push or manual [build](../.github/workflows/build.yml) of the exact commit to release. Use the numeric run ID. The examples below use placeholder values. The tag identifies the enhancement release independently of GEOS 3.53.
 
 ```sh
