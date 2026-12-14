@@ -34,5 +34,5 @@ with (work/"vice.log").open("w") as log:
 log = trace.read_text().lower()
 assert re.search(r"\.c:2b31 .*\.c:c256 .*\.c:51a8 .*\.c:c2f6 ", log, re.S)
 calls = re.findall(r"\.c:cf6c .*? a:(..)", log)
-assert len(calls) >= 66 and set(calls) == {"90"}, calls
-print(model, "read-only GeoWrite to DeskTop,", len(calls), "lookups, no resets or fills")
+assert calls == ["90", "a0"] + ["90"]*70, calls
+print(model, "read-only GeoWrite to DeskTop,", "one physical header check and 70 cache hits")

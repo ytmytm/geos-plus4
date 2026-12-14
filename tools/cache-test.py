@@ -131,3 +131,27 @@ assert not access(0, 680)
 get(2, 0, 75)
 get(3, 0, 4)
 print("Shared LRU promotion, cross-bank eviction, scoped invalidation and ROM-free transfers OK")
+
+# Simulate physical metadata reads with no sensor notification. Only the
+# last byte differs, so checking the ID or link alone would miss the swap.
+for track, sector, dest in ((18, 0, 0x8200), (40, 0, 0x8200),
+                            (40, 1, 0x8900), (40, 2, 0x8900)):
+    mem = Memory(4)
+    call(labels["installCache"])
+    mem.visible = False
+    put(2, 0, 17)
+    previous = None
+    for version in (1, 1, 2, 2):
+        mem.home[4:6] = bytes([track, sector])
+        mem.home[10:12] = dest.to_bytes(2, "little")
+        assert call(0xcf6c, 0x91) == 0
+        data = bytes(range(255)) + bytes([version])
+        mem.home[dest:dest+256] = data
+        assert call(0xcf6c, 0xa0) == 0
+        assert mem.home[dest:dest+256] == data
+        get(2, 0, 17)
+        assert access(1, 0) == (version == previous)
+        if version != previous:
+            put(1, 0, 23)
+        previous = version
+print("Physical D64/D71 header and D81 header/BAM comparisons, scoped reset and reseed OK")

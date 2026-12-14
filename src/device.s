@@ -137,7 +137,7 @@ cacheGate:
     inx
     rts
 bridgeSize = *-trampoline
-    .assert bridgeSize <= $20, error, "bridge overlaps page mover"
+    .assert bridgeSize <= $1d, error, "bridge overlaps page mover"
 
 nonDiskDevice:
     pha

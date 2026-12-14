@@ -75,8 +75,9 @@ if ext == "d64" and not switch:
         calls = re.findall(r"\.c:cf6c .*? a:(..)", page)
         assert calls.count("90") >= 2, calls
         assert "store ff3e)" not in page, "ROM enabled during page navigation"
-        assert (calls.count("a0") > 0) == (i == 0), calls
-        print(model, "page", "2121"[i], "lookups", calls.count("90"), "fills", calls.count("a0"))
+        assert calls[:2] == ["90", "a0"], calls  # OpenDisk verifies 18/0
+        assert calls.count("a0") == (8 if i == 0 else 1), calls
+        print(model, "page", "2121"[i], "lookups", calls.count("90"), "header check + fills", calls.count("a0")-1)
 assert (work/"mode.bin").read_bytes() == bytes([1])
 for n, stage in enumerate(("first", "second", "done"), 1):
     result = (work/f"{stage}.bin").read_bytes()

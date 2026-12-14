@@ -13,7 +13,7 @@ nextBank = $fc00
 ; bank is the sentinel, with next = newest and prev = oldest.
 root = $ff
 control = SHADOW_CONTROL
-bridge = $0120
+bridge = $011d
 ; The leading bytes of the saved gate are dead after the JSR at $0115.
 page = $0100
 bank = $0101
@@ -21,6 +21,7 @@ left = $0102
 right = $0104
 owner = $0106
 key = $0107
+different = $0108
 route:
     .assert * = SHADOW_ENTRY, lderror, "resident cache entry"
     cmp #SHADOW_FILL
@@ -28,10 +29,30 @@ route:
     beq fillPending
     jmp swap
 fillPending:
+    ; A checked hit was reported as a miss. Compare only after the
+    ; physical read succeeded. The next request cancels a failed read.
     lda pending
     sta key
+    ldx checkPage
+    beq insert
+    ldy checkBank
+    sty HANNES_REG
+    jsr unlink
+    lda #0
+    sta different
+    lda #$d9                ; CMP abs,Y, preserve the physical data
+    jsr promote             ; keep the reference near the front of the LRU
+    lda different
+    beq miss
+    lda key
+    and #$c0
+    sta owner
+    jsr reset
+insert:
     jmp fill
 :
+    ldx #0
+    stx checkPage
     pha
     and #3
     lsr
@@ -44,7 +65,8 @@ fillPending:
     pla
     cmp #SHADOW_LOOKUP
     bcs lookup
-    ; Only the server reporting a media change loses its entries.
+reset:
+    ; Only this physical server loses its entries.
     ldy firstBank
 resetBank:
     sty HANNES_REG
@@ -88,7 +110,7 @@ search:
     bne advance
     lda tracks,x
     cmp r1L
-    beq hit
+    beq found
     lda key
 advance:
     inx
@@ -98,7 +120,34 @@ next:
     iny
     cpy #control+1
     bne searchBank
-    beq miss
+    lda r4L
+    ora r1H
+    bne miss
+    lda r4H
+    cmp #>curDirHead        ; an evicted reference cannot certify old sectors
+    beq reset
+    bne miss
+found:
+    ; Read the GEOS header into $8200 from disk even on a hit. D81
+    ; streams the two BAM pages through $8900 instead of keeping both.
+    lda r4L
+    bne hit
+    lda r4H
+    cmp #>curDirHead
+    beq check
+    cmp #$89
+    bne hit
+    lda r1L
+    cmp #40
+    bne hit
+check:
+    lda #control
+    sta HANNES_REG
+    stx checkPage
+    sty checkBank
+    jmp miss
+checkPage: .byte 0
+checkBank: .byte 0
 
 fill:
     ldy firstBank
@@ -183,6 +232,7 @@ copyPage:
     tsx
     lda $0101+size,x
     sta operation
+    ldy #0
     jsr bridge
     ldx #0
 :   pla
@@ -292,16 +342,18 @@ appEnd: .byte 0
 direction: .byte 0
 
 move:
-    ldy #0
-loop:
     ldx #HANNES_HOME
     stx HANNES_REG
+loop:
     lda (r4),y
 select:
     ldx #0
     stx HANNES_REG
 access:
     sta $1000,y
+    beq :+
+    stx different           ; nonzero bank selector on any unequal byte
+:
     ldx #HANNES_HOME
     stx HANNES_REG
     sta (r4),y
