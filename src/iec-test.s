@@ -2,6 +2,10 @@
 .setcpu "6502"
 .include "geos.inc"
 .code
+    jmp transfer
+    jmp dos
+initialize: .byte "I"
+transfer:
     sei
     LoadW r1, $0001         ; track 1, sector 0
     LoadW r4, $5000
@@ -26,6 +30,29 @@
     LoadW r4, $5100
     jsr ReadBlock
     stx $5207
-    ldx #0
-    jsr ExitTurbo
-    stx $5208
+    ; Return to BASIC with the turbo server still active.
+    jmp ToBASIC
+
+; At the BASIC prompt, confirm that DOS is accepting ordinary commands again.
+dos:
+    lda #1
+    ldx #<initialize
+    ldy #>initialize
+    jsr $ffbd
+    lda #15
+    ldx #UNIT
+    ldy #15
+    jsr $ffba
+    jsr $ffc0
+    bcs done
+    ldx #15
+    jsr $ffc6
+    bcs done
+    jsr $ffcf
+    sta $5208
+    jsr $ffcf
+    sta $5209
+    jsr $ffcc
+    lda #15
+    jsr $ffc3
+done:

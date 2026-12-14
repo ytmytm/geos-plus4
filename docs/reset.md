@@ -40,7 +40,7 @@ The run passed with the local browser build identified by `build/pi/build/vice-b
 
 The reset change already frees a contiguous region without requiring a bank switch. Keep these two other routines in RAM for now.
 
-* ToBASIC ($C241 → $CE96–$CEC0) occupies 43 bytes. Its first 15 bytes copy a 28-byte routine to $FFDD–$FFF8 and jump there. It blanks the screen, clears $C000–$FCFF including its own original code, then executes STA $FF3E at $FFF6. Execution continues in system ROM at $FFF9. A cartridge replacement would have to select system ROM before the final handoff. Count the selector, bridge and RAM stub against a maximum saving of 43 bytes.
+* ToBASIC ($C241 → $CE96–$CEC0) occupies 43 bytes. The original first 15 bytes copied a 28-byte routine to $FFDD–$FFF8. The ROM build calls ExitTurbo at $CE97, then copies a 25-byte routine from $CEA8 to $FFE0–$FFF8 and jumps there. Keeping the page number in X saves the three bytes needed by the call. It blanks the screen, clears $C000–$FCFF including its own original code, then executes STA $FF3E at $FFF6. Execution continues in system ROM at $FFF9. A cartridge replacement would have to select system ROM before the final handoff. Count the selector, bridge and RAM stub against a maximum saving of 43 bytes.
 * EnterDeskTop ($C22C → $C05D–$C0D4) spans 120 bytes before StartAppl at $C0D5. It reads RAM under ROM and calls GEOS repeatedly. A future option is to copy the routine from ROM to scratch RAM once the application has terminated. Verify that GetFile, interrupts and the loaded DeskTop cannot overwrite the running copy. Keep the public entry and StartAppl fixed. The upper bound excludes filename and dialog data. Neither routine has been moved in this build.
 
 ## Tests and limits

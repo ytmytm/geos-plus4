@@ -34,11 +34,14 @@ stop(0x51a8, "reload", 0x8140, 0x815c, "g $c22c")
 pattern = bytes((i*47+53) & 255 for i in range(256))
 (work/"pattern.bin").write_bytes(pattern)
 fixture = work/"transfer.bin"
-run(["ca65", "src/iec-test.s", "-o", work/"transfer.o"], check=True)
+run(["ca65", "-D", f"UNIT={unit}", "src/iec-test.s", "-o", work/"transfer.o"], check=True)
 run(["ld65", "-C", "src/iec-test.cfg", work/"transfer.o", "-o", fixture], check=True)
 commands.extend(["bank ram", f'bload "{fixture}" 0 $2000',
                  f'bload "{work}/pattern.bin" 0 $5000', "bank default"])
-stop(0x2000 + fixture.stat().st_size, "transfer-result", 0x5100, 0x5208, "g $2000")
+stop(0xfff6, "transfer-result", 0x5100, 0x5207, "g $2000")
+stop(0xd90a, "basic", 0x8492, 0x8495)
+commands.extend([f'bload "{fixture}" 0 $2000', "> $5208 $ff $ff"])
+stop(0x2000 + fixture.stat().st_size, "dos", 0x5208, 0x5209, "g $2003")
 monitor = work / "boot.mon"
 monitor.write_text("\n".join(commands + ["quit", ""]))
 drives = []
@@ -81,7 +84,9 @@ assert header[11:] == b"\xa8\x51DeskTop P/4 V2.0"
 assert (work/"reload.bin").read_bytes() == header
 assert opened[0x8492+unit-8] == 0xc0
 transfer = (work/"transfer-result.bin").read_bytes()
-assert transfer[256:] == bytes.fromhex("00 00 25 5a 80 00 c0 00 00"), transfer[256:]
+assert transfer[256:] == bytes.fromhex("00 00 25 5a 80 00 c0 00"), transfer[256:]
+assert (work/"dos.bin").read_bytes() == b"00"
 assert transfer[:256] == pattern
+assert (work/"basic.bin").read_bytes()[unit-8] == 0x80
 assert disk.read_bytes() == pattern + image[256:]
-print(f"IEC 1541 #{unit} only, OpenDisk, disk name, DeskTop, MainLoop, EnterDeskTop, turbo write, verify, restart and readback OK")
+print(f"IEC 1541 #{unit} only, OpenDisk, disk name, DeskTop, MainLoop, EnterDeskTop, turbo write, verify, restart, readback and DOS after ToBASIC OK")

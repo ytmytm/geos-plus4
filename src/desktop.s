@@ -42,7 +42,37 @@ skip:
     jsr openSelected
     .incbin "geoskernal.bf40-fcff.prg", 2+$c0a3-$bf40, SetDevice-$c0a3
     jmp setDevice
-    .incbin "geoskernal.bf40-fcff.prg", 2+$c2b3-$bf40, $ced8-$c2b3
+    .incbin "geoskernal.bf40-fcff.prg", 2+$c2b3-$bf40, $ce96-$c2b3
+
+; Stop the active drive before the GEOS kernel and its vectors disappear.
+toBasic:
+    sei
+    jsr ExitTurbo
+    ldx #clearEnd-clearCode-1
+:   lda clearCode,x
+    sta $ffe0,x
+    dex
+    bpl :-
+    jmp $ffe0
+clearCode:
+    ldx #$c0
+    ldy #0
+    sty r0L
+    sty $ff06
+    tya
+page:
+    stx r0H
+:   sta (r0),y
+    iny
+    bne :-
+    inx
+    cpx #$fd
+    bcc page
+    .assert *-clearCode = $fff6-$ffe0, error, "system ROM handoff"
+    sta $ff3e                ; continue in system ROM at $FFF9
+clearEnd:
+    .assert *-toBasic = $cec1-$ce96, error, "ToBASIC size"
+    .incbin "geoskernal.bf40-fcff.prg", 2+$cec1-$bf40, $ced8-$cec1
 
 ; Keep $CEC1 stack setup, keyboard escape to ToBASIC and FirstInit.
 ; EnterDeskTop already calls $C332. Skip 1551 polling and GEOS BOOT.
