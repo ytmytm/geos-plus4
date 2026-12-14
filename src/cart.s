@@ -218,6 +218,10 @@ copySystem:
 .endmacro
 
 switchDriver:
+    cmp #$80
+    bcc :+
+    jmp cacheDispatch
+:
     cmp #PROFILE_1571
     bne :+
     jmp install1571
@@ -290,7 +294,11 @@ selectBank:
     ldx #0
     sta $fdd0,x
     stx BANK_SAVE
-    jsr installPointer
+    lda cacheMode
+    sta SHADOW_MODE
+    beq :+
+    jsr installCache
+:   jsr installPointer
     ldx #3
 :   lda profiles,x
     sta BANK_SAVE+1,x
@@ -344,6 +352,7 @@ skipTurbo:
 profiles: .res 4,0
 .export inputChoice
 inputChoice: .byte 0
+cacheMode: .byte 0
 
 .segment "PROBE"
     .include "probe.s"
@@ -377,6 +386,9 @@ mount:
     cmp #'H'
     bne :+
     lda hannesBanks
+    sta cacheMode
+    sta $4b06+3
+    sta $7306+3
     sta $5306+3              ; 1541 server flag, zero on a stock machine
 :   ldy #8
 scanIEC:
@@ -464,6 +476,12 @@ mountMessage:
     .assert *-mountMessage = 40, error, "mount row width"
 launch:
     jsr initRAM
+    cpx #0
+    beq restoreVideo
+    lda cacheMode
+    beq restoreVideo
+    lda #1
+    sta cacheMode
 restoreVideo:
     pla
     sta $ff19
@@ -591,7 +609,14 @@ end1581:
 .segment "RAMDISK"
 installRAM:
     d64Overlay "build/ramdisk.overlay"
+.import __CACHECODE_LOAD__, __CACHECODE_SIZE__
+    .include "shadow.s"
+cacheDispatch = Cache::dispatch
 .segment "SHADOW"
-    .res $400, $ff
+installCache:
+    LoadB HANNES_REG, Cache::control
+    copy __CACHECODE_LOAD__, Cache::lookup, __CACHECODE_SIZE__
+    LoadB HANNES_REG, HANNES_HOME
+    rts
 .segment "PAD"
     .byte $ff

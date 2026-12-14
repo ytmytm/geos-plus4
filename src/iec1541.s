@@ -4,6 +4,7 @@
 .include "geos.inc"
 .include "iec1541.inc"
 .include "hannes.inc"
+.include "device.inc"
 ; Verify bypasses the drive-side shadow tags.
 .ifndef NATIVE
 checkParams = $956c         ; shared D64 track check
@@ -264,7 +265,11 @@ transaction:
     sei
     cld
     tsx
+.ifdef NATIVE
+    cpx #$98
+.else
     cpx #$80
+.endif
     bcs :+
 unavailable:
     plp
@@ -274,7 +279,9 @@ unavailable:
     lda #0
     sta ticks
     sta ticks+1
+.ifndef NATIVE
     sta page
+.endif
     ldy curDrive
     lda _turboFlags,y
     and #$40
@@ -285,9 +292,8 @@ unavailable:
     bpl unavailable
     jsr start
     cmp #1
-    beq :+
-    jmp failed
-:   ldy curDrive
+    bne failed
+    ldy curDrive
     lda #$c0
     sta _turboFlags,y
 active:
@@ -345,7 +351,16 @@ failed:
     bne finish
 read:
     jsr receive
-.ifndef NATIVE
+.ifdef NATIVE
+    bpl normal
+    jsr SHADOW_CALL
+    tya
+    jsr send
+    cpy #0
+    bne success
+    jsr receive
+normal:
+.else
     and #$7f
     cmp #$74
     bcc normal
@@ -374,11 +389,14 @@ fill:
 shadow:
     jmp copyShadow
 .else
+    lda SHADOW_MODE
+    beq success
+    lda #SHADOW_FILL
+    jsr SHADOW_CALL
     beq success
 .endif
 compare:
-    lda #0
-    sta mismatch
+    sty mismatch
 :   jsr receive
     eor (r4),y
     ora mismatch
@@ -414,7 +432,9 @@ start:
     ldx #0
     jsr runGate
     ldx #0
+.ifndef NATIVE
     stx page
+.endif
 :   pla
     sta STATUS,x
     inx

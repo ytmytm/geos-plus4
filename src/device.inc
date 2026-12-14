@@ -15,3 +15,11 @@ PROFILE_SD_A   = 7
 PROFILE_SD_B   = 8
 PROFILE_1571 = 9
 PROFILE_1581 = 10
+
+; Private cartridge services, called with the interrupt mask set.
+SHADOW_CALL = $cf6c
+SHADOW_MODE = $fb55
+SHADOW_HIT = $fb56
+SHADOW_RESET = $80
+SHADOW_LOOKUP = $81
+SHADOW_FILL = $82

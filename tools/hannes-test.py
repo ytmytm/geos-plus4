@@ -14,12 +14,12 @@ class Hannes:
         self.boundary = boundary
         self.reg = 0xff
         self.visible = True
-        self.pages = [bytearray([i*37+3])*65536 for i in range(4)]
+        self.pages = [bytearray([(i*37+3) & 255])*65536 for i in range(16)]
         self.home = self.pages[3]
 
     def bank(self, addr):
         if self.boundary <= addr < 0xfd00 and not self.reg & 0x80:
-            return self.pages[(self.reg & self.mask) | (3 ^ self.mask)]
+            return self.pages[((self.reg ^ 0x7c) & self.mask) | (3 & ~self.mask)]
         return self.home
 
     def __getitem__(self, addr):
@@ -55,7 +55,7 @@ def call(mem, pc, masked):
 
 
 for mask, boundary, expected in [(0, 0x1000, 0), (1, 0x1000, 0), (2, 0x1000, 0),
-                                 (3, 0x4000, 0), (3, 0x1000, 3)]:
+                                 (3, 0x4000, 0), (3, 0x1000, 3), (7, 0x1000, 3), (15, 0x1000, 15)]:
     mem = Hannes(mask, boundary)
     start, dest, length = (labels[f"__PROBE_{k}__"] for k in ("LOAD", "RUN", "SIZE"))
     mem.home[dest:dest+length] = rom[start-0x8000:start-0x8000+length]

@@ -33,6 +33,7 @@
 loaded:
     sei
     sta $ff3f
+    LoadB SHADOW_MODE, 0      ; standalone overlay, no GEOS resident code
     LoadB curDrive, 8
     LoadB turboFlags, $80
     LoadW r1, 1

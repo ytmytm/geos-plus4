@@ -7,7 +7,7 @@ RAM_BAM = $1000 + (17*21-PAGES_PER_BANK)*256
 ramSlot:
     lda hannesBanks
     cmp #3
-    bne noRAM
+    bcc noRAM
     lda bootUnit+1
     eor #1
     tax
@@ -93,6 +93,7 @@ trackMap:
     sta HANNES_REG
     sta $ff3e
     plp
+    ldx #1
     rts
 zoneStart: .byte 0,18*4,25*4,31*4
 freeCount: .byte 21,19,18,17

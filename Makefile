@@ -157,7 +157,10 @@ iec-test: pair
 
 .PHONY: shadow-test
 shadow-test: pair
-	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4"
+	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1541 256
+	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1571 256
+	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1581 256
+	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1581 1024
 
 .PHONY: swap-test
 swap-test: pair
@@ -172,6 +175,7 @@ slots-test: pair
 .PHONY: hannes-test
 hannes-test: cart
 	python3 tools/hannes-test.py
+	python3 tools/cache-test.py
 
 .PHONY: ram-driver
 ram-driver: check

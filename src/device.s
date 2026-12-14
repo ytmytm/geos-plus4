@@ -58,6 +58,21 @@ safe:
     sei
     pha
     tay
+    lda profile-8,y
+    sta activeKind
+    jsr callROM
+    pla
+    tay
+    jsr publish
+failed:
+    plp
+    rts
+publish:
+    tya
+    jmp publishDevice
+
+callROM:
+    sta service+1
     ldx #bridgeSize-1
 save:
     lda $0100,x
@@ -66,8 +81,8 @@ save:
     sta $0100,x
     dex
     bpl save
-    lda profile-8,y
-    sta activeKind
+service:
+    lda #0
     ldx deviceBank
     jsr $0100
 restore:
@@ -76,15 +91,20 @@ restore:
     inx
     cpx #bridgeSize
     bne restore
-    pla
-    tay
-    jsr publish               ; publish type and curDrive while IRQs remain masked
-failed:
-    plp
     rts
-publish:
-    tya
-    jmp publishDevice
+
+    .assert * = SHADOW_CALL, lderror, "cache service"
+    ldy SHADOW_MODE
+    jsr callROM
+    sty SHADOW_HIT
+    ldx #0
+    rts
+switchEnd:
+    .res $cf7a-$cedb-(*-deviceBank), 0
+
+.segment "CACHE"
+    .assert * = SHADOW_MODE, lderror, "cache mode"
+    .byte 0,0
 
 ; The stack page stays visible across both ROM changes. No zero-page scratch.
 trampoline:
@@ -100,4 +120,3 @@ openSelected:
     bnex :+
     jmp OpenDisk               ; OpenDisk only after a successful SetDevice
 :   rts
-switchEnd:

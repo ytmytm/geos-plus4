@@ -3,6 +3,7 @@
 ; Maciej Witkowiak and Michael Steil (drv/drv1581.s).
 .setcpu "6502"
 .include "iec1541.inc"
+.include "device.inc"
 .ifdef D81
 via = $4001
 buffer = $0600
@@ -16,6 +17,10 @@ track = $0e
 .endif
 .code
 entry:
+    jmp start
+enable: .byte 0
+state: .byte SHADOW_RESET
+start:
     php
     sei
     lda $73
@@ -25,7 +30,7 @@ entry:
     jsr turnaround
     lda #1
     jsr sendByte
-    jmp loop
+    jmp invalidate
 change:
     sta $77
     eor #$60
@@ -38,11 +43,29 @@ exit:
     sta $73
     plp
     rts
+invalidate:
+    lda #SHADOW_RESET
+    sta state
 loop:
+.ifdef D81
+    bit $4000
+    bmi :+
+.else
+    lda $1c00
+    and #$10
+    bne :+
+.endif
+    lda #SHADOW_RESET
+    sta state
+:   lda via
+    and #5
+    beq loop
     jsr recvByte
     beq exit
     cmp #TURBO_INIT
-    beq ready
+    bne :+
+    jmp ready
+:
     cmp #TURBO_LISTEN
     bcs change
     pha
@@ -52,7 +75,20 @@ loop:
     sta track+1
     pla
     cmp #TURBO_WRITE
-    beq write
+    bne :+
+    jmp write
+:   cmp #TURBO_READ
+    bne uncached
+    lda enable
+    beq uncached
+    jsr turnaround
+    lda state
+    jsr sendByte
+    lda #SHADOW_LOOKUP
+    sta state
+    jsr recvByte
+    bne loop
+uncached:
 .ifdef D81
     bit $4000
     bmi :+
@@ -61,7 +97,7 @@ loop:
     cmp #1
     beq :+
     jsr report
-    jmp loop
+    jmp invalidate
 :
 .endif
     lda #$80
@@ -69,14 +105,17 @@ loop:
     jsr report
     lda job
     cmp #1
-    bne loop
-    ldy #0
+    beq :+
+    jmp invalidate
+:   ldy #0
 :   lda buffer,y
     jsr sendByte
     iny
     bne :-
     jmp loop
 write:
+    lda #SHADOW_RESET
+    sta state
     jsr Drv_RecvWord
 .ifdef D81
     bit $4000
@@ -105,7 +144,7 @@ ready:
     jsr turnaround
     lda #1
     jsr sendByte
-    jmp loop
+    jmp invalidate
 
 .ifdef D81
 ; CIA PA7 stays low until a seek. DOS 318045-02 can return the previous
