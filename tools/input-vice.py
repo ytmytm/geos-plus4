@@ -1,0 +1,34 @@
+"""Recompile only patched VICE objects against the existing out-of-tree build."""
+from pathlib import Path
+from subprocess import run
+from shutil import copyfile
+import sys
+
+build = Path(sys.argv[1]).resolve()/"src"
+source = build.parent.parent/"vice"
+out = Path("build/input-vice").resolve()
+out.mkdir(parents=True, exist_ok=True)
+objects = []
+
+
+def make(directory, command):
+    recipe = f"include {directory}/Makefile\n.PHONY: local-input\nlocal-input:\n\t{command}\n"
+    run(["make", "-f", "-", "local-input"], cwd=directory, input=recipe, text=True, check=True)
+
+
+for patch in sorted(Path("vice").glob("*.patch")):
+    files = [Path(line[6:]) for line in patch.read_text().splitlines() if line.startswith("--- a/")]
+    for path in files:
+        (out/path.parent).mkdir(parents=True, exist_ok=True)
+        copyfile(source/path, out/path)
+    run(["patch", "--fuzz=0", "-p1", "-i", patch.resolve()], cwd=out, check=True)
+    for path in files:
+        obj = (out/path).with_suffix(".o")
+        make(build.parent/path.parent, f'$(COMPILE) -c "{out/path}" -o "{obj}"')
+        objects.append(str(obj))
+
+link = f'$(CCLD) $(AM_CFLAGS) $(CFLAGS) $(xplus4_LDFLAGS) $(LDFLAGS) $(xplus4_OBJECTS) {" ".join(objects)}'
+make(build, f'{link} $(xplus4_LDADD) $(LIBS) -o "{out}/xplus4"')
+events = Path("tools/input-events.c").resolve()
+make(build/"joyport", f'$(COMPILE) -c "{events}" -o "{out}/events.o"')
+make(build, f'{link} "{out}/events.o" -Wl,--wrap=read_joyport_potx $(xplus4_LDADD) $(LIBS) -o "{out}/xplus4-test"')

@@ -239,3 +239,10 @@ icon-copy-test: pair
 	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1551
 	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1571
 	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1581
+
+.PHONY: input-vice input-cart-test
+input-vice:
+	python3 tools/input-vice.py "$(VICE_BUILD)"
+
+input-cart-test: input-vice
+	python3 tools/input-cart-test.py
