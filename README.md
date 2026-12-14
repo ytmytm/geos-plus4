@@ -16,7 +16,7 @@ Support 1551 (real or Pi1551 emulation) and TCBM2SD in either physical TCBM posi
 
 The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobek. Reset leaves BASIC active. Press **F1 for C0** (`SYS1525`), **F2 for C1** (`SYS1578`) or **F3 for C2** (`SYS1546`). Starting GEOS overwrites the BASIC program in RAM.
 
-`make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and writes `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on TCBM2SD #8. Tests use a copy of geos_3_53-clean.d64 with DeskTop. Drive selection and mount error handling are pending.
+`make pair` builds `build/geos.bin`, installs the [sparse DeskTop patch](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) in `build/GEOS.D64` and writes `build/pair.sha256`. Keep working disks elsewhere because rebuilding replaces the copy. The loader tries to mount `GEOS.D64` in the current directory on the selected TCBM2SD (#8 or #9). Tests use a copy of geos_3_53-clean.d64 with DeskTop. Mount errors still need a recovery path.
 
 **[Startup menu](docs/rom.md#keyboard-setup).** Hold **Space** during drive detection after starting GEOS, or enter `POKE 1536,83` before the function key. Select a detected drive with **A–D**, toggle a fresh RAM disk with **R** if available and press **Return** to boot. Without setup, GEOS prefers BASIC’s last recognized device.
 
@@ -32,8 +32,12 @@ The design swaps code in RAM and stores configuration and slot state separately.
 
 The [6502 SetDevice implementation](docs/drivers.md#first-resident-switch) switches 1746-byte overlays while retaining the 302-byte common tail. In VICE a test profile switches TCBM2SD → 1551 → TCBM2SD after DeskTop starts. A [separate test](docs/drivers.md#tcbm2sd-on-both-ports) reads A → B → A through two Pi1551 browser instances after replacing the boot image.
 
+Use focused tests while editing. At a milestone, `make stage-check stage-vice` builds one pair for the shared tests. The browser and mixed Pi1551 backends are separate and only need rebuilding when their sources change. Run the relevant backend tests after a transport or startup change.
+
 | Command from the repository root | Result |
 |---|---|
+| `make stage-check` | Reference checks and smoke, DeskTop, drive discovery, setup, SetDevice and Hannes on py65. |
+| `make stage-vice` | Stock xplus4 with two 1551s, IEC boot on D, four slots, RAM1541 and multi-sector files. |
 | `make pair` | Local ROM and patched D64 with checksums. Requires the local GEOS inputs. |
 | `make setup-test` | Exercise startup keyboard selection, empty slots, RAM availability and TED register restoration. |
 | `make hannes-test` | Check alias rejection and all 683 RAM1541 sector addresses with py65. |

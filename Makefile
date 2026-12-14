@@ -183,3 +183,8 @@ file-test: pair
 boot-b-test: pair
 	python3 tools/boot-b-test.py "$(VICE_BUILD)/src/xplus4"
 	python3 tools/boot-b-test.py
+
+# One build of the shared prerequisites per invocation.
+.PHONY: stage-check stage-vice
+stage-check: smoke desktop-test probe-test setup-test device-test hannes-test
+stage-vice: both-test iec-test slots-test ramdisk-test file-test
