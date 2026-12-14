@@ -1,5 +1,6 @@
 """Inject events at the host side of xplus4 and measure SID cartridge outputs."""
 from pathlib import Path
+import os
 from subprocess import run, STDOUT
 
 work = Path("build/input-vice")
@@ -13,7 +14,11 @@ for mode, options in enumerate(["-sid1351",
                                "-sidcart -sidcartjoy -controlport11device lightpenup"], 1):
     cmds = ["break $d90a", "g", "delete",
             f'bload "{work}/test.bin" 0 $2000', f"break ${done}"]
-    for i, (x, y) in enumerate([(0, 0), (41, 61), (60, 80)] if mode == 1 else [(0, 0), (40, 60), (60, 80)]):
+    positions = [(0, 0), (40, 60), (60, 80)]
+    if mode == 1:
+        # Absolute GTK coordinates, including a stationary event after motion.
+        positions = [(30, 80), (71, 141), (71, 141), (91, 161)]
+    for i, (x, y) in enumerate(positions):
         if mode == 2:
             y = (-y) & 255
         output = work/f"{mode}-{i}.bin"
@@ -26,15 +31,15 @@ for mode, options in enumerate(["-sid1351",
         run([work/"xplus4-test", "-default", "-directory", "/usr/local/share/vice",
              "-console", "+sound", "-warp", *options.split(), "-initbreak", "reset",
              "-moncommands", monitor.resolve(), "-limitcycles", "20000000"],
-            stdout=log, stderr=STDOUT, check=True, timeout=30)
-    samples = [(work/f"{mode}-{i}.bin").read_bytes() for i in range(3)]
+            env=dict(os.environ, WSL_DISTRO_NAME="test"), stdout=log, stderr=STDOUT, check=True, timeout=30)
+    samples = [(work/f"{mode}-{i}.bin").read_bytes() for i in range(len(positions))]
     print(mode, [list(b) for b in samples])
     bit = 16 if mode == 1 else 4
-    assert [b[2] & bit for b in samples] == [bit, 0, bit]
+    assert [b[2] & bit for b in samples] == [bit, 0]+[bit]*(len(samples)-2)
     x, y = zip(*(b[:2] for b in samples))
     if mode == 1:
-        assert (x[1] & 126, y[1] & 126) == (104, 2)
-        assert x[0] < x[1] < x[2] and y[1] > y[0] and y[2] < y[1]
+        assert [(a & 254, b & 254) for a,b in zip(x,y)] == [
+            (64,64), (104,130), (104,130), (124,110)]
     elif mode == 2:
         assert 45 <= x[0] < x[1] < x[2] <= 226 and 50 <= y[0] < y[1] < y[2] <= 249
     else:

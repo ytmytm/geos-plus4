@@ -22,7 +22,7 @@
      warp(warp_x, warp_y);
 
      /* future mouse moments will be captured relative from here */
-@@ -186,6 +197,15 @@
+@@ -186,7 +197,16 @@
          return;
      }
 
@@ -38,3 +38,4 @@
      delta_x = x - host_delta_origin_x;
      delta_y = y - host_delta_origin_y;
 
+     if (delta_x || delta_y) {

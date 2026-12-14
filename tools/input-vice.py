@@ -30,5 +30,7 @@ for patch in sorted(Path("vice").glob("*.patch")):
 link = f'$(CCLD) $(AM_CFLAGS) $(CFLAGS) $(xplus4_LDFLAGS) $(LDFLAGS) $(xplus4_OBJECTS) {" ".join(objects)}'
 make(build, f'{link} $(xplus4_LDADD) $(LIBS) -o "{out}/xplus4"')
 events = Path("tools/input-events.c").resolve()
-make(build/"joyport", f'$(COMPILE) -c "{events}" -o "{out}/events.o"')
+gtk = Path("src/arch/gtk3")
+link = link.replace(str(out/gtk/"uimachinewindow.o"), "")
+make(build.parent/gtk, f'$(COMPILE) -c "{events}" -o "{out}/events.o"')
 make(build, f'{link} "{out}/events.o" -Wl,--wrap=read_joyport_potx $(xplus4_LDADD) $(LIBS) -o "{out}/xplus4-test"')

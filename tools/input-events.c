@@ -1,6 +1,8 @@
 /* Test binary only. Inject host events, leaving SID conversion and port
    selection to VICE. The monitor supplies a one-shot command at $5FF0. */
-#include "vice.h"
+/* Compile the patched GTK code in this test translation unit to exercise
+   its private motion functions without moving the user's desktop pointer. */
+#include "../build/input-vice/src/arch/gtk3/uimachinewindow.c"
 #include "joyport.h"
 #include "joystick.h"
 #include "mouse.h"
@@ -20,7 +22,10 @@ uint8_t __wrap_read_joyport_potx(void)
 
     switch (input[0]) {
         case 1:
-            mouse_move((int8_t)input[1], (int8_t)input[2]);
+            if (!enable_capture) {
+                mouse_host_capture(320, 200);
+            }
+            mouse_host_moved(input[1], input[2]);
             mouse_1351_button_left(input[3]);
             break;
         case 2:
