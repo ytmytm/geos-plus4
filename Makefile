@@ -183,6 +183,7 @@ ramdisk-test: pair
 .PHONY: setup-test
 setup-test: cart
 	python3 tools/setup-test.py
+	python3 tools/input-test.py
 
 .PHONY: file-test
 file-test: pair

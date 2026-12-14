@@ -25,6 +25,8 @@ show:
     sta screen+40*7,x
     lda actions,x
     sta screen+40*13,x
+    lda inputOption,x
+    sta screen+40*15,x
     lda ramOption,x
     sta screen+40*17,x
     dex
@@ -96,7 +98,34 @@ drawState:
     inx
     cpx #3
     bne :-
+    lda inputChoice
+    asl
+    asl
+    asl
+    tax
+    ldy #0
+:   lda inputNames,x
+    sta screen+40*15+20,y
+    inx
+    iny
+    cpy #8
+    bne :-
 setupWait:
+    lda #$ef
+    jsr contacts
+    and #2
+    bne scanDrives
+:   lda #$ef
+    jsr contacts
+    and #2
+    beq :-
+    inc inputChoice
+    lda inputChoice
+    cmp #3
+    bcc :+
+    LoadB inputChoice, 0
+:   jmp redraw
+scanDrives:
     ldx #5
 :   lda rows,x
     jsr contacts
@@ -154,6 +183,8 @@ choices:   .byte "   A  #8     B  #9     C  #10    D  #11 "
 actions:   .byte "   A-D  SELECT BOOT     RETURN  START   "
 ramOption: .byte "   R    NEW RAM1541                     "
     .assert *-title = 160, error, "setup row width"
+inputOption: .byte "   I    INPUT                           "
+inputNames:  .byte "JOYSTICK","1351    ","KOALAPAD"
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD"
 states:    .byte "N/AOFFON "
 .repeat 26,i

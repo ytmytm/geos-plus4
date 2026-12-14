@@ -15,7 +15,7 @@ run(["ld65", "-C", "src/iec-test.cfg", work/"transfer.o", "-o", fixture,
      "-Ln", work/"transfer.lbl"], check=True)
 done = (work/"transfer.lbl").read_text().split()[1]
 monitor = work/"boot.mon"
-for name in ("boot", "result", "loop", "reload", "return"):
+for name in ("pointer", "boot", "result", "loop", "reload", "return"):
     (work/f"{name}.bin").unlink(missing_ok=True)
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
@@ -30,6 +30,7 @@ ignore 1 500
 g
 delete
 screenshot "{work}/setup.png" 2
+> ${labels["inputChoice"]:04x} $01
 break ${labels["setupKey"]:04x}
 ignore 1 1
 g
@@ -43,6 +44,7 @@ break $09a9
 g
 delete
 bank ram
+bsave "{work}/pointer.bin" 0 $fb80 $fcf9
 bsave "{work}/boot.bin" 0 $8489 $8495
 bank default
 break $c2f6
@@ -74,6 +76,11 @@ with (work/"vice.log").open("w") as log:
          "-drive8truedrive", "-8", disk.resolve(), "-drive9type", "0", "+trapdevice9",
          "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "260000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)
+pointer = (work/"pointer.bin").read_bytes()
+start = labels["__INPUT_LOAD__"]-0x8000
+size = labels["__INPUT_SIZE__"]
+driver = Path("build/geos.bin").read_bytes()[start:start+size]
+assert pointer[:9] == driver[:9] and pointer[9] == 1 and pointer[14:size] == driver[14:]
 for name in ("boot", "loop"):
     state = (work/f"{name}.bin").read_bytes()
     assert state[4:9] == bytes([2, 1, 0x81, 0, 0]), state

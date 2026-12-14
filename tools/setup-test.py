@@ -13,14 +13,17 @@ class Matrix(list):
     def __getitem__(self, addr):
         if addr == 0xff08:
             if self.key and self[0xfd30] == self.key[0]:
-                return 255 ^ self.key[1]
+                mask = self.key[1]
+                if self.key[0] == 239:
+                    self.key = None
+                return 255 ^ mask
             return 255
         return super().__getitem__(addr)
 
 
 def exercise(profiles, banks, start, keys, expected, ram, offer):
     m = Matrix([0]*65536)
-    for part in ("BRIDGE", "PROBE"):
+    for part in ("BRIDGE", "PROBE", "MENU"):
         src, dest, length = (labels[f"__{part}_{k}__"] for k in ("LOAD", "RUN", "SIZE"))
         m[dest:dest+length] = rom[src-0x8000:src-0x8000+length]
     base = labels["profiles"]
@@ -31,9 +34,11 @@ def exercise(profiles, banks, start, keys, expected, ram, offer):
     m[0xff14:0xff1a] = range(6)
     m[0x8000:0xfc00] = rom[:0x7c00]
     cpu = MPU(memory=m, pc=labels["showProgress"])
+    key = None
     m.key = (127, 16)  # SPACE after detection
     contacts = {"A": (253, 4), "B": (247, 16), "C": (251, 16), "D": (251, 4),
                 "R": (251, 2), "RETURN": (254, 2)}
+    contacts["I"] = (239, 2)
     queue = iter([*keys, "RETURN"])
     for _ in range(30000):
         if cpu.pc == labels["stageSystem"]:
@@ -56,18 +61,21 @@ def exercise(profiles, banks, start, keys, expected, ram, offer):
                 assert m[line+28:line+31] == [ord(c) & 63 for c in state]
                 assert m[0x6400+40*7+1+10*(expected-8)] == 62
             m.key = contacts[key]
+        if key == "I" and cpu.pc == labels["setupKey"]:
+            raise AssertionError("I must wait for release")
         if cpu.pc == labels["setupKey"] and cpu.a != 255 and cpu.x == list(contacts).index(key):
             # Release after the sample, including the debounce wait for R.
             m.key = None
         cpu.step()
     assert cpu.pc == 0x100d and cpu.sp == 255 and m[unit] == expected
     assert m[0xff14:0xff1a] == list(range(6)) and m[0xfd30] == 255
+    assert m[labels["inputChoice"]] == keys.count("I") % 3
     assert m[0x600] == (82 if ram else 0)
     assert m[base:base+4] == profiles
 
 
-exercise([1, 0, 0, 1], 3, 8, "DBR", 11, True, 10)
-exercise([3, 2, 1, 1], 3, 11, "BAR", 8, False, None)
-exercise([0, 0, 1, 0], 0, 10, "ABDR", 10, False, None)
+exercise([1, 0, 0, 1], 3, 8, "IDBR", 11, True, 10)
+exercise([3, 2, 1, 1], 3, 11, "IIBAR", 8, False, None)
+exercise([0, 0, 1, 0], 0, 10, "IIIABDR", 10, False, None)
 exercise([0, 2, 1, 0], 3, 9, "CRRB", 9, False, 11)
 print("Setup SPACE, A-D, empty slots, RAM allocation, toggling and TED restoration OK")

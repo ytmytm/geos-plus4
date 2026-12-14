@@ -5,6 +5,8 @@
 .import __BRIDGE_LOAD__, __BRIDGE_SIZE__
 .import __PROBE_LOAD__, __PROBE_SIZE__
 
+.import __MENU_LOAD__, __MENU_SIZE__, __INPUT_LOAD__, __INPUT_SIZE__
+    .include "input.s"
 .segment "START"
     jmp install
     jmp start
@@ -186,6 +188,7 @@ done:
     rts
 
 copySystem:
+    copy __MENU_LOAD__, setup, __MENU_SIZE__
     copy __PROBE_LOAD__, probe, __PROBE_SIZE__
     .assert systemEnd-system <= $5306-$1001, error, "SFX overlaps staged 1541 code"
     copy drive1541, $5306, (driveEnd-drive1541)
@@ -260,6 +263,15 @@ installReal:
 installSD:
     overlay tcbm
 
+installPointer:
+    lda inputChoice
+    beq :+
+    copy __INPUT_LOAD__, $fb80, __INPUT_SIZE__
+    lda inputChoice
+    sta Pointer::mode
+:   rts
+.assert __INPUT_SIZE__ >= 256, lderror, "pointer copy size"
+
 .segment "BRIDGE"
 ; Exomizer returns to $0700. Copy the overlay after decompression
 ; because the SFX also overwrites gaps between segments.
@@ -269,6 +281,7 @@ selectBank:
     ldx #0
     sta $fdd0,x
     stx BANK_SAVE
+    jsr installPointer
     ldx #3
 :   lda profiles,x
     sta BANK_SAVE+1,x
@@ -316,6 +329,8 @@ skipTurbo:
 .export profiles
 profiles: .res 4,0
     .include "upload.s"
+.export inputChoice
+inputChoice: .byte 0
 
 .segment "PROBE"
     .include "probe.s"
@@ -473,6 +488,7 @@ banner: .byte "73,CBM DOS V2.6 1541,00,00",0
 bannerEnd:
     .include "hannes-probe.s"
     .include "ram-init.s"
+    .segment "MENU"
     .include "setup.s"
 .assert __PROBE_SIZE__ >= 256, lderror, "probe size"
 .assert __BRIDGE_SIZE__ < 256, lderror, "bridge size"

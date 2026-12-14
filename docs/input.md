@@ -132,3 +132,11 @@ Acceptance tests should include boot without a pointing device, a stale driver n
 ## Current test boundary
 
 Run `make archaeology`. The py65 test checks the menu and overlay pointers, starts at $3B6C with a simulated successful GetFile, forces the StashRAM branch and follows the original initialization. It supplies $77 (right and fire) and $FF (idle) at the TED read. The second sample changes state, a further sample advances X, and two idle samples release fire. This checks CPU code only. It does not exercise the file chooser, a real file replacement, TED timing, mouse hardware or a light pen.
+
+## SID cartridge prototype
+
+Press **I** during keyboard setup to choose joystick, 1351 or KoalaPad. The joystick remains the default. The other choices install [a shared input driver](../src/input.s) after SFX and before the original JSR $FB80. The mode at $FB89 selects wrapping relative counters or absolute coordinates with lift rejection. Holding the button generates a single transition. No device is detected automatically. This prototype does not persist the selection or implement PC joystick calibration.
+
+The address assumption follows the local VICE 3.10 plus4/cart/plus4-sidcart.c configuration with SID at $FD40 and the extra joystick port at $FD80. POTX and POTY are $FD59 and $FD5A. The 1351 button uses active-low bit 4 and the tablet uses bit 2. Cards with different wiring need a different profile. Neither button mapping nor axis ranges have been verified on hardware.
+
+The [ROM map](rom.md#memory-map-and-reservations) assigns 275 bytes at $FB80–$FC92 in RAM, leaving 103 of the conservative 378 bytes. Setup moves to $6800 above the temporary TED screen. Its code is disposable after selection. The bridge keeps the choice at $07D2. `make setup-test` checks keyboard cycling, signed wrap, motion bounds, buttons and lift with simulated contacts and registers. `make ramdisk-test` injects the 1351 choice and compares the installed code in xplus4. This tests installation only.

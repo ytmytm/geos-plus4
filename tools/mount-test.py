@@ -10,7 +10,7 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
 def exercise(change):
     cpu = MPU(pc=labels["mountSelected"])
     m = cpu.memory
-    for part in ("BRIDGE", "PROBE"):
+    for part in ("BRIDGE", "PROBE", "MENU"):
         start, run, size = (labels[f"__{part}_{key}__"] for key in ("LOAD", "RUN", "SIZE"))
         m[run:run+size] = rom[start-0x8000:start-0x8000+size]
     m[labels["bootUnit"]+1] = 9
