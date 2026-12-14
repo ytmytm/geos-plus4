@@ -116,13 +116,17 @@ Run [`make pcjoy-test`](../tools/pcjoy-test.py) with py65. The test runs both ap
 
 ### Plus/4 calibration
 
-In the automatic startup menu press **I** to cycle through JOYSTICK, 1351, KOALAPAD, PC JOY and LIGHTPEN. With PC JOY selected, press **K** to calibrate. Release the stick and press Return. The [calibrator](../src/calibrate.s) measures 256 POT samples and extends each idle range by two counts at each end. Hold full left, up, right and down in turn, pressing Return each time. Space cancels during the prompts. The final Return requests a save to the selected boot volume.
+Select PC JOY with **I** and press **K**. The [calibrator](../src/calibrate.s) displays live decimal POTX and POTY readings. Confirm center, full left, full right, full up and full down with either FIRE button. Release both between prompts. Return has no effect during sampling. The center measurement starts with the displayed pair and collects another 255 pairs, extending each idle range by two counts at each end. Each direction uses the displayed sample at confirmation.
 
-Each direction requires at least eight counts of travel beyond its idle boundary. The divisor is floor(travel / 8). Motion is ceil(distance beyond the boundary / divisor), capped at eight pixels per update. Y increases downwards. Fire is active low on bit 2.
+The final press returns to setup with the countdown stopped. **Space** cancels the current attempt without replacing an earlier complete calibration. A bad range also leaves that calibration intact. You can still change drives and other settings. With PC JOY selected, **Return** in setup starts GEOS and saves the completed calibration on the final boot volume.
 
-[PC-JOY CONFIG](../src/pc-config.s) is a sequential GEOS APPL_DATA file. The 13-byte payload contains PCJ, version 1, minimum X/Y, maximum X/Y, left/up/right/down divisors and the XOR of those eight calibration bytes. PC JOY reloads this profile after opening the boot disk. The driver choice lasts one session. A failed operation leaves the current settings or defaults available. Recalibration validates the existing profile before updating one sector and reading it back. The C64 binary layout differs.
+The original adapter drawing in `beamracer-geos/pcjoystick/pcjoystick.txt` connects buttons 1 and 2 to DB9 pins 3 and 4 (LEFT and RIGHT). Both `pcj64drv.tas` and `pjdrv128.tas` mask bits 2 and 3. The Plus/4 calibrator reads these active-low bits at $FD80. VICE paddles map the two host buttons to the same lines.
 
-`make pc-input-test` uses four cold boots with a disposable true-drive 1541 D64. Host axis events exercise initial save, reload, asymmetric recalibration and reload again. The test compares the disk before and after the single-sector update.
+Each direction requires at least eight counts of travel beyond its idle boundary. The divisor is floor(travel / 8). Motion is ceil(distance beyond the boundary / divisor), capped at eight pixels per update. Y increases downwards. The runtime pointer uses FIRE 1 on bit 2.
+
+[PC-JOY CONFIG](../src/pc-config.s) is a sequential GEOS APPL_DATA file. The 13-byte payload contains PCJ, version 1, minimum X/Y, maximum X/Y, left/up/right/down divisors and the XOR of those eight calibration bytes. PC JOY reloads this profile after opening the boot disk. The input selection is part of the [RAM preferences](reset.md#relaunch-from-basic). A failed operation leaves the current settings or defaults available. Recalibration validates the existing profile before updating one sector and reading it back. The C64 binary layout differs.
+
+`make pc-input-test` uses four cold boots with a disposable true-drive 1541 D64. Injected host events alternate both buttons, check the displayed samples against the saved gains and exercise initial save, reload, asymmetric recalibration and reload again. The test compares the disk before and after the single-sector update.
 
 ## Current test boundary
 
