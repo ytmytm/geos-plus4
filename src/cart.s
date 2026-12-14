@@ -106,6 +106,10 @@ start:
     sta selectBank+1
 .export showProgress, stageSystem, restoreVideo
 showProgress:
+    ; TED would fetch glyphs from the cartridge until system ROM returns.
+    lda $ff06
+    and #$ef
+    sta $ff06
     ; Save BASIC's screen before staging code over its text and color RAM.
     lda $ff14
     pha
@@ -140,8 +144,6 @@ progress:
     sta $ff19
     lda #0
     sta $ff15
-    lda #>colors
-    sta $ff14
     rts
 scanning: .byte "      GEOS PLUS/4  DETECTING DRIVES     "
     .assert *-scanning = 40, error, "progress row width"
@@ -382,6 +384,13 @@ mount:
     lda #0
     sta $fdd0
     sta $fb
+.export enableVideo
+enableVideo:
+    lda #>colors
+    sta $ff14
+    lda $ff06
+    ora #$10
+    sta $ff06
     ldx #$30
     ldy #8
     jsr probe

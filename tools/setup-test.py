@@ -51,7 +51,11 @@ def exercise(profiles, banks, start, keys, expected, ram, offer, fps=50):
     queue = iter([*keys, "RETURN"] if keys is not None else [None])
     for _ in range(180000):
         if cpu.pc == labels["stageSystem"]:
-            assert m[0xff14] == 0x60
+            assert not m[0xff06] & 16
+            cpu.pc = labels["enableVideo"]
+        if cpu.pc == labels["probe"]:
+            cpu.stPopWord()
+            assert m[0xff06] & 16
             line = 0x6400+40*13
             assert m[line:line+40] == [32]*40
             # Skip staging and probing. Exercise the real video handoff.
