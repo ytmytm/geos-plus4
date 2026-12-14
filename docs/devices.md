@@ -174,3 +174,7 @@ The [BAM map and TED conflict test](bam.md) cover $8200 and $8900, required Desk
 ### Starting from the second TCBM port alone
 
 `make boot-b-test` uses the C1 cartridge with A absent. The first run mounts a private copy of GEOS.D64 on xplus4 true-drive 1551 #9. The second uses the local Pi1551 browser backend on #9 with the same image in the card root, exercising the U0 overlay and CD command. Both reached OpenDisk, DeskTop MainLoop and a second DeskTop load via $C22C. Both had curDrive=9, NUMDRV=1 and driveType=0,1,0,0. Only the true drive set turboFlags B to $C0. This does not measure Arduino timing.
+
+## Boot image mount recovery
+
+After setup, a TCBM2SD boot explicitly opens channel 15 on the selected unit with `CD:GEOS.D64`. Only a status starting with 00 admits the SFX. On failure the menu displays the two status digits, or dashes when OPEN failed, and waits for a new selection. Return retries. Selecting IEC or a real 1551 bypasses the mount command. No RAM disk formatting happens until this step succeeds. The test in `make probe-test` simulates error 62 followed by retry or selection of another transport. This does not time out a hung KERNAL call.

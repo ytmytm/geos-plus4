@@ -389,21 +389,39 @@ first:
 select:
     sty bootUnit+1
     jsr setup
+.export mountSelected, mountError, launch
+mountSelected:
     ldy bootUnit+1
     lda profiles-8,y
     cmp #PROFILE_SD
     bne launch
+    sty unit+1
     lda #endName-name
     ldx #<name
     ldy #>name
-    jsr $ffbd
-    lda #15
-    ldx bootUnit+1
-    ldy #15
-    jsr $ffba
-    jsr $ffc0
-    lda #15
-    jsr $ffc3
+    jsr openStatus
+    lda $0800
+    cmp #'0'
+    bne mountError
+    cmp $0801
+    beq launch
+mountError:
+    ldx #39
+:   lda mountMessage,x
+    and #$3f
+    sta screen+40*20,x
+    dex
+    bpl :-
+    lda $0800
+    beq :+
+    sta screen+40*20+5
+    lda $0801
+    sta screen+40*20+6
+:   jsr show
+    jmp mountSelected
+mountMessage:
+    .byte " ERR -- GEOS.D64  RETRY OR CHANGE DRIVE "
+    .assert *-mountMessage = 40, error, "mount row width"
 launch:
     jsr initRAM
 restoreVideo:
