@@ -238,6 +238,10 @@ The firmware receives length-prefixed command blocks in reverse order. Its share
 
 The Plus/4 forces slow clock with $FF13 bit 1 and restores it on return. Each byte starts with a falling CLK edge outside the two TED attribute fetch lines. The sender writes four pairs at CPU cycles 7, 18, 31 and 44 from the edge. The receiver accounts for a stable cassette input on bit 4 of $01. Between bytes the firmware can wait for the next edge. All three drive servers use this framing. Selecting the original 1571 or 1581 loader signatures in SD2IEC would select a different 2 MHz timing routine. The Plus/4 uses the 1 MHz variant throughout.
 
+**Next and Previous.** In the tested firmware, `geos_receive_lenblock` polls `check_keys` while waiting for the host. Next, Previous and Home call `change_disk`. The GEOS status byte only distinguishes success, write protection and other errors. The separate Wheels protocol has a CHECK_CHANGE command. Sending it through the GEOS loader would select the wrong handler.
+
+Switch only between images of the same geometry while idle and reopen the disk before accessing files. OpenDisk checks 18/0 for D64 and D71, or 40/0, 40/2 and 40/1 for D81. Matching disk IDs alone do not prevent detection. If every checked byte matches, cached sectors can still belong to the previous image. Disable caching for such sets. Changing geometry requires restarting setup.
+
 ### Reproducing the SD2IEC test
 
 The [official source archive](https://www.sd2iec.de/sd2iec-current-sources.tar.gz) used here is `1.0.0atentdead0-57-ge2dd332`, SHA-256 `3ed91d11a7d157dab08a2634f7fb0beb878993c38a9a1e00d6652a6f567d8263`. The archive URL tracks the current release. Extract it under `build/sd2iec-review` with the top-level directory stripped, or set `SD2IEC_SRC` to an unpacked source tree.
@@ -248,7 +252,9 @@ Run `make sd2iec-test` with the normal pair prerequisites, avr-gcc, avr-libc, av
 * [py65](../tools/sd2iec/test.py) checks error 98 for a wrong CRC, correct recognition, all 256 byte values with cassette input low and high, write protection, mismatches, readback and address changes through #16.
 * [xplus4](../tools/sd2iec/vice.py) boots C1 on PAL with one virtual device at #8. VICE supplies the banner and forwards DOS packets. A test-only KERNAL callback routes Hannes reads through VICE’s trap ROM. The AVR gets a simulated mounted partition and runs the firmware G-P parser. Turbo traffic uses the CPU port with TED active. The D64 passes on 64 KiB with no cache. With Hannes 256 KiB and **S** enabled, the EnterDeskTop reload trace shows 70, 71 and 70 cache hits for D64, D71 and D81 respectively, counting lookups minus fills. The test primes the final sector of each image, overwrites it in memory, checks positive and negative verify, restarts turbo, reads back the new data and returns to BASIC.
 
-Both tests passed with simavr 1.6. They do not measure electrical timing, oscillator drift, card latency or durability. Test physical SD2IEC on disposable media before relying on writes. Image changes, other firmware revisions and mixed physical buses remain unverified.
+* The [image change test](../src/tests/sd-change.s) primes T1 S0 and injects Next and Previous into the AVR key flags. The firmware runs its own `check_keys`. The simulated `change_disk` toggles T1 S0 and one metadata byte, preserving the ID. On D81 it changes only 40/2 among the three checked sectors. Each OpenDisk must expose the expected T1 S0 byte, including after returning to the first image.
+
+The tests passed with simavr 1.6. They do not measure electrical timing, oscillator drift, card latency or durability. Test physical SD2IEC on disposable media before relying on writes. Physical buttons, swap lists on SD cards, other firmware revisions and mixed physical buses remain unverified.
 
 ### Upload comparison
 

@@ -14,7 +14,9 @@ typedef struct iec_bus iec_bus_t;
 
 #define IEC_CLOCK (PINA & 2)
 #define IEC_ATN 1
-#define check_keys() 0
+#define key_pressed(mask) (box.keys & (mask))
+#define reset_key(mask) (box.keys &= ~(mask))
+#define set_dirty_led(x)
 #define set_data(x) do { if (x) PORTB &= ~1; else PORTB |= 1; } while (0)
 #define set_clock(x) do { if (x) PORTB &= ~2; else PORTB |= 2; } while (0)
 #define delay_ms _delay_ms
@@ -50,7 +52,7 @@ void load_geos_s1(uint8_t n) { __builtin_trap(); }
 
 // Keep the mailbox in a separate SRAM section, outside the two buffers.
 struct mailbox {
-    uint8_t length, command[8], unit, error, sector[256], track, sec, request;
+    uint8_t length, command[8], unit, error, sector[256], track, sec, request, keys;
 };
 volatile struct mailbox box __attribute__((section(".mailbox")));
 #define command_buffer box.command
@@ -84,6 +86,13 @@ static struct {
     struct { uint32_t fatbase, max_clust, csize; } fatfs;
     struct { uint32_t fsize; } imagehandle;
 } partition[1];
+
+// The simulated image layer implements change_disk, the firmware polls keys.
+static void change_disk(void) {
+    box.request = 3;
+    while (box.request) {}
+    box.keys = 0;
+}
 
 #include "handlers.inc"
 

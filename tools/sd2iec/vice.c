@@ -60,8 +60,15 @@ int __wrap_vdrive_command_execute(void *d, const uint8_t *cmd, unsigned n) {
     return __real_vdrive_command_execute(d,cmd,n);
 }
 
+extern uint8_t mem_read(uint16_t);
+extern void mem_store(uint16_t, uint8_t);
 void sd_write(uint64_t clk, int data) {
-    if (active) lines_at(clk, data & 3);
+    if (!active) return;
+    if (mem_read(0x52ff) == 0x4b && (mem_read(0x52fe) == 1 || mem_read(0x52fe) == 2)) {
+        mailbox(270, mem_read(0x52fe));
+        mem_store(0x52ff, 0);
+    }
+    lines_at(clk, data & 3);
 }
 int sd_read(uint64_t clk, int input) {
     if (!active) return input;

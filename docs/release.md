@@ -38,7 +38,7 @@ Setup remembers the last accepted choices in RAM. Without a usable saved selecti
 | 1551 or Pi1551 in 1551 mode | 35-track disk or D64 | TCBM #8 or #9 |
 | TCBM2SD protocol | `GEOS.D64` in the startup directory | TCBM #8 or #9 |
 
-**SD2IEC setup.** Mount a working copy of GEOS.D64, GEOS.D71 or GEOS.D81 before starting the ROM. Setup displays the detected format. Press **S** to enable the shared cache if Hannes memory is available. Restart setup when switching formats. The [GEOS fastloader](drivers.md#sd2iec-compatibility) requires firmware built with CONFIG_LOADER_GEOS. No firmware patch is required. All three formats passed simulated AVR and Plus/4 tests. Physical timing, firmware variants and SD card writes still need testing. Use disposable images.
+**SD2IEC setup.** Mount a working copy of GEOS.D64, GEOS.D71 or GEOS.D81 before starting the ROM. Setup displays the detected format. Press **S** to enable the shared cache if Hannes memory is available. After Next or Previous, reopen the disk before accessing files. Keep the same image format and disable caching for images with identical checked metadata. Restart setup when switching formats. The [GEOS fastloader](drivers.md#sd2iec-compatibility) requires firmware built with CONFIG_LOADER_GEOS. No firmware patch is required. All three formats passed simulated AVR and Plus/4 tests. Physical timing, firmware variants and SD card writes still need testing. Use disposable images.
 
 The ROM supplies the turbo code, including TDISK for the 1551. Both parallel ports are detected independently. Two drives may use the same protocol or different ones. On a TCBM2SD mount error, check the DOS status, then press **Return** to retry or choose another drive.
 
@@ -78,7 +78,7 @@ This is a private test build. The following results describe emulator tests. Kee
 | Evidence | Coverage |
 |---|---|
 | `make stage-check` | Reference byte checks, simulated driver I/O, BAM allocation, startup, switching, DeskTop and Hannes logic |
-| `make sd2iec-test` | SD2IEC loader recognition, timed AVR transfers, DeskTop boot and reload, verification and BASIC return |
+| `make sd2iec-test` | SD2IEC loader recognition, timed AVR transfers, simulated Next/Previous, DeskTop boot and reload, verification and BASIC return |
 | `make stage-vice` | xplus4 3.10 with true drives, BASIC keys and resets, two 1551s, IEC boot on D, native file operations, swaps, cache, RAM disks and warm starts |
 | [Pi1551 backend tests](drivers.md#mixed-tcbm-pair) | Separate browser and emulated 1551 paths, including mixed ports and A → B → A reads |
 | [Input tests](input.md#plus4-calibration) and [DeskTop copy](desktop.md#why-an-empty-d81-was-full-on-the-second-batch) | Injected input and file operations on disposable images |

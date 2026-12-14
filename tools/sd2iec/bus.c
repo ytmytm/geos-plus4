@@ -16,6 +16,17 @@ static unsigned sectors(unsigned track) {
 }
 
 static void sector(unsigned char *box) {
+    if (box[269] == 3) {
+        // Two same-ID images differ in T1 S0 and just one metadata byte.
+        // On D81 even the header is identical. Only BAM page 2 changes.
+        static unsigned selected;
+        assert(box[270] == 1 + selected);
+        selected ^= 1;
+        disk[2] ^= 0xff;
+        disk[256*(geometry == 4 ? 1562 : 357)+255] ^= 1;
+        box[269] = 0;
+        return;
+    }
     const unsigned track = box[267], sector = box[268];
     unsigned block = sector;
     for (unsigned t = 1; t < track; ++t)
