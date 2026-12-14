@@ -57,7 +57,7 @@ def test(selector, masked):
         cpu.pc = entry
         cpu.a = unit
         cpu.p = cpu.UNUSED | masked
-        for _ in range(6000):
+        for _ in range(8000):
             if cpu.pc == ret:
                 break
             if mem.visible:
@@ -80,6 +80,8 @@ def test(selector, masked):
                 expected = drivers[unit]
                 if unit == 9 and m[0xcedd] == 3:
                     expected = (out/"tcbm2sd-9.overlay").read_bytes()
+                if m[0xcedc+unit-8] == 4:
+                    expected = (out/"ramdisk.overlay").read_bytes()
                 assert m[0x9000:0x96d2] == expected
             else:
                 assert not mem.writes
@@ -115,6 +117,8 @@ def test(selector, masked):
     m[0xcede:0xcee0] = bytes([1, 1])
     select(11)
     select(10)
+    m[0xcedf] = 4
+    select(11)
     select(8)
 
 

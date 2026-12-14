@@ -61,12 +61,12 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 | $82D7–$8635 | 863 | PROBE, runs at $0A00–$0D5E |
 | $8636–$B956 | 13089 | SFX package excluding the two PRG address bytes |
 | $B957–$C8EE | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $C8EF–$D330 | 2626 | IEC 1541 copy loop, 1746-byte host overlay and 825 bytes of drive code |
-| $D331–$E0B0 | 3456 | IEC 1571 reserve |
-| $E0B1–$EE30 | 3456 | IEC 1581 reserve |
-| $EE31–$F539 | 1801 | RAM1541 copy loop and 1746-byte overlay |
-| $F53A–$F939 | 1024 | Shadow reserve |
-| $F93A–$FBFF | **710** | Unallocated |
+| $C8EF–$CFA5 | 1719 | IEC 1541 installer, 856 host bytes and 825 bytes of drive code |
+| $CFA6–$DD25 | 3456 | IEC 1571 reserve |
+| $DD26–$EAA5 | 3456 | IEC 1581 reserve |
+| $EAA6–$EE23 | 894 | RAM1541 installer and 856 host bytes |
+| $EE24–$F223 | 1024 | Shadow reserve |
+| $F224–$FBFF | **2524** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -78,7 +78,7 @@ Reservations protect space against loader growth. Replace padding with code as e
 ## If the code outgrows ROM
 
 1. The system package occupies 13089 bytes including decompressor versus 17427 raw bytes. The reset installer and SYS entry must remain directly executable. `make vlir` compares SFX and reservations with individually compressed C64 records. Actual Plus/4 port sizes remain unknown.
-2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13089 bytes for **13799 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
+2. If drivers, switching and configuration need more room, move the system package to the boot disk alongside DeskTop. This frees 13089 bytes for **15613 bytes before adding LOAD**. Keep KEY/SYS, loader, essential configuration and drivers in ROM. Install the $0700 bridge before launching SFX. The current build/system.prg requires that bridge and cannot run independently from BASIC. Disk loading is a fallback design.
 3. After boot, switching drivers must work with the boot disk removed. EnterDeskTop searches any active drive for DESK TOP. Configure and its drivers may ship as a boot disk VLIR file. Every record needed later must already have a persistent copy in ROM or reserved RAM before handing over control. On 64 KiB the overlay catalog stays in ROM. IEC, RAM disk and shadow take priority over D80/D82 and CIAIDE-style BAM paging.
 
 ## Verification
@@ -96,3 +96,7 @@ At $0900 the test compares every segment and the active overlay byte for byte, a
 Running entire drivers from ROM requires redesigning data access. After STA $FF3E the CPU cannot read $8000 diskBlkBuf, $8200 curDirHead, $8489 curDrive, its $9000 vectors or the GEOS jump table in RAM. Switching the next instruction in place after a simple JSR from $9000 will fail. Writes under ROM do not enable reads. Block operations need a bridge, buffer or explicit ROM/RAM transitions. Locate permanent bridge space, verify stack returns and IRQ handling, then measure per-sector costs.
 
 The [first resident switch](drivers.md#first-resident-switch) executes the copy service in ROM. The GEOS ROM must remain connected after startup.
+
+### Sharing D64 code in ROM
+
+The IEC 1541 and RAM1541 installers first copy the pristine TCBM2SD template. They replace $9000–$90FF, $923E–$933D and $957A–$96D1 before returning to GEOS. The extra 856 writes per switch save 907 ROM bytes per driver including installer code. No drive traffic occurs during this step. The RAM layout stays unchanged. `make device-test` compares the installed overlays byte for byte with the full ld65 outputs for every cartridge selector and both IRQ states. A change outside these ranges must also update the installer if it differs from the template.

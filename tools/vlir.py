@@ -52,20 +52,28 @@ assert len(rom) == 32768
 system = Path("build/system.prg").read_bytes()
 assert system[:2] == b"\x01\x10" and system[6:12] == b"\x9e4109\x00"
 assert system[2:] in rom
-drivers = rom.index(Path("build/tcbm2sd.overlay").read_bytes())
-iec = Path("build/iec1541.overlay").read_bytes() + Path("build/drive1541.bin").read_bytes()
-end = rom.index(iec, drivers + 2*1746 + 500) + len(iec)
-ram = Path("build/ramdisk.overlay").read_bytes()
-assert rom[end:end+2*0xd80] == b"\xff" * (2*0xd80)
-ram_start = end+2*0xd80
-assert rom[ram_start+55:ram_start+55+len(ram)] == ram
-shadow = ram_start+55+len(ram)
-assert rom[shadow:] == bytes([255]) * (32768-shadow)
-last = next(line for line in Path("build/cart.map").read_text().splitlines()
-            if line.startswith("SHADOW "))
-assert int(last.split()[1], 16) == 0x8000+shadow
-free = 0xfbff - int(last.split()[2], 16)
-print("ROM: SFX", len(system)-2, "reserved", 2*0xd80+0x400, "free", free)
+layout = Path("build/cart.map").read_text().split("Segment list:")[1].split("Exports list")[0]
+def segment(name):
+    row = next(line.split() for line in layout.splitlines() if line.startswith(name+" "))
+    return int(row[1], 16)-0x8000, int(row[3], 16)
+
+
+for name, image in (("IEC1541", "iec1541"), ("RAMDISK", "ramdisk")):
+    start, size = segment(name)
+    data = Path(f"build/{image}.overlay").read_bytes()
+    packed = data[:256]+data[0x23e:0x33e]+data[0x57a:]
+    if name == "IEC1541":
+        packed += Path("build/drive1541.bin").read_bytes()
+    assert rom[start:start+size].endswith(packed)
+reserved = 0
+for name in ("IEC1571", "IEC1581", "SHADOW"):
+    start, size = segment(name)
+    assert rom[start:start+size] == b"\xff"*size
+    reserved += size
+end = start+size
+assert rom[end:] == b"\xff"*(32768-end)
+free = 0x7c00-end
+print("ROM: SFX", len(system)-2, "reserved", reserved, "free", free)
 print("Disk SFX: before adding LOAD", free + len(system)-2)
 # Compress each driver separately for independent retrieval.
 for i in range(7):

@@ -357,11 +357,36 @@ tcbm:   .incbin "build/tcbm2sd.overlay"
 real:   .incbin "build/1551.overlay"
 tdisk:  .incbin "build/tdisk-0400.bin"
 .assert real-tcbm = $6d2 .and tdisk-real = $6d2 .and *-tdisk = 500, error, "driver size"
-; Port budgets. Replace the padding with each module's code.
+; These two drivers share D64 code with the unmodified TCBM2SD image.
+; Cover the vectors and all three transport-specific ranges. Copy under
+; ROM from the A template even on B, without the TCBM port fixups.
+.macro d64Overlay image
+    .local parts
+    jsr installSD           ; returns X=0
+:   lda parts,x
+    sta $9000,x
+    lda parts+$100,x
+    sta $923e,x
+    lda parts+$200,x
+    sta $957a,x
+    inx
+    bne :-
+:   lda parts+$300,x
+    sta $967a,x
+    inx
+    cpx #$58
+    bne :-
+    ldx #0
+    rts
+parts:
+    .incbin image, 0, $100
+    .incbin image, $23e, $100
+    .incbin image, $57a, $158
+.endmacro
+
 .segment "IEC1541"
 installIEC:
-    overlay iec
-iec: .incbin "build/iec1541.overlay"
+    d64Overlay "build/iec1541.overlay"
 drive1541: .incbin "build/drive1541.bin"
 driveEnd:
 .assert (driveEnd-drive1541) .mod 25 = 0, error, "partial M-W chunk"
@@ -371,8 +396,7 @@ driveEnd:
     .res $d80, $ff
 .segment "RAMDISK"
 installRAM:
-    overlay ramdisk
-ramdisk: .incbin "build/ramdisk.overlay"
+    d64Overlay "build/ramdisk.overlay"
 .segment "SHADOW"
     .res $400, $ff
 .segment "PAD"
