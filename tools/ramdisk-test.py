@@ -23,13 +23,13 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
 monitor.write_text(f"""break $d90a
 g
 delete
-> $0600 $53
 > $055d $08 $12
-break ${labels["setupWait"]:04x}
+break ${labels["timerKey"]:04x}
 ignore 1 500
 g
 delete
 screenshot "{work}/setup.png" 2
+r a=$fe
 > ${labels["inputChoice"]:04x} $01
 break ${labels["setupKey"]:04x}
 ignore 1 1

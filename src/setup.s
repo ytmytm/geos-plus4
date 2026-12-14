@@ -1,17 +1,16 @@
-; Optional keyboard setup. The normal TED screen contains the live probe.
+; Keyboard setup. The normal TED screen contains the live probe.
 ; Use an alternate text screen above the two staged drive programs.
-.export setup, setupWait, setupKey, calInputKey
+.export setup, setupWait, setupKey, calInputKey, timerKey
 screen = $6400
 colors = $6000
+timerLine = screen+40*20
 setup:
-    lda #$7f
-    jsr contacts
-    and #$10                ; SPACE
-    beq show
-    lda RAM_REQUEST
-    cmp #'S'
-    beq show
-    jmp release
+    ldx #39
+:   lda timerText,x
+    sta timerLine,x
+    dex
+    bpl :-
+    LoadB bootSeconds, 10
 show:
     ldx #39
 :   lda #$20
@@ -114,6 +113,11 @@ drawState:
     cpy #8
     bne :-
 setupWait:
+    lda bootSeconds
+    beq manual
+    jsr countdown
+    bcs startBoot
+manual:
     lda #$ef
     jsr contacts
 calInputKey:
@@ -178,6 +182,58 @@ contacts:
     sta $ff08
     lda $ff08
     rts
+; Count TED raster wraps while polling all keyboard rows.
+; Only the initial setup arms this timer. Mount errors wait for Return.
+bootSeconds: .byte 0
+countdown:
+    ldy #0
+second:
+    ldx #0
+poll:
+    lda #0
+    jsr contacts
+timerKey:
+    cmp #$ff
+    bne cancelTimer
+    lda $ff1c
+    and #1
+    beq lowRaster
+    ; Both standards reach line 256. Only PAL reaches line 288.
+    ldy #1
+    lda $ff1d
+    and #$20
+    beq poll
+    lda #50
+    sta framesPerSecond
+    bne poll
+lowRaster:
+    cpy #0
+    beq poll
+    ldy #0
+    inx
+    cpx framesPerSecond
+    bne poll
+    dec bootSeconds
+    beq expired
+    lda #' '
+    sta timerLine+15
+    lda bootSeconds
+    ora #'0'
+    sta timerLine+16
+    jmp second
+framesPerSecond: .byte 60
+expired:
+    sec
+    rts
+cancelTimer:
+    LoadB bootSeconds, 0
+    ldx #39
+    lda #' '
+:   sta timerLine,x
+    dex
+    bpl :-
+    clc                     ; scan the same key normally
+    rts
 rows:  .byte $fd,$f7,$fb,$fb,$fb,$fe
 masks: .byte 4,16,16,4,2,2  ; A B C D R RETURN
 column:
@@ -187,6 +243,8 @@ column:
 .repeat 26,i
     .charmap $41+i,1+i
 .endrepeat
+timerText: .byte " AUTO START IN 10 S   ANY KEY TO STOP   "
+    .assert *-timerText = 40, error, "timer row width"
 title:     .byte "          GEOS PLUS/4  STARTUP          "
 choices:   .byte "   A  #8     B  #9     C  #10    D  #11 "
 actions:   .byte "   A-D  SELECT BOOT     RETURN  START   "

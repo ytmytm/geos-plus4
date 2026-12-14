@@ -135,9 +135,6 @@ progress:
 :   lda scanning,x
     and #$3f
     sta screen+40*10,x
-    lda prompt,x
-    and #$3f
-    sta screen+40*13,x
     dex
     bpl :-
     lda #6
@@ -148,8 +145,7 @@ progress:
     sta $ff14
     rts
 scanning: .byte "      GEOS PLUS/4  DETECTING DRIVES     "
-prompt:   .byte "          HOLD SPACE FOR SETUP          "
-    .assert *-scanning = 80, error, "progress row width"
+    .assert *-scanning = 40, error, "progress row width"
 
 ; Copy whole pages and the remaining bytes from ROM to RAM underneath it.
 .macro copy source, dest, length

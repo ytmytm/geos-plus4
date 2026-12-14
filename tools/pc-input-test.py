@@ -13,8 +13,8 @@ def boot(name, motions):
     def stop(label):
         return [f'break ${labels[label]:04x}', 'g', 'delete']
 
-    cmds = ["break $d90a", "g", "delete", "> $0600 $53", "> $055d $08 $12",
-            *stop("setupWait")]
+    cmds = ["break $d90a", "g", "delete", "> $055d $08 $12",
+            *stop("timerKey"), "r a=$fe"]
     for _ in range(4 if motions else 3):
         cmds += stop("calInputKey")+["r a=$fd"]
     cmds += stop("setupKey")+["r a=$fd"]

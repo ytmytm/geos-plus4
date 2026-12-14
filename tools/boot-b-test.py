@@ -1,5 +1,6 @@
 """Boot DeskTop with A absent and only the second parallel port connected."""
 from pathlib import Path
+from setup_return import setup_return
 from subprocess import run, STDOUT
 import os
 import sys
@@ -17,6 +18,7 @@ monitor.write_text(f"""break $d90a
 g
 delete
 > $055d $08 $12
+{setup_return()}
 break $09a9
 g
 delete

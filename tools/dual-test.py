@@ -1,5 +1,6 @@
 """Boot GEOS from #8, change media and read the same T/S on #8, #9, #8."""
 from pathlib import Path
+from setup_return import setup_return
 from subprocess import run, STDOUT
 from tempfile import TemporaryDirectory
 import os
@@ -49,6 +50,7 @@ monitor.write_text(f"""break $d90a
 g
 delete
 > $055d $08 $12
+{setup_return()}
 break $100d
 g
 delete
