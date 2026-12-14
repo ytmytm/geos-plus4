@@ -30,16 +30,7 @@ start:
     jsr turnaround
     lda #1
     jsr sendByte
-.ifdef D81
-    jmp loop                ; PA7 retains a change until the next seek
-.else
-    ; DOS IRQ $F9A2 -> $A634 -> $AB96 records transitions during ExitTurbo.
-    lda enable
-    beq loop
-    lsr $1c
-    bcc loop
-    bcs invalidate
-.endif
+    jmp loop
 change:
     sta $77
     eor #$60
@@ -57,9 +48,15 @@ invalidate:
     sta state
 loop:
 .ifdef D81
-    bit $4000
+    bit $4000               ; PA7 retains a change until the next seek
     bmi :+
 .else
+    ; DOS IRQ $F9A2 -> $A634 -> $AB96 also runs during submit.
+    ; Check its latch before trusting the sample it left in $1E.
+    lda enable
+    beq :+
+    lsr $1c
+    bcs invalidate
     lda $1c00
     and #$10
     cmp $1e
