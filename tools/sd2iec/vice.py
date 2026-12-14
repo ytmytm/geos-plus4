@@ -71,7 +71,7 @@ def test(kind, ext, model, bam, last, cache=True):
     monitor = work/"boot.mon"
     monitor.write_text("\n".join(commands+["quit",""]))
     with (work/"vice.log").open("w") as log:
-        run([work/"xplus4", "-default","-directory","/usr/local/share/vice",
+        run([work/"xplus4", "-default","-directory",Path("build/emulation/vice/data").resolve(),
              "-console","+sound","-warp","-c1","build/geos.bin","-trapdevice8",
              "+drive8truedrive","-drive8type",model,"-8",disk,
              "-monlogname",trace,"-monlog",

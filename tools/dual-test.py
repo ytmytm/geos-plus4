@@ -19,13 +19,13 @@ work = (Path("build") / mode).resolve()
 work.mkdir(exist_ok=True)
 native = {"reverse": [8], "native": [9], "upload": [9], "both": [8, 9]}.get(mode, [])
 real = [9] if args.mixed else native
-vice = args.both or (Path("build/pi/build/vice-browser/xplus4") if native else work/"xplus4")
+vice = args.both or (Path("build/emulation/pi1551/build/vice-browser/xplus4") if native else work/"xplus4")
 flags = []
 if 8 in real:
     flags.append("-DREVERSE=1")
 if 9 in real:
     flags.append("-DMIXED=1")
-data = Path("/usr/local/share/vice")
+data = Path("build/emulation/vice/data").resolve()
 run(["acme", *flags, "-f", "cbm", "-l", work/"labels", "-o", work/"test.prg",
      "src/tests/dual-test.asm"], check=True)
 done = next(line.split()[2] for line in (work/"labels").read_text().splitlines()

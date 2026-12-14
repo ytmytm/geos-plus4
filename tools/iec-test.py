@@ -58,7 +58,7 @@ for number in range(8, 12):
     drives.extend([f"+trapdevice{number}", f"-drive{number}type",
                    "1541" if number == unit else "0"])
 with (work / "vice.log").open("w") as log:
-    run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice",
+    run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(),
          "-console", "+sound", "-warp", *cartridge, *sys.argv[4:], *drives,
          f"-drive{unit}truedrive", f"-{unit}", disk.resolve(), "-initbreak", "reset",
          "-moncommands", monitor.resolve(), "-limitcycles", "180000000"],

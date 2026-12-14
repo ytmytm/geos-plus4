@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import sys
 import time
 
-sys.path.insert(0, str(Path("../Pi1551/Pi1541/tools").resolve()))
+sys.path.insert(0, str(Path("build/emulation/pi1551/tools").resolve()))
 from vice_session import Session, read_symbols
 
 exe = Path(sys.argv[1]).resolve()
@@ -15,7 +15,7 @@ work.mkdir(exist_ok=True)
 run(["acme", "-f", "cbm", "-l", work/"labels", "-o", work/"test.prg",
      "src/tests/read-test.asm"], check=True)
 labels = read_symbols(work/"labels")
-data = Path("/usr/local/share/vice")
+data = Path("build/emulation/vice/data").resolve()
 with TemporaryDirectory() as card:
     image = bytearray((geos/"geos_3_53-clean.d64").read_bytes())
     payload = bytes((i * 13 + 19) & 255 for i in range(254))

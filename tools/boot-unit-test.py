@@ -15,7 +15,7 @@ with TemporaryDirectory(dir=work) as tmp:
         'break $1200\ng\nbsave "fa" 0 $00ae $00ae\nbsave "payload" 0 $1200 $1206\nquit\n')
     for unit in range(8, 12):
         with (work/f"unit{unit}.log").open("w") as log:
-            run(["xplus4", "-default", "-directory", "/usr/local/share/vice",
+            run([Path("build/emulation/gtk3/src/xplus4").resolve(), "-default", "-directory", Path("build/emulation/vice/data").resolve(),
                  "-console", "+sound", "-warp", "+drive8truedrive", "-drive8type", "0",
                  f"+drive{unit}truedrive", f"-virtualdev{unit}", f"-{unit}", "probe.d64",
                  "-keybuf", f'load"unit",{unit},1\\nsys4608\\n', "-initbreak", "reset",

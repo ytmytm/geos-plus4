@@ -4,7 +4,7 @@ from py65.devices.mpu6502 import MPU
 
 driver = Path("build/1551.bin").read_bytes()
 tdisk = Path("build/tdisk-0400.bin").read_bytes()
-rom = Path("/usr/local/share/vice/DRIVES/dos1551-318008-01.bin").read_bytes()
+rom = Path("build/emulation/vice/data/DRIVES/dos1551-318008-01.bin").read_bytes()
 
 
 def change(request):

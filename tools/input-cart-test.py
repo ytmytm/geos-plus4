@@ -31,7 +31,7 @@ for mode, options in enumerate(["-sid1351",
     monitor = work/f"{mode}.mon"
     monitor.write_text("\n".join(cmds+["quit", ""]))
     with (work/f"{mode}.log").open("w") as log:
-        run([work/"xplus4-test", "-default", "-directory", "/usr/local/share/vice",
+        run([work/"xplus4-test", "-default", "-directory", Path("build/emulation/vice/data").resolve(),
              "-console", "+sound", "-warp", *options.split(), "-initbreak", "reset",
              "-moncommands", monitor.resolve(), "-limitcycles", "20000000"],
             env=dict(os.environ, WSL_DISTRO_NAME="test"), stdout=log, stderr=STDOUT, check=True, timeout=30)

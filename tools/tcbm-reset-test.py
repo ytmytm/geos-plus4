@@ -6,14 +6,14 @@ from tempfile import TemporaryDirectory
 import sys
 import time
 
-sys.path.insert(0, str(Path("../Pi1551/Pi1541/tools").resolve()))
+sys.path.insert(0, str(Path("build/emulation/pi1551/tools").resolve()))
 from vice_session import Session, read_symbols
 
 geos = Path("reference/tests")
 work = Path("build/tcbm-reset").resolve()
 work.mkdir(parents=True, exist_ok=True)
-data = Path("/usr/local/share/vice")
-vice = Path("build/pi/build/vice-browser/xplus4").resolve()
+data = Path("build/emulation/vice/data").resolve()
+vice = Path("build/emulation/pi1551/build/vice-browser/xplus4").resolve()
 original = Path("reference/plus4/geoskernal.bf40-fcff.prg").read_bytes()
 high = (geos/"warmreset.prg").read_bytes()
 assert original[0xf9a:0xf9d] == bytes.fromhex("20 32 c3")

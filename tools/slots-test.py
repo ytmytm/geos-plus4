@@ -64,7 +64,7 @@ bsave "{work}/result.bin" 0 $5100 $5110
 quit
 """)
 with (work/"vice.log").open("w") as log:
-    run([vice, "-default", "-directory", "/usr/local/share/vice", "-console", "+sound",
+    run([vice, "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console", "+sound",
          "-warp", "-c1", "build/geos.bin", *flags, "-initbreak", "reset",
          "-moncommands", monitor.resolve(), "-limitcycles", "380000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=100)

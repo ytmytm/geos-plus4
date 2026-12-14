@@ -13,20 +13,61 @@ configure:
 tdisk:
 	python3 tools/tdisk.py
 
-PI1551 = ../Pi1551/Pi1541
-VICE_BUILD = ../pico1551/pico-1551/.tools/vice/build-wsl-x86_64
+# The GTK sources include the local Plus/4 and drive patches. Keep the
+# source and object directories adjacent for the VICE relink scripts.
+VICE_BUILD = build/emulation/gtk3
+VICE_DATA = build/emulation/vice/data
+XPLUS4 = $(VICE_BUILD)/src/xplus4
+VICE_JOBS ?= 6
+
+build/emulation/.vice: tools/fetch.py vice/base/plus4.patch
+	python3 tools/fetch.py vice
+	mkdir -p build/emulation/vice
+	tar -xf build/downloads/vice.tar.gz -C build/emulation/vice --strip-components=2 --wildcards '*/vice/*'
+	patch -d build/emulation/vice --fuzz=0 -p2 < vice/base/plus4.patch
+	touch $@
+
+$(VICE_BUILD)/Makefile: build/emulation/.vice
+	cd build/emulation/vice && sh autogen.sh
+	mkdir -p $(VICE_BUILD)
+	cd $(VICE_BUILD) && ../vice/configure --enable-gtk3ui --disable-html-docs \
+		--without-alsa --without-pulse --without-resid --without-residfp \
+		--without-libcurl --without-libusb CFLAGS=-O2
+
+# xplus4-program misses linenoise-ng and can build rtc twice in parallel.
+$(XPLUS4): $(VICE_BUILD)/Makefile
+	$(MAKE) -C $(VICE_BUILD)/src/lib/linenoise-ng -j$(VICE_JOBS)
+	$(MAKE) -C $(VICE_BUILD)/src/core -j$(VICE_JOBS)
+	$(MAKE) -C $(VICE_BUILD)/src -j$(VICE_JOBS) xplus4-program
+
+.PHONY: xplus4 fetch
+fetch:
+	python3 tools/fetch.py
+
+xplus4: $(XPLUS4)
+renumber-test: build/emulation/.vice
+input-vice ted-vice boot-unit-test both-test iec-test max-cache-test shadow-test \
+swap-test slots-test input-disk-test warm-test ramdisk-test file-test boot-b-test \
+phoenix-test native-sector-test native-file-test icon-copy-test sd2iec-test: $(XPLUS4)
+
+PI1551 = build/emulation/pi1551
+$(PI1551)/.ready: tools/fetch.py
+	python3 tools/fetch.py pi1551
+	mkdir -p $(PI1551)
+	tar -xf build/downloads/pi1551.tar.gz -C $(PI1551) --strip-components=1
+	touch $@
 
 .PHONY: vice-build vice
-vice-build:
-	mkdir -p build/pi/tools
-	cp $(PI1551)/tools/build_browser_vice_test.py build/pi/tools/
-	ln -sfn $(abspath $(PI1551))/src build/pi/src
-	ln -sfn $(abspath $(PI1551))/tests build/pi/tests
-	ln -sfn $(abspath $(PI1551))/uspi build/pi/uspi
-	python3 build/pi/tools/build_browser_vice_test.py --vice-build "$(VICE_BUILD)"
+vice-build: $(PI1551)/build/vice-browser/xplus4
+$(PI1551)/build/vice-browser/xplus4: $(XPLUS4) $(PI1551)/.ready
+	python3 $(PI1551)/tools/build_browser_vice_test.py --vice-build "$(VICE_BUILD)"
 
-vice: check
-	python3 -B tools/vice.py build/pi/build/vice-browser/xplus4
+vice: check vice-build
+	python3 -B tools/vice.py $(PI1551)/build/vice-browser/xplus4
+
+cart-test tcbm-reset-test boot-b-test upload-test native-test reverse-test: vice-build
+dual-test: dual-build
+mixed-test: mixed-build
 
 .PHONY: cart
 GEOS_BIN = reference/plus4
@@ -132,7 +173,7 @@ probe-test: cart
 
 .PHONY: mixed-build
 mixed-build: vice-build
-	python3 build/pi/tools/build_browser_vice_test.py --vice-build "$(VICE_BUILD)" --emulation
+	python3 $(PI1551)/tools/build_browser_vice_test.py --vice-build "$(VICE_BUILD)" --emulation
 	python3 tools/dual-build.py "$(VICE_BUILD)" --mixed
 
 .PHONY: mixed-test upload-test
@@ -152,7 +193,7 @@ reverse-test: pair
 
 .PHONY: both-test
 both-test: pair
-	python3 tools/dual-test.py --both "$(VICE_BUILD)/src/xplus4"
+	python3 tools/dual-test.py --both "$(XPLUS4)"
 
 .PHONY: iec-driver
 iec-driver: check
@@ -163,7 +204,13 @@ iec-driver: check
 
 # Optional firmware co-simulation. Also accept locally extracted Ubuntu
 # libsimavr packages so the integration suite needs no system install.
-SD2IEC_SRC ?= build/sd2iec-review
+SD2IEC_SRC = build/emulation/sd2iec
+$(SD2IEC_SRC)/.ready: tools/fetch.py
+	python3 tools/fetch.py sd2iec
+	mkdir -p $(SD2IEC_SRC)
+	tar -xf build/downloads/sd2iec.tar.gz -C $(SD2IEC_SRC) --strip-components=1
+	touch $@
+
 SIMAVR_USR = $(abspath build/avr/usr)
 SIMAVR_LIB = $(SIMAVR_USR)/lib/$(shell cc -print-multiarch)
 .PHONY: sd2iec-test
@@ -172,44 +219,44 @@ sd2iec-test: private export C_INCLUDE_PATH := $(SIMAVR_USR)/include
 sd2iec-test: private export LIBRARY_PATH := $(SIMAVR_LIB)
 sd2iec-test: private export LD_LIBRARY_PATH := $(SIMAVR_LIB)
 endif
-sd2iec-test: pair
+sd2iec-test: pair $(SD2IEC_SRC)/.ready
 	python3 tools/sd2iec/build.py "$(SD2IEC_SRC)"
 	python3 tools/sd2iec/test.py
 	python3 tools/sd2iec/vice.py "$(VICE_BUILD)"
 
 .PHONY: iec-test
 iec-test: pair
-	python3 tools/iec-test.py "$(VICE_BUILD)/src/xplus4" 8 c0
-	python3 tools/iec-test.py "$(VICE_BUILD)/src/xplus4" 10 c2 -ntsc
-	python3 tools/iec-test.py "$(VICE_BUILD)/src/xplus4" 11
+	python3 tools/iec-test.py "$(XPLUS4)" 8 c0
+	python3 tools/iec-test.py "$(XPLUS4)" 10 c2 -ntsc
+	python3 tools/iec-test.py "$(XPLUS4)" 11
 
 .PHONY: max-cache-test
 max-cache-test: pair
-	python3 tools/max-cache-test.py "$(VICE_BUILD)/src/xplus4"
+	python3 tools/max-cache-test.py "$(XPLUS4)"
 
 .PHONY: shadow-test
 shadow-test: pair max-cache-test
-	python3 tools/desktop-return-test.py "$(VICE_BUILD)/src/xplus4" 1541
-	python3 tools/desktop-return-test.py "$(VICE_BUILD)/src/xplus4" 1551
+	python3 tools/desktop-return-test.py "$(XPLUS4)" 1541
+	python3 tools/desktop-return-test.py "$(XPLUS4)" 1551
 	for model in 1541 1551 1571 1581; do \
-		python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" $$model 256 --switch || exit 1; \
+		python3 tools/shadow-test.py "$(XPLUS4)" $$model 256 --switch || exit 1; \
 	done
-	python3 tools/accessory-test.py "$(VICE_BUILD)/src/xplus4"
-	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1541 256
-	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1551 256
-	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1571 256
-	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1581 256
-	python3 tools/shadow-test.py "$(VICE_BUILD)/src/xplus4" 1581 1024
+	python3 tools/accessory-test.py "$(XPLUS4)"
+	python3 tools/shadow-test.py "$(XPLUS4)" 1541 256
+	python3 tools/shadow-test.py "$(XPLUS4)" 1551 256
+	python3 tools/shadow-test.py "$(XPLUS4)" 1571 256
+	python3 tools/shadow-test.py "$(XPLUS4)" 1581 256
+	python3 tools/shadow-test.py "$(XPLUS4)" 1581 1024
 
 .PHONY: swap-test
 swap-test: pair
-	python3 tools/swap-test.py "$(VICE_BUILD)/src/xplus4"
+	python3 tools/swap-test.py "$(XPLUS4)"
 
 .PHONY: slots-test
 slots-test: pair
-	python3 tools/slots-test.py "$(VICE_BUILD)/src/xplus4" 1541 1541 1541 1541
-	python3 tools/slots-test.py "$(VICE_BUILD)/src/xplus4" 1551 1541 1541 1541
-	python3 tools/slots-test.py "$(VICE_BUILD)/src/xplus4" 1571 1581 1541 1541
+	python3 tools/slots-test.py "$(XPLUS4)" 1541 1541 1541 1541
+	python3 tools/slots-test.py "$(XPLUS4)" 1551 1541 1541 1541
+	python3 tools/slots-test.py "$(XPLUS4)" 1571 1581 1541 1541
 
 .PHONY: hannes-test
 hannes-test: cart
@@ -225,17 +272,17 @@ ram-driver: check
 
 .PHONY: input-disk-test
 input-disk-test: pair
-	python3 tools/input-disk-test.py "$(VICE_BUILD)/src/xplus4"
+	python3 tools/input-disk-test.py "$(XPLUS4)"
 
 .PHONY: warm-test
 warm-test: pair
-	python3 tools/warm-test.py "$(VICE_BUILD)/src/xplus4"
+	python3 tools/warm-test.py "$(XPLUS4)"
 
 .PHONY: ramdisk-test
 ramdisk-test: pair
-	python3 tools/ramdisk-test.py "$(VICE_BUILD)/src/xplus4" 1
-	python3 tools/ramdisk-test.py "$(VICE_BUILD)/src/xplus4" 2
-	python3 tools/ramdisk-test.py "$(VICE_BUILD)/src/xplus4" 3
+	python3 tools/ramdisk-test.py "$(XPLUS4)" 1
+	python3 tools/ramdisk-test.py "$(XPLUS4)" 2
+	python3 tools/ramdisk-test.py "$(XPLUS4)" 3
 
 .PHONY: setup-test
 setup-test: cart
@@ -244,14 +291,14 @@ setup-test: cart
 
 .PHONY: file-test
 file-test: pair
-	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4"
-	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" ram1
-	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" ram2
-	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" ram3
+	python3 tools/file-test.py "$(XPLUS4)"
+	python3 tools/file-test.py "$(XPLUS4)" ram1
+	python3 tools/file-test.py "$(XPLUS4)" ram2
+	python3 tools/file-test.py "$(XPLUS4)" ram3
 
 .PHONY: boot-b-test
 boot-b-test: pair
-	python3 tools/boot-b-test.py "$(VICE_BUILD)/src/xplus4"
+	python3 tools/boot-b-test.py "$(XPLUS4)"
 	python3 tools/boot-b-test.py
 
 # One build of the shared prerequisites per invocation.
@@ -261,7 +308,7 @@ stage-vice: native-sector-test native-file-test phoenix-test both-test iec-test 
 
 .PHONY: phoenix-test
 phoenix-test: cart
-	python3 tools/phoenix-test.py "$(VICE_BUILD)/src/xplus4"
+	python3 tools/phoenix-test.py "$(XPLUS4)"
 
 .PHONY: native-drivers native-sector-test
 native-drivers: check
@@ -276,8 +323,8 @@ native-drivers: check
 	ld65 -C src/drivers/drive1541.cfg build/drive1581.o -o build/drive1581.bin -m build/drive1581.map -Ln build/drive1581.lbl
 
 native-sector-test: pair
-	python3 tools/native-test.py "$(VICE_BUILD)/src/xplus4" 1571
-	python3 tools/native-test.py "$(VICE_BUILD)/src/xplus4" 1581
+	python3 tools/native-test.py "$(XPLUS4)" 1571
+	python3 tools/native-test.py "$(XPLUS4)" 1581
 
 .PHONY: bam-test
 bam-test: pair
@@ -285,15 +332,15 @@ bam-test: pair
 
 .PHONY: native-file-test
 native-file-test: pair
-	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" 8
-	python3 tools/file-test.py "$(VICE_BUILD)/src/xplus4" 9
+	python3 tools/file-test.py "$(XPLUS4)" 8
+	python3 tools/file-test.py "$(XPLUS4)" 9
 
 .PHONY: icon-copy-test
 icon-copy-test: pair
-	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1571 --reverse
-	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1551
-	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1571
-	python3 tools/icon-copy-test.py "$(VICE_BUILD)/src/xplus4" 1581
+	python3 tools/icon-copy-test.py "$(XPLUS4)" 1571 --reverse
+	python3 tools/icon-copy-test.py "$(XPLUS4)" 1551
+	python3 tools/icon-copy-test.py "$(XPLUS4)" 1571
+	python3 tools/icon-copy-test.py "$(XPLUS4)" 1581
 
 .PHONY: ted-vice ted-test yape-probe
 ted-vice:
@@ -330,6 +377,8 @@ help:
 		'GEOS Plus/4   make <target>' \
 		'  pair          Build the ROM and D64, D71 and D81 boot images' \
 		'  cart          Build build/geos.bin only' \
+		'  fetch         Cache verified optional emulator downloads for offline use' \
+		'  xplus4        Build GTK3 VICE from the tracked source archive' \
 		'  input-vice    Rebuild patched GTK3 xplus4' \
 		'  check         Check the reference build (default)' \
 		'  stage-check   Run host and CPU tests' \
@@ -413,11 +462,11 @@ endif
 
 $(INPUT_TARGETS) $(HANNES_TARGETS): build/input-vice/xplus4
 	@test -f build/geos.bin || $(MAKE) cart
-	build/input-vice/xplus4 -default -directory /usr/local/share/vice -pal -c1 build/geos.bin \
+	build/input-vice/xplus4 -default -directory "$(abspath $(VICE_DATA))" -pal -c1 build/geos.bin \
 		$(drive_flags) \
 		$(or $(memory_$(HANNES)),$(error HANNES must be 0, 256 or 1024)) $(input_$(patsubst %-hannes,%,$@))
 
-build/input-vice/xplus4: tools/input-vice.py tools/input-events.c $(wildcard vice/*.patch)
+build/input-vice/xplus4: $(XPLUS4) tools/input-vice.py tools/input-events.c $(wildcard vice/*.patch)
 	$(MAKE) input-vice
 
 build/pcjoy.d64 build/input.d64:

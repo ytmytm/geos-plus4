@@ -23,7 +23,7 @@ for slot, args in enumerate((["-functionlo", lo, "-functionhi", hi],
     monitor = work/"reset.mon"
     monitor.write_text("\n".join(commands+["quit", ""]))
     with (work/f"{slot}.log").open("w") as log:
-        run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice",
+        run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(),
              "-console", "+sound", "-warp", *args, "-initbreak", "reset",
              "-moncommands", monitor.resolve(), "-limitcycles", "12000000"],
             stdout=log, stderr=STDOUT, check=True, timeout=30)

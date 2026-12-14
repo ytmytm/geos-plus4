@@ -71,7 +71,7 @@ if ram:
 trace = work/"shadow.trace"
 trace.write_text("")
 with (work/"vice.log").open("w") as log:
-    run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice", "-console",
+    run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
          "+sound", "-warp", *memory,
          "-c1", "build/geos.bin", *flags, "-initbreak", "reset",
          "-monlogname", trace.resolve(), "-monlog", "-moncommands", monitor.resolve(), "-limitcycles", "300000000"],

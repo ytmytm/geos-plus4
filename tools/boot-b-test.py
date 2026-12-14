@@ -6,7 +6,7 @@ import os
 import sys
 
 native = len(sys.argv) > 1
-vice = Path(sys.argv[1]) if native else Path("build/pi/build/vice-browser/xplus4")
+vice = Path(sys.argv[1]) if native else Path("build/emulation/pi1551/build/vice-browser/xplus4")
 work = (Path("build") / ("boot-b-1551" if native else "boot-b-u0")).resolve()
 work.mkdir(exist_ok=True)
 disk = work/"GEOS.D64"
@@ -40,7 +40,7 @@ quit
 env = dict(os.environ, PI1551_TEST_ROOT=str(work), P1551_DEVICE_NUMBER="9")
 env.pop("PI1551_TEST_DYNAMIC_DEVICE", None)
 with (work/"vice.log").open("w") as log:
-    run([vice, "-default", "-directory", "/usr/local/share/vice", "-console",
+    run([vice, "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
          "+sound", "-warp", "-c1", "build/geos.bin", "+trapdevice8", "-drive8type", "0",
          "+trapdevice9", "-drive9type", "1551", "-drive9truedrive",
          *(["-9", disk] if native else []), "-initbreak", "reset",

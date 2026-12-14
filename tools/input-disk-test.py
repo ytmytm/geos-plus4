@@ -31,7 +31,7 @@ def exercise(model, choice, switches):
     monitor = work/f"{model}.mon"
     monitor.write_text("\n".join(commands+["quit", ""]))
     with (work/f"{model}.log").open("w") as log:
-        run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice", "-console",
+        run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
              "+sound", "-warp", "-c1", "build/geos.bin", "+trapdevice8", "+trapdevice9",
              "-drive8type", str(model), "-drive8truedrive", "-8", disk.resolve(), "-drive9type", "0",
              "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "200000000"],

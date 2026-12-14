@@ -4,7 +4,7 @@ from subprocess import run
 import sys
 
 vice = Path(sys.argv[1]).resolve()/"src"
-base = Path("build/pi/build/vice-browser").resolve()
+base = Path("build/emulation/pi1551/build/vice-browser").resolve()
 mixed = sys.argv[2:] == ["--mixed"]
 second = base.parent/"vice-emulation" if mixed else base
 out = Path("build/mixed" if mixed else "build/dual").resolve()

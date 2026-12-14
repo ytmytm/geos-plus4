@@ -77,7 +77,7 @@ def boot(name, motions, unit=8, protected=False):
     trace.write_text("")
     monitor.write_text("\n".join(cmds+[""]))
     with (work/f"{name}.log").open("w") as log:
-        run([work/"xplus4-test", "-default", "-directory", "/usr/local/share/vice",
+        run([work/"xplus4-test", "-default", "-directory", Path("build/emulation/vice/data").resolve(),
              "-console", "+sound", "-warp", "-sidcart", "-sidcartjoy", "-controlport11device",
              "2", "-paddles1inputjoyaxis", "-c1", "build/geos.bin", "+trapdevice8", "+trapdevice9",
              "-drive8type", "1541" if unit == 8 else "0", "-drive9type", "1551" if unit == 9 else "0",

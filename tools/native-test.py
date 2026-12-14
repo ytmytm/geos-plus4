@@ -55,7 +55,7 @@ bsave "{result}" 0 $5000 $53ff
 quit
 """)
 with (work/"vice.log").open("w") as log:
-    run([vice, "-default", "-directory", "/usr/local/share/vice", "-console", "+sound",
+    run([vice, "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console", "+sound",
          "-warp", "-c1", "build/geos.bin", "+trapdevice8", "-drive8type", model, "-drive8truedrive",
          "-8", disk.resolve(), "-initbreak", "reset", "-moncommands", monitor.resolve(),
          "-limitcycles", "24000000"], stdout=log, stderr=STDOUT, check=True, timeout=60)

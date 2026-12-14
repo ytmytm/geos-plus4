@@ -60,7 +60,7 @@ commands += [f'bsave "{work}/prefs.bin" 0 $ffed $fff5']
 monitor = work/"copy.mon"
 monitor.write_text("\n".join(commands+["quit", ""]))
 with (work/"vice.log").open("w") as log:
-    run([vice, "-default", "-directory", "/usr/local/share/vice", "-console",
+    run([vice, "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
          "+sound", "-warp", "-c1", "build/geos.bin", "-ramsize", "256",
          "-memoryexphack", "2", *flags,
          "-initbreak", "reset", "-moncommands", monitor.resolve(),

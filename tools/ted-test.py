@@ -18,7 +18,7 @@ for variant in ("input-vice", "ted-vice"):
     monitor = work/"ted.mon"
     monitor.write_text("\n".join(commands+["quit", ""]))
     with (work/"ted.log").open("w") as log:
-        run([work/"xplus4", "-default", "-directory", "/usr/local/share/vice", "-console",
+        run([work/"xplus4", "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
              "+sound", "-warp", "-c1", "build/geos.bin", "-ramsize", "256", "-memoryexphack", "2",
              "+trapdevice8", "-drive8type", "1541", "-drive8truedrive", "-8", disk.resolve(),
              "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "180000000"],

@@ -66,7 +66,7 @@ monitor.write_text("\n".join(commands+["quit", ""]))
 trace = work/"reload.trace"
 trace.write_text("")
 with (work/"vice.log").open("w") as log:
-    run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice", "-console",
+    run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
          "+sound", "-warp", "-c1", "build/geos.bin", "-ramsize", "256", "-memoryexphack", "2",
          *flags, "-initbreak", "reset", "-moncommands", monitor.resolve(),
          "-monlogname", trace.resolve(), "-monlog", "-limitcycles", "900000000"],

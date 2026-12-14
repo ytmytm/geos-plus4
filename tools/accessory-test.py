@@ -34,7 +34,7 @@ for keys, ram, expansion in (("S", "256", "2"), ("R", "1024", "3")):
     monitor = work/"test.mon"
     monitor.write_text("\n".join(commands+[""]))
     with (work/"vice.log").open("w") as log:
-        subprocess.run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice",
+        subprocess.run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(),
                         "-console", "+sound", "-warp", "-c1", "build/geos.bin",
                         "-ramsize", ram, "-memoryexphack", expansion, *drives,
                         "-initbreak", "reset", "-moncommands", monitor.resolve(),

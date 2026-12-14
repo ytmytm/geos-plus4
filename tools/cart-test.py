@@ -5,10 +5,10 @@ from subprocess import run, STDOUT
 from tempfile import TemporaryDirectory
 from shutil import copyfile
 
-vice = Path("build/pi/build/vice-browser/xplus4")
+vice = Path("build/emulation/pi1551/build/vice-browser/xplus4")
 geos = Path("reference/plus4")
 rom = Path("build/geos.bin").resolve()
-data = Path("/usr/local/share/vice")
+data = Path("build/emulation/vice/data").resolve()
 for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
     slot = f"c{key}"
     work = Path("build") / slot

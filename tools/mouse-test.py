@@ -31,7 +31,7 @@ def exercise(name, choice, options, scale):
     monitor = work/f"{name}.mon"
     monitor.write_text("\n".join(commands+["quit", ""]))
     with (work/f"{name}.log").open("w") as log:
-        run([work/"xplus4-test", "-default", "-directory", "/usr/local/share/vice", "-console",
+        run([work/"xplus4-test", "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
              "+sound", "-warp", "-c1", "build/geos.bin", "+trapdevice8", "+trapdevice9",
              "-drive8type", "1541", "-drive8truedrive", "-8", disk.resolve(), "-drive9type", "0",
              *options.split(), "-initbreak", "reset", "-moncommands", monitor.resolve(),

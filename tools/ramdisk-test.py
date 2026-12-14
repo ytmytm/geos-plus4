@@ -65,7 +65,7 @@ bsave "{work}/return.bin" 0 $8489 $8495
 quit
 """)
 with (work/"vice.log").open("w") as log:
-    run([sys.argv[1], "-default", "-directory", "/usr/local/share/vice", "-console",
+    run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
          "+sound", "-warp", "-ramsize", "256" if kind == 1 else "1024", "-memoryexphack", "2" if kind == 1 else "3",
          "-c1", "build/geos.bin", "+trapdevice8", "-drive8type", "1541",
          "-drive8truedrive", "-8", disk.resolve(), "-drive9type", "0", "+trapdevice9",
