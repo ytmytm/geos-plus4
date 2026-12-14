@@ -20,7 +20,7 @@ The [32 KiB GEOS ROM](docs/rom.md) works in C0, C1 or C2 independently of Parobe
 
 **[Startup menu](docs/rom.md#keyboard-setup).** Hold **Space** during drive detection after starting GEOS, or enter `POKE 1536,83` before the function key. Select a detected drive with **A–D**, toggle a fresh RAM disk with **R** if available and press **Return** to boot. Without setup, GEOS prefers BASIC’s last recognized device.
 
-**DeskTop drive selection.** With A, B and C configured and D free, drag the bottom C icon onto A or B, or press **SHIFT + Commodore + A** or **B** to swap that drive with C. The other icon stays in place. IEC drives change their DOS unit number. A TCBM drive keeps its physical port. In other configurations **SHIFT + Commodore + A/B/C/D** selects a configured drive and displays its pair.
+**DeskTop drive selection.** With A, B and C configured, drag the bottom C icon onto A or B, or press **SHIFT + Commodore + A** or **B** to swap that drive with C. The other icon stays in place. When D is present, D moves to C and the outgoing drive moves to D. Keep IEC #16 free during swaps. IEC drives change their DOS unit number. A TCBM drive keeps its physical port. In other configurations **SHIFT + Commodore + A/B/C/D** selects a configured drive and displays its pair.
 
 **Optional [Hannes RAM1541](docs/hannes.md#requesting-a-ram-disk).** To initialize a new empty RAM disk, enter `POKE 1536,82` in BASIC before pressing the GEOS function key. This replaces any previous RAM disk. Tested with VICE Hannes 256 KiB.
 

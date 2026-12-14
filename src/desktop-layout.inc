@@ -46,3 +46,5 @@ partnerName        = $0224
 thirdName          = $0236
 firstDriveIcon     = $14
 .assert >primaryName = >partnerName .and >primaryName = >thirdName, error, "drive names must share a page"
+swapDriverImages   = $1b1c
+swapImagesEnd      = $1b7c

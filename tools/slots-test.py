@@ -32,7 +32,7 @@ for number in (8, 10, 9, 11):
     names.unlink(missing_ok=True)
     keys.extend([f"> $8504 ${0xc1+number-8:02x}", "> $0700 $20 $74 $52",
                  "break $0703", "g $0700", "delete", "bank ram",
-                 f'bsave "{names}" 0 $0212 $0235', f'bsave "{dump}" 0 $8489 $c09c', "bank default"])
+                 f'bsave "{names}" 0 $0212 $0247', f'bsave "{dump}" 0 $8489 $c09c', "bank default"])
 key_commands = "\n".join(keys)
 monitor.write_text(f"""break $d90a
 g
@@ -69,14 +69,16 @@ with (work/"vice.log").open("w") as log:
 boot = (work/"boot.bin").read_bytes()
 assert boot[0] == 11 and boot[4:9] == bytes([4,1,1,1,1]), boot
 loop = (work/"loop.bin").read_bytes()
-# DeskTop counts the visible pair. All four driveType entries must survive.
-assert loop[4] == 2 and loop[5:9] == boot[5:9], loop
-for number in (8, 10, 9, 11):
+# Boot D returns to the A/B view with C available for drag and drop.
+assert loop[0] == 8 and loop[4] == 2 and loop[5:9] == boot[5:9], loop
+# ABCD -> CBDA -> CDAB. Keys C and D do not hide the visible pair.
+for number, selected, visible in [(8, 8, b"CBD"), (10, 8, b"CBD"),
+                                  (9, 9, b"CDA"), (11, 9, b"CDA")]:
     state = (work/f"key{number}.bin").read_bytes()
     names = (work/f"names{number}.bin").read_bytes()
-    assert names[::18] == (b"AB" if number < 10 else b"CD"), names
-    assert state[0] == number and state[4:9] == loop[4:9], state[:13]
+    assert names[::18] == visible, names
+    assert state[0] == selected and state[4:9] == loop[4:9], state[:13]
     assert state[0xbf40-0x8489:] == Path("build/high.prg").read_bytes()[2:2+0xc09d-0xbf40]
 result = (work/"result.bin").read_bytes()
-assert result[:8] == bytes([8,9,10,11,9,8,11,10]), result
-print(*types, "boot D, DeskTop keys A/C/B/D, SetDevice, OpenDisk and T1 S0 on A/B/C/D/B/A/D/C OK")
+assert result[:8] == bytes([10,11,8,9,11,10,9,8]), result
+print(*types, "boot D, DeskTop carousel A/C/B/D, SetDevice, OpenDisk and T1 S0 on A/B/C/D/B/A/D/C OK")

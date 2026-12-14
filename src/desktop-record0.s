@@ -15,7 +15,47 @@ main:
     .incbin "desktop.cvt", recordOffset+first-recordStart, limit-first
 .endmacro
 
-original recordStart, eraseMapsEntry
+original recordStart, swapDriverImages
+.ifdef SPARSE
+    ; The original RAM-to-RAM driver exchange is obsolete with ROM overlays.
+    rts
+prepareView:
+    lda #0
+    sta rotateView
+    ldx #2
+:   lda driveType,x
+    beq prepared
+    dex
+    bpl :-
+    stx rotateView
+    lda curDrive
+    cmp #10
+    bcc prepared
+    lda #8
+    jsr SetDevice
+prepared:
+    ldx #$48
+    lda #0
+    rts
+.macro exchangeByte table
+    lda table,x
+    pha
+    lda table,y
+    sta table,x
+    pla
+    sta table,y
+.endmacro
+exchange:
+    exchangeByte profiles-8
+    exchangeByte _driveType
+    exchangeByte _turboFlags
+    exchangeByte driveData
+    jmp success
+    .res swapImagesEnd-recordStart-(*-main), $ea
+.else
+original swapDriverImages, swapImagesEnd
+.endif
+original swapImagesEnd, eraseMapsEntry
 clearMaps:
     ldy #$dd
     lda #0
@@ -100,7 +140,7 @@ original restoreMapsEnd, drawLetter
     jmp finishLetter
 letterY: .byte $28,$4c,$78
 drop:
-    bit three
+    bit rotateView
     bpl :+
     jmp swap
 :   rts
@@ -164,6 +204,8 @@ original resumeKey, swapEntry
     .byte $2c
     lda #9
     jmp drop
+normalKey:
+    jmp resumeKey
 driveKey:
     lda keyData
     cmp #$c1
@@ -172,7 +214,7 @@ driveKey:
     bcs normalKey
     sec
     sbc #$c1-8
-    ldx three
+    ldx rotateView
     beq choose
     cmp #10
     bcs ignored
@@ -180,29 +222,45 @@ swap:
     sta target
     jsr closeView
     lda target
-    ldy #11
+    ldy #16
     jsr move
     bnex ignored
     lda #10
     ldy target
     jsr move
     bnex undoFirst
+    lda driveType+3
+    beq finishC
     lda #11
     ldy #10
     jsr move
     bnex undoSecond
+    lda #11
+    bne finishMove
+finishC:
+    lda #10
+finishMove:
+    tay
+    jsr move
+    bnex undoLast
     lda target
     jmp redraw
+undoLast:
+    lda driveType+3
+    beq undoSecond
+    lda #10
+    ldy #11
+    jsr move
+    bnex ignored
 undoSecond:
     lda target
     ldy #10
     jsr move
     bnex ignored
 undoFirst:
-    lda #11
-    ldy target
-    jsr move
-    rts
+    lda target
+    tay
+    jmp move
 choose:
     tay
     lda _driveType,y
@@ -217,28 +275,6 @@ redraw:
     jsr refreshDrive
     jmp desktopEntry
 ignored:
-    rts
-normalKey:
-    jmp resumeKey
-prepareView:
-    lda #0
-    sta three
-    lda driveType+3
-    bne prepared
-    ldx #2
-:   lda driveType,x
-    beq prepared
-    dex
-    bpl :-
-    stx three
-    lda curDrive
-    cmp #10
-    bne prepared
-    lda #8
-    jsr SetDevice
-prepared:
-    ldx #$48
-    lda #0
     rts
     .res swapEnd-recordStart-(*-main), $ea
 .else
@@ -331,7 +367,7 @@ original swapEnd, partnerCheck
 noPartner:
     jmp noPartnerExit
 iconIndex:
-    bit three
+    bit rotateView
     bpl pairIndex
     and #3
     clc
@@ -341,18 +377,18 @@ pairIndex:
     clc
     rts
 target: .byte 0
-three: .byte 0
+rotateView: .byte 0
 destUnit: .byte 0
 portProfile:
     .byte PROFILE_1551_A, PROFILE_1551_B
     .byte PROFILE_SD_A, PROFILE_SD_B
     .res openPartner-recordStart-(*-main), $ea
 original openPartner, thirdGate
-    lda three
+    lda rotateView
 original afterGate, loadDriver
 
-; Move a slot to a vacant number. Stop the old overlay before moving its
-; turbo flag. Reuse the fourth slot only when D is unconfigured.
+; First park the outgoing IEC unit at #16. Each following exchange
+; carries the parked identity forward until the last move unsets bit 4.
 move:
     sty destUnit
     jsr SetDevice
@@ -370,30 +406,23 @@ stopped:
     bnex failed
     ldx curDrive
     ldy destUnit
+    cpy #16
+    beq :+
+    jmp exchange
+:
     lda profiles-8,x
     cmp #PROFILE_1551
     beq pin
     cmp #PROFILE_SD
-    bne publish
+    bne success
     inx
     inx
 pin:
     lda portProfile-8,x
     ldx curDrive
-publish:
-    sta profiles-8,y
-    lda _driveType,x
-    sta _driveType,y
-    lda _turboFlags,x
-    sta _turboFlags,y
-    lda driveData,x
-    sta driveData,y
-    lda #0
-    sta driveData,x
     sta profiles-8,x
-    sta _driveType,x
-    sta _turboFlags,x
-    tax
+success:
+    ldx #0
 failed:
     rts
     .res recordEnd-recordStart-(*-main), $ea

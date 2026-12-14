@@ -6,9 +6,9 @@ For the history behind these changes, see [The disk inside DeskTop](archaeology.
 
 ## Local workflow
 
-Run `make desktop-rebuild` with c1541, ca65, ld65 and cmp. The target extracts `build/desktop.cvt` from the clean image, assembles [four regions](../src/desktop-record0.s), links with [desktop-record0.cfg](../src/desktop-record0.cfg) and compares `build/desktop-rebuilt.cvt` with the entire extracted file. No network access or C64 files are required. The local 30727-byte CVT has SHA-256 `f77eb8ed8e27489ebe792a38c86c40e151c6157c19da1db356ffcab3daca3a4e`. Keep private binaries under build/.
+Run `make desktop-rebuild` with c1541, ca65, ld65 and cmp. The target extracts `build/desktop.cvt` from the clean image, assembles [record 0 regions](../src/desktop-record0.s), links with [desktop-record0.cfg](../src/desktop-record0.cfg) and compares `build/desktop-rebuilt.cvt` with the entire extracted file. No network access or C64 files are required. The local 30727-byte CVT has SHA-256 `f77eb8ed8e27489ebe792a38c86c40e151c6157c19da1db356ffcab3daca3a4e`. Keep private binaries under build/.
 
-The source reconstructs 289 bytes of record 0. It includes all remaining bytes from the original, including metadata, record padding and overlays. The original behavior is intentional in this reference target. Keep the comparison intact when adding a separate patched target. The test image still contains the original [TED conflict](bam.md) and [physical drive swap](devices.md#desktop-plus4).
+The [layout include](../src/desktop-layout.inc) separates version-specific code boundaries and workspace addresses from instructions. It includes all remaining bytes from the original, including metadata, record padding and overlays. The original behavior is intentional in this reference target. Keep the comparison intact when adding a separate patched target. The test image still contains the original [TED conflict](bam.md) and [physical drive swap](devices.md#desktop-plus4).
 
 The ld65 map and monitor labels are in build/desktop-record0.map and build/desktop-record0.lbl. CVT and OTHER are file-only segments. CODE starts at file offset $02FA and loads at $1956. Its $41CE bytes occupy $1956–$5B23. The application entry is $51A8. The 34 bytes before the overlay at $5B46 have no verified free-space status. This rebuild adds zero resident bytes and changes no ROM allocation.
 
@@ -107,13 +107,13 @@ The SPARSE variant of [record 0](../src/desktop-record0.s) chooses the view at $
 
 The original code retained a third descriptor at $378C, a name buffer at $0236 and a drag handler at $3806. The test at $5A92 depended on $88C3. A working C driver alone did not enable the icon. Mapping each drive by parity then made C appear alone when D was absent.
 
-When A, B and C are configured and D is free, the new test enables descriptor $16. DeskTop opens on A if entered on C. **SHIFT + Commodore + A** exchanges A and C, **SHIFT + Commodore + B** exchanges B and C, and C/D leave the view unchanged. Dropping C on icon $14 or $15 dispatches through $3794 to the same $5374 or $5377 entry. After closing the view, DeskTop moves the target to #11, C to the target, then #11 to C. Each move transfers the profile, type, turbo flag and drive data. A later error triggers an attempt to reverse completed moves. An interrupted bus transaction can still leave the physical state uncertain.
+When A, B and C are configured, the new test enables descriptor $16. DeskTop opens on A if entered on C or D. **SHIFT + Commodore + A** exchanges A and C, **SHIFT + Commodore + B** exchanges B and C, and C/D leave the view unchanged. Dropping C on icon $14 or $15 dispatches through $3794 to the same $5374 or $5377 entry. After closing the view, DeskTop parks an outgoing IEC drive at #16 (which must be free). Bit 4 in its turbo flag directs the next M-E to #16. GEOS always indexes A–D. C moves to the target. If D exists, D moves to C and the parked drive takes D. Otherwise it takes C. The ROM overlay switch replaces the original RAM driver exchange, freeing $1B1C–$1B7B for view preparation and slot exchange with one byte left. Each move transfers the profile, type, turbo flag and drive data. A later error triggers an attempt to reverse completed moves. An interrupted bus transaction can still leave the physical state uncertain.
 
 [`make swap-test`](../tools/swap-test.py) boots xplus4 with C1, true 1541 A, true 1551 B and Hannes 256 KiB RAM1541 C. Distinct name prefixes identify the volumes after every redraw. The test checks the C descriptor, drag flag, kernel bytes at $BF40–$C09C, profiles and the physical 1541 DOS addresses. It injects decoded keys at $5274 and calls the drag and drop handlers with a destination icon. Pointer tracking and physical keyboard input need separate checks.
 
 ### Other slot combinations
 
-With a missing A/B/C or a populated D, the low bit picks one of two icons and the inverse combines it with the current pair at $8489. **SHIFT + Commodore + A/B/C/D** selects a configured drive without moving it. Empty targets leave the view intact. The four-drive carousel remains future work.
+With a missing A/B/C, the low bit picks one of two icons and the inverse combines it with the current pair at $8489. **SHIFT + Commodore + A/B/C/D** selects a configured drive without moving it. Empty targets leave the view intact.
 
 A replacement disk containing the unmodified DeskTop can reproduce the corruption on D. Every [release disk](release.md#desktop-on-release-disks) carries the patched DeskTop. Use that version on any additional return volume.
 
@@ -126,11 +126,11 @@ A fourth visible icon could keep A–D directly selectable without moving a driv
 * Give D a separate name buffer. The original lookup at $38C1 maps both C and D to $0236. Check the surrounding workspace before allocating another 18 bytes. The kernel already has separate names at $88DC and $88EE.
 * Exercise click, keyboard selection, drag and drop, disk copy and return to DeskTop for every populated slot mask. Check both unit-to-icon conversions, physical device numbers, distinct volume names and the bytes at $BF40–$C09C after redraw. Keep explicit drive swaps separate from icon selection.
 
-### Four configured devices and two visible names
+### Four configured devices and three visible names
 
-With four true drives in xplus4, booting D gives NUMDRV=4 at $09A9 but 2 at the first DeskTop MainLoop. All four driveType bytes remain 1. The original record 0 at $5A48 flips the low bit of curDrive to find the partner, then increments NUMDRV at $5A55. The paired build applies that same parity to the two name buffers at $0212 and $0224. The original fallback at $38BE would give both C and D the same $0236 buffer. Keep the two-icon count separate from the four configured entries when interpreting a memory dump.
+With four true drives in xplus4, booting D gives NUMDRV=4 at $09A9 and 2 at DeskTop MainLoop. All four driveType bytes remain 1. The count tracks the active pair. C uses the third descriptor and D waits behind it.
 
-`make slots-test` selects D by setting FA before F2, reaches DeskTop and runs a GEOS client over A/B/C/D/B/A/D/C. Each disposable image has a different byte at T1 S0 offset 2. Both four 1541s and one 1551 plus three 1541s returned the expected sequence. This exercises the driver switch without physical renumbering. VICE also injects decoded keyData at $5274 in order A/C/B/D, checks both name buffers against distinct disk names, and compares $BF40–$C09C after each redraw. Separately, py65 runs the GEOS matrix scanner and queue on simulated SHIFT, Commodore and letter contacts. The chords still need a physical keyboard check.
+`make slots-test` boots D, then injects decoded keys A/C/B/D at $5274. Initial disk identities ABCD become CBDA and then CDAB. The test checks all visible names, $BF40–$C09C after redraw and distinct T1 S0 bytes across A/B/C/D/B/A/D/C. Both four 1541s and one 1551 plus three 1541s passed. The test exercises a TCBM drive moving through D into C while still using the same physical TPI.
 
 ### Why a working RAM disk disappeared
 

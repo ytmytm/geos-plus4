@@ -39,7 +39,13 @@ savedZp: .res $1b
     jsr $0100
 .endmacro
 execute:
-    lda curDrive
+    ; A parked drive still belongs to a valid GEOS slot.
+    ldy curDrive
+    lda _turboFlags,y
+    and #$10
+    bne :+
+    tya
+:
     serial $e156
     lda #$6f
     serial $e1f7
@@ -166,10 +172,13 @@ received:
     lda bits
     rts
 changeUnit:
+    cmp #16
+    beq park
     cmp #8
     bcc reject
     cmp #12
     bcs reject
+park:
     jmp renumber
 reject:
     ldx #DEV_NOT_FOUND
@@ -237,8 +246,12 @@ stop:
     cmp #1
     bne failed
     ldy curDrive
+    lda op
+    cmp #TURBO_LISTEN+16
     lda #$80
-    sta _turboFlags,y
+    bcc :+
+    ora #$10
+:   sta _turboFlags,y
     bne success
 unavailable:
     lda #DEV_NOT_FOUND
