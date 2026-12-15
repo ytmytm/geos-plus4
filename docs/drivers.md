@@ -1,5 +1,7 @@
 # Runtime driver replacement
 
+Start with [the driver architecture](architecture.md) for the comparison with Configure 64, ROM bank layout and an example drive change. This page covers the individual entry points, protocols and tests.
+
 ## Verified GEOS 3.53 memory map
 
 Ranges are inclusive. [reference/geos](../reference/geos) contains two drv1551.s files. The drv1551-disasm subdirectory holds the original 1551 driver and its parent holds the TCBM2SD adaptation.
@@ -222,8 +224,8 @@ The [ROM map](rom.md#memory-map-and-reservations) includes a 55-byte 1571 instal
 
 | Model | Host file offset | Filesystem padding | Server file offset | Staging | Drive execution |
 |---|---|---:|---|---|---|
-| 1571 | $666C | 18 | $6D3E | $4B06–$4CE0 | $0300–$04DA |
-| 1581 | $6F65 (vectors), $66B8 (shared transport), $6FB1 (filesystem) | 1 | $73C6 | $7B06–$7D44 | $0300–$053E |
+| 1571 | $66FC | 18 | $6DCE | $4B06–$4CE0 | $0300–$04DA |
+| 1581 | $6FF5 (vectors), $6748 (shared transport), $7041 (filesystem) | 1 | $7456 | $7B06–$7D44 | $0300–$053E |
 
 See [BAM handling](bam.md#implemented-file-operations) for the independent GEOS file tests.
 

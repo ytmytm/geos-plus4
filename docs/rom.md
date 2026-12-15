@@ -155,6 +155,8 @@ At $0900 the test compares every segment and the active overlay byte for byte, a
 
 ## Calling drivers
 
+See [the driver storage table](architecture.md#finding-the-bytes-in-a-rom-dump) for the corresponding BIN offsets across all three cartridge images.
+
 The [resident switch](drivers.md#first-resident-switch) copies the selected driver to $9000–$96D1 and preserves the common tail. All four slots share that space. The cartridge must remain installed so that SetDevice can replace the active overlay after a disk change.
 
 After STA $FF3E the CPU cannot read diskBlkBuf at $8000, curDirHead at $8200, curDrive at $8489, the vectors at $9000 or the GEOS jump table in RAM. Writes still reach RAM. A stack-page bridge handles the mapping changes and restores RAM before returning to GEOS.

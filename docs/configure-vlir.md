@@ -27,7 +27,24 @@ Sizes exclude padding. File offsets apply only to C64 R.
 
 ## GEOS64 installation and calls
 
-In `Configure   V2.0/10-chain00-boot.s` LoadDrvr obtains an index via L0A32, adds 2 and calls PointRecord and ReadRecord. L06AD tracks loaded variants. L09AE sets sysRAMFlg bit 6 and L09FB prepares StashRAM addresses. REU driver slots start at $3C80 in bank 0 with a stride of $0D80. Four occupy $3600 bytes. Records may be shorter than their slots. Check later versions separately.
+Configure V2.0 uses two sets of addresses. One indexes **driver types in temporary C64 RAM**. The other indexes **device numbers in expansion RAM**. Both use a stride of $0D80 (3456 bytes). The label `DRIVER_BASE_REU = $3C80` in the disassembly is misleading. Follow the registers passed to `StashRAM` to see which side of the transfer each address belongs to.
+
+| Index | Source in C64 RAM by type | Destination in REU bank 0 by unit |
+|---|---|---|
+| 0 | $3C80–$49FF · 1541 | $8300–$907F · A (#8) |
+| 1 | $4A00–$577F · 1571 | $9080–$9DFF · B (#9) |
+| 2 | $5780–$64FF · 1581 | $9E00–$AB7F · C (#10) |
+| 3 | $6500–$727F · RAM disk | $AB80–$B8FF · D (#11) |
+
+The two columns are indexed independently. If A and B are both 1571s, Configure can read record 3 once into $4A00 and stash the same source twice at $8300 and $9080. The destination table provides four addresses. The V2.0 loop explicitly visits A, B and C when configured, then the selected unit. The table alone says nothing about DeskTop support for D.
+
+I traced the following in `Configure   V2.0/10-chain00-boot.s` and checked the bytes in the [V2.0 CVT](../reference/tests/Configure%20%20%20V2.0/configure.cvt). CVT offsets include the directory, info block and VLIR length table.
+
+1. `LoadDrvr` maps the type through `L0A32`, tracks loaded variants in `L06AD` and adds two to skip the boot and GUI records. `PointRecord` and `ReadRecord` load into the type buffer selected through `r7`. A short record still gets a full slot.
+2. With expansion memory, `L09AE` sets bit 6 of `sysRAMFlg`. At $09FB (file offset $08EF), the code uses the type index for `r0` and the raw device number for `r1`. Both reads use the same low/high table bases at $0A22/$0A26. Index 8 reaches the second table at $0A2A/$0A2E. Look at the 16 bytes starting at file offset $0916. The last eight are `00 80 00 80 83 90 9E AB` in low-byte then high-byte order. `r2` gets $0D80 and `r3L` gets bank 0.
+3. Configure copies the selected driver to $9000 with `MoveData`. The no-expansion path clears bit 6 and goes straight to that copy. In the C64 REU path of [the kernel sources](sources.md), `kernal/files/files6c.s` uses `SetDevDrivesTab` and `FetchRAM` to refill $9000–$9D7F on a drive change. `REUDskDrvSPC` in `config.inc` is $8300.
+
+The [2.1.1 CVTs](../reference/tests/configure-2.1.1/) retain the same destination bytes at $0964 (C64), $0962 (C64 R) and $08AE (both C128 files). The C64 R source table has a fifth address, $7280, for the additional RAM disk variant. That extra source does not add a fifth drive. See [the Plus/4 design](architecture.md) for how ROM replaces the $3600-byte expansion allocation.
 
 C64 R record 0 sets $DFFF=$03 and $DFFE=$3F and copies $E1 bytes into the $DE00 window. The 225-byte code has operation vectors at $E1C2 pointing to $E18C, $E196, $E1A0 and $E1B0. Loaded at $9000, records 5 and 6 call $C2D4 at $968B and $9689 respectively. Record 6 also calls $C2C8. Both JSR $C2D4 instructions fit below $96D2, but both drivers extend beyond it.
 
