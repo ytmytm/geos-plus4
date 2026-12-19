@@ -137,10 +137,10 @@ In VICE 3.10, C1, Hannes 256 KiB, true-drive 1541 and 1551 with separate disposa
 
 | Page key | Sector queries | Physical header checks | Other fills |
 |---|---:|---:|---:|
-| 2 | 8 | 1 | 7 |
-| 1 | 6 | 1 | 0 |
-| 2 | 8 | 1 | 0 |
-| 1 | 6 | 1 | 0 |
+| 2 | 9 | 1 | 8 |
+| 1 | 9 | 1 | 0 |
+| 2 | 9 | 1 | 0 |
+| 1 | 9 | 1 | 0 |
 
 `make shadow-test` also attaches a second image with the same ID while turbo is active, then checks that T1 S1 stays cached after writing T1 S0, followed by verification, refill and turbo re-entry on 1541, 1551 (DOS 318008-01), 1571 and 1581. The [capacity check](../src/tests/cache-full-test.s) writes 3200 distinct pages through the ROM bridge on the emulated 1 MiB machine and reads them all back without disk transfers. The py65 test verifies all five layouts, fills the 684-page pool, tests cross-bank eviction and invalidates one server while retaining other entries at the same track and sector. These results do not establish sensor reliability on physical drives, Pi1551 or Arduino.
 

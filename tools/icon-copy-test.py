@@ -14,10 +14,10 @@ ext, track, block, border = {"1551": ("d64", 18, 357, 18),
 work = Path("build")/(f"icon-copy-{model}" + ("-reverse" if reverse else ""))
 work.mkdir(exist_ok=True)
 source, target = work/"source.d64", work/f"target.{ext}"
-original = Path("build/GEOS.D64").read_bytes()
+original = Path("build/fixtures/GEOS.D64").read_bytes()
 source.write_bytes(original)
 if reverse:
-    target.write_bytes(Path("build/GEOS.D71").read_bytes())
+    target.write_bytes(Path("build/fixtures/GEOS.D71").read_bytes())
 else:
     target.unlink(missing_ok=True)
     run(["c1541", "-format", "target,42", ext, target], check=True)

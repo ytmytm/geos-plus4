@@ -82,7 +82,7 @@ if ext == "d64" and not switch:
         assert calls.count("90") >= 2, calls
         assert "store ff3e)" not in page, "ROM enabled during page navigation"
         assert calls[:2] == ["90", "a0"], calls  # OpenDisk verifies 18/0
-        assert calls.count("a0") == (8 if i == 0 else 1), calls
+        assert calls.count("a0") == (9 if i == 0 else 1), calls
         print(model, "page", "2121"[i], "lookups", calls.count("90"), "header check + fills", calls.count("a0")-1)
 calls = re.findall(r"\.c:cf6c .*? a:(..)", trace.read_text().lower())
 assert calls.count("98") == 1, calls

@@ -152,7 +152,9 @@ desktop-test: pair
 pair: cart build/desktop-sparse.cvt
 	python3 tools/bootdisk.py "$(GEOS_BIN)/geos_3_53-clean.d64"
 	python3 tools/native-disks.py
-	python3 tools/input-files.py build/GEOS.D64 build/GEOS.D71 build/GEOS.D81
+	python3 tools/input-files.py build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 build/fixtures/GEOS.D64
+	sha256sum -c reference/plus4/4disks/SHA256SUMS
+	python3 tools/disk-library.py
 	sha256sum build/geos.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
 
 cart-test: pair

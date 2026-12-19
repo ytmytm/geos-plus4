@@ -7,7 +7,7 @@ from setup_return import setup_return
 for keys, ram, expansion in (("S", "256", "2"), ("R", "1024", "3")):
     work = Path("build/accessory-" + ram)
     work.mkdir(exist_ok=True)
-    image = Path("build/GEOS.D64").read_bytes()
+    image = Path("build/fixtures/GEOS.D64").read_bytes()
     drives = []
     for unit, model in ((8, "1541"), (9, "1551")):
         disk = work/f"{unit}.d64"

@@ -14,10 +14,6 @@ rom = Path("build/geos.bin")
 lo, hi = work/"lo.bin", work/"hi.bin"
 lo.write_bytes(rom.read_bytes()[:16384])
 hi.write_bytes(rom.read_bytes()[16384:])
-app = work/"GeoWrite.cvt"
-app.unlink(missing_ok=True)
-run(["c1541", "build/GEOS.D64", "-geosread", "GeoWrite", app], check=True)
-
 for model, ext, profile in [(1541, "D64", 1), (1571, "D71", 9), (1581, "D81", 10)]:
     firmware = Path(directory)/f"{model}.bin"
     if not firmware.is_file():
@@ -26,8 +22,6 @@ for model, ext, profile in [(1541, "D64", 1), (1571, "D71", 9), (1581, "D81", 10
     print(model, sha256(firmware.read_bytes()).hexdigest(), flush=True)
     disk = work/f"boot.{ext}"
     disk.write_bytes(Path(f"build/GEOS.{ext}").read_bytes())
-    if model != 1541:
-        run(["c1541", disk, "-geoswrite", app], check=True)
     payload = Path(f"build/drive{model}.bin").read_bytes()
     for slot, offset, cart in [("C0", 0, ["-functionlo", lo, "-functionhi", hi]),
                                ("C1", 18, ["-c1", rom]), ("C2", 24, ["-c2", rom])]:

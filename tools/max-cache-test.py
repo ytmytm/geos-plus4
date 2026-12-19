@@ -12,7 +12,7 @@ flags = []
 for unit, (model, ext) in enumerate((("1551", "D64"), ("1541", "D64"),
                                      ("1571", "D71"), ("1581", "D81")), 8):
     disk = work/f"{unit}.{ext}"
-    disk.write_bytes(Path(f"build/GEOS.{ext}").read_bytes())
+    disk.write_bytes(Path(f"build/fixtures/GEOS.{ext}").read_bytes())
     flags += [f"+trapdevice{unit}", f"-drive{unit}type", model,
               f"-drive{unit}truedrive", f"-{unit}", disk.resolve()]
 

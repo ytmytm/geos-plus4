@@ -31,7 +31,8 @@ for i in range(original[508]):
         assert i+1 == original[508]
         break
     block = offset(disk[block:block+2])
-image = out/"GEOS.D64"
+(out/"fixtures").mkdir(exist_ok=True)
+image = out/"fixtures/GEOS.D64"
 image.write_bytes(disk)
 check = out/"boot-desktop.cvt"
 check.unlink(missing_ok=True)

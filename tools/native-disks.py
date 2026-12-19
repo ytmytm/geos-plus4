@@ -4,14 +4,16 @@ from subprocess import run
 
 out = Path("build")
 desktop = out/"desktop-sparse.cvt"
-for model, track, block, sector in [(1571, 18, 357, 18), (1581, 40, 1560, 39)]:
-    ext = f"d{model%100}"
+for model, ext, track, block, sector in [(1541, "d64", 18, 357, 18),
+                                         (1571, "d71", 18, 357, 18),
+                                         (1581, "d81", 40, 1560, 39)]:
+    label = "geos 3.53,42" if model == 1541 else f"geos{model},42"
     path = out/f"GEOS.{ext.upper()}"
     path.unlink(missing_ok=True)
-    run(["c1541", "-format", f"geos{model},42", ext, path, "-geoswrite", desktop], check=True)
+    run(["c1541", "-format", label, ext, path, "-geoswrite", desktop], check=True)
     image = bytearray(path.read_bytes())
     header = block*256
-    count = header+4*track if model == 1571 else header+256+16+6*(track-1)
+    count = header+4*track if track == 18 else header+256+16+6*(track-1)
     bitmap = count+1+sector//8
     mask = 1 << (sector%8)
     assert image[bitmap] & mask
