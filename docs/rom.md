@@ -2,7 +2,7 @@
 
 ## Starting from BASIC
 
-`make cart` builds one 32768-byte `build/geos.bin` image from the [ca65 loader](../src/boot/cart.s) using the [ld65 layout](../src/boot/cart.cfg). It requires Exomizer and the local files in the [source inventory](sources.md). The private ROM contains GEOS code. Insert the paired boot disk in an IEC 1541/1571/1581 #8–11 or 1551 #8–9 or place GEOS.D64 containing DeskTop in the startup directory on TCBM2SD #8–9. The test uses a copy of geos_3_53-clean.d64 without GEOS KERNAL, GEOS BOOT or TDISK.
+`make cart` builds one 32768-byte `build/geos.bin` image from the [ca65 loader](../src/boot/cart.s) using the [ld65 layout](../src/boot/cart.cfg). It requires Exomizer and the local files in the [source inventory](sources.md). The private ROM contains GEOS code. Insert the paired boot disk in an IEC 1541/1571/1581 #8–11 or 1551 #8–9 or mount a D64 containing DeskTop on TCBM2SD or Pi1551 #8–9. The test uses a copy of geos_3_53-clean.d64 without GEOS KERNAL, GEOS BOOT or TDISK.
 
 | ROM location | Key | BASIC command | Selector |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 
 After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two bits of $FB distinguish slots. The installer writes a short RAM entry at $05F5, $062A or $060A and calls BASIC KEY ($FF49) via $FCFA. The definition includes SYS and Return. The installer prints a leading space followed by GEOS 3.53 ON KEY F1, F2 or F3 through CHROUT. An earlier build registered the key silently, leaving only the built-in 3-PLUS-1 announcement visible. `make phoenix-test` checks the BASIC screen and key after cold startup, soft reset and hard reset. Windows GTK3VICE 3.10 accepts the full 32 KiB C1 image with `-cart geos.bin`. Keep IRQs masked during ROM scanning. Enabling IRQs before Phoenix finished led to the BREAK monitor instead of BASIC. Addresses and keys follow Parobek conventions.
 
-SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the first Exomizer SFX package to $1001. Starting GEOS overwrites the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. It sends CD:GEOS.D64 only for the selected TCBM2SD. The 1551 and IEC paths upload their respective drive code before the jump to $100D (SYS4109). A failed TCBM2SD mount returns to keyboard selection with the DOS status when available.
+SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the first Exomizer SFX package to $1001. Starting GEOS overwrites the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. The 1551 and IEC paths upload their respective drive code before the jump to $100D (SYS4109).
 
 The first SFX unpacks the booter to $0900, startup payload to $0B00, low KERNAL to $8C00 and common tail to $96D2. Even common.prg needs a PRG header. The [RAM check](reset.md#relaunch-from-basic) restores the input area and starts the second SFX only if the resident kernel fails verification. Both paths converge at $0700. The helper copies the selected overlay from ROM to $9000, restores system ROM and jumps to $0900. The linker limits startup code at $0700 to $0700–$07D8. The Plus/4 KERNAL copies 12 bytes from $CFB3 into $07D9–$07E4 at $F3AC. OPEN uses this code at $F030 to fetch filename bytes. Overwriting it hung the first two-port probe during command transmission in VICE. DeskTop clears $FB at $51B6. The bridge saves the selector to $CEDB under ROM. The runtime switch uses a temporary stack-page bridge.
 
@@ -32,7 +32,7 @@ The [C264 Magic Cart](https://github.com/msolajic/c264-magic-cart#hardware-descr
 
 * Run `make magiccart pair` for both ROMs and the shared disks. Verify with `sha256sum -c build/magic.sha256 build/pair.sha256`. Keep the cartridge installed during use.
 * **Magic64** (`build/magic64.bin`) uses four banks. It needs the paired DESK TOP on disk. For xplus4 3.10, `make magic MAGIC=64` selects `magic64-vice.bin`, the same image padded to the emulator's 128 KiB minimum.
-* **Magic128** (`build/magic128.bin`, eight banks for a 27C010) contains DeskTop. It needs a drive and a readable volume. An empty formatted D64 is sufficient. The [TCBM2SD mount step](#what-must-run-before-the-first-disk-read) still applies.
+* **Magic128** (`build/magic128.bin`, eight banks for a 27C010) contains DeskTop. It needs a drive and a readable volume. An empty formatted D64 is sufficient. On TCBM2SD and Pi1551, mount the image before starting the ROM.
 * Run `make magic` for Magic128 with joystick and 1541 A. Interactive profiles accept either size, for example `make mouse1351-hannes-256k DRIVES=max MAGIC=128`. The older `MAGIC=1` selects 128. Press **F2** or enter `SYS1578`.
 
 ### Bank layout
@@ -41,8 +41,8 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 
 | Bank and size | BIN payload offsets | Window addresses | Contents | Free tail in bytes |
 |---|---|---|---|---:|
-| 0, 64 | $0000–$23F7 | $8000–$A3F7 | Phoenix entry, bridge, probes, menu, startup SFX and services | 7176 |
-| 0, 128 | $0000–$2314 | $8000–$A314 | Includes DeskTop service | 7403 |
+| 0, 64 | $0000–$2381 | $8000–$A381 | Phoenix entry, bridge, probes, menu, startup SFX and services | 7294 |
+| 0, 128 | $0000–$229E | $8000–$A29E | Includes DeskTop service | 7521 |
 | 1, 64 | $4500–$71E6 | $8500–$B1E6 | Resident kernel SFX | 3609 |
 | 1, 128 | $4500–$71CB | $8500–$B1CB | Kernel with ROM EnterDeskTop | 3636 |
 | 2, both | $8500–$A5A4 | $8500–$A5A4 | TCBM, IEC and RAM disk overlays and installers | 6747 |
@@ -51,7 +51,7 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 | 5, 128 | $14500–$17E06 | $8500–$BE06 | Remaining 1742 bytes, file header and records 1–5 | 505 |
 | 6–7, 128 | $18000–$1FFFF | Two full banks | Unused, filled with $FF | 32768 |
 
-Free tails total 28246 bytes on Magic64 and 61773 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1084 or 1099 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
+Free tails total 28364 bytes on Magic64 and 61891 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1084 or 1099 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
 
 The first SFX runs from $100D and enters RESUME at $1360. Cold startup stages the bank 1 SFX at $2001. A verified warm restart skips that copy. The boot bridge and stack-page service call $800A. Bank 2 supplies the selected disk overlay at $9000–$96D1 in RAM beneath the window. The common tail at $96D2 stays intact. The service restores bank 0 and returns X=0 for stack restoration. The Hannes bank register at $FD16 is independent.
 
@@ -71,7 +71,7 @@ These checks cover emulation. Physical latch timing, reset behavior and coexiste
 
 ## What must run before the first disk read?
 
-The ROM includes drive detection and keyboard configuration. It needs no disk-based Configure program, input driver or expansion memory to select the [boot drive](devices.md#boot-from-basic). Only a recognized TCBM2SD receives the mount command.
+The ROM includes drive detection and keyboard configuration. It needs no disk-based Configure program, input driver or expansion memory to select the [boot drive](devices.md#boot-from-basic). The ROM never sends `CD`. [Select the image on the device](devices.md#changing-media-on-tcbm2sd-and-pi1551) before booting.
 
 ### Capturing the boot number
 
@@ -83,13 +83,13 @@ The loader saves FA before the first SETLFS. The bridge preserves the selected u
 
 [The menu](../src/boot/setup.s) opens after drive detection. The loader uses the [last accepted startup profile in RAM](reset.md#relaunch-from-basic). Without a valid profile it selects BASIC’s saved FA if ready, otherwise the lowest recognized device, and defaults to the built-in joystick. The PC JOY driver carries its [calibration](input.md#plus4-calibration) in its first data sector.
 
-With no keyboard input the selected configuration starts after ten seconds. Pressing any key clears the countdown permanently for this visit, including after a redraw. The first key also works as a command. **A–D** select a detected boot drive directly. **I** changes input. **R** cycles [RAM drive](hannes.md#requesting-a-ram-disk) types in the first free slot from B to D. **S** toggles [the shared cache](hannes.md#shared-shadow). The menu shows the verified Hannes capacity. Without Hannes it hides both RAM drive and Cache rows. **Return** accepts immediately. Completing [PC JOY calibration](input.md#plus4-calibration) returns to setup with a pending save. On a TCBM2SD mount error, setup waits for a retry or a different boot device without restarting the timer.
+With no keyboard input the selected configuration starts after ten seconds. Pressing any key clears the countdown permanently for this visit, including after a redraw. The first key also works as a command. **A–D** select a detected boot drive directly. **I** changes input. **R** cycles [RAM drive](hannes.md#requesting-a-ram-disk) types in the first free slot from B to D. **S** toggles [the shared cache](hannes.md#shared-shadow). The menu shows the verified Hannes capacity. Without Hannes it hides both RAM drive and Cache rows. **Return** accepts immediately. Completing [PC JOY calibration](input.md#plus4-calibration) returns to setup with a pending save.
 
 The title sits on TED row 1 (zero-based). Yellow marks keys, green marks values and the selected drive arrow. All ROM choices appear in cyan like the title. Disk input drivers use green. PC JOY adds **K** on row 17, separated from INPUT and RETURN by one empty row each. Cache, RAM drive and input values start in column 20. The countdown uses row 21 and the centered credit uses row 23 in the title color. Fixed labels rely on the initial screen clear. Changing fields overwrite their full width and calibration clears the sample row before restoring RETURN.
 
-The timer polls all keyboard rows and counts TED raster wraps at $FF1C. Reaching line 288 identifies PAL. In xplus4 3.10, $FF07 read $08 for both standards. With C1 and a true-drive 1541 at #8, the monitor stopwatch from setupWait to mountSelected measured 17767169 cycles in PAL and 17916720 in NTSC. Both runs reached DeskTop without input.
+The timer polls all keyboard rows and counts TED raster wraps at $FF1C. Reaching line 288 identifies PAL. In xplus4 3.10, $FF07 read $08 for both standards. With C1 and a true-drive 1541 at #8, the monitor stopwatch from setupWait to menu acceptance measured 17767169 cycles in PAL and 17916720 in NTSC. Both runs reached DeskTop without input.
 
-The loader blanks TED during staging and detection. Setup uses attributes at $6000 and characters at $6400 because the BASIC screen overlaps live startup code. The loader enables the display after drawing setup and blanks it again when the menu accepts the selection. Errors that require input temporarily restore the display. The loader restores $FF14, $FF15 and $FF19 before loading GEOS. The ld65 TEMP area at $0A00–$0FFF has 37 bytes free. `make setup-test` simulates both raster rates, active-low key contacts and cancellation on py65. `make ramdisk-test` captures the menu in build/ramdisk/setup.png and injects S, R and Return samples in xplus4.
+The loader blanks TED during staging and detection. Setup uses attributes at $6000 and characters at $6400 because the BASIC screen overlaps live startup code. The loader enables the display after drawing setup and blanks it again when the menu accepts the selection. Errors that require input temporarily restore the display. The loader restores $FF14, $FF15 and $FF19 before loading GEOS. The ld65 TEMP area at $0A00–$0FFF has 155 bytes free. `make setup-test` simulates both raster rates, active-low key contacts and cancellation on py65. `make ramdisk-test` captures the menu in build/ramdisk/setup.png and injects S, R and Return samples in xplus4.
 
 ### Boot handoff and input selection
 
@@ -105,17 +105,17 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 |---|---:|---|
 | $8000–$8414 | 1045 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
 | $8415–$84C7 | 179 | BRIDGE, runs at $0700–$07B2 |
-| $84C8–$8AA2 | 1499 | PROBE, runs at $0A00–$0FDA |
-| $8AA3–$9565 | 2755 | MENU, runs at $6800–$72C2 |
-| $9566–$A2DF | 3450 | Startup SFX excluding the PRG header |
-| $A2E0–$CFC6 | 11495 | Resident kernel SFX excluding the PRG header |
-| $CFC7–$DF5E | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $DF5F–$E6C4 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
-| $E6C5–$EFA8 | 2276 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
-| $EFA9–$F694 | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
-| $F695–$FA61 | 973 | RAM disk installers, D64 and shared D71/D81 transport |
-| $FA62–$FB5B | 250 | SHADOW, bank installer and index initialization |
-| $FB5C–$FBFF | **164** | Unallocated |
+| $84C8–$8A2C | 1381 | PROBE, runs at $0A00–$0F64 |
+| $8A2D–$94EF | 2755 | MENU, runs at $6800–$72C2 |
+| $94F0–$A269 | 3450 | Startup SFX excluding the PRG header |
+| $A26A–$CF50 | 11495 | Resident kernel SFX excluding the PRG header |
+| $CF51–$DEE8 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
+| $DEE9–$E64E | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
+| $E64F–$EF32 | 2276 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
+| $EF33–$F61E | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
+| $F61F–$F9EB | 973 | RAM disk installers, D64 and shared D71/D81 transport |
+| $F9EC–$FAE5 | 250 | SHADOW, bank installer and index initialization |
+| $FAE6–$FBFF | **282** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -149,7 +149,7 @@ An experiment put M-E startup code in RAM under ROM at $FF40. In xplus4 a store 
 
 ## Verification
 
-Run `make vice-build` then `make cart-test`. The [VICE test](../tools/cart-test.py) mounts the same ROM via -functionlo/-functionhi (16 KiB each), -c1 and -c2 with a fresh GEOS.D64 copy in the Pi1551 backend each time. It checks KEY length and text in BASIC and sets $055D/$055E as KERNAL routine $DC2C would. The system reads the command itself. The test skips the physical keypress.
+Run `make vice-build` then `make cart-test`. The [VICE test](../tools/cart-test.py) mounts the same ROM via -functionlo/-functionhi (16 KiB each), -c1 and -c2 with a fresh copy of GEOS.D64 mounted as BOOT.D64 in the Pi1551 backend from BASIC before each launch. It checks KEY length and text in BASIC and sets $055D/$055E as KERNAL routine $DC2C would. The system reads the command itself. The test skips the physical keypress.
 
 At $0900 the test compares every segment and the active overlay byte for byte, accounting for the selector at $CEDB and the hook operand at $0995. The C2 test switches A → B → A after reaching MainLoop and compares both overlays and the common tail. It checks the DeskTop P/4 V2.0 header at $51A8 and curDrive=8 in MainLoop at $C2F6. In C0 the monitor also calls $C22C and checks reentry with the same header. In C1 it tests the [RAM RESET and ToBASIC paths](reset.md). Logs and dumps go to build/c0, build/c1 and build/c2. Writes, GUI interaction after startup, physical TED and Arduino remain untested.
 

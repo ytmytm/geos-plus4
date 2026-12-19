@@ -1,6 +1,6 @@
 """Boot DeskTop with A absent and only the second parallel port connected."""
 from pathlib import Path
-from setup_return import setup_return
+from setup_return import premount, setup_return
 from subprocess import run, STDOUT
 import os
 import sys
@@ -9,7 +9,7 @@ native = len(sys.argv) > 1
 vice = Path(sys.argv[1]) if native else Path("build/emulation/pi1551/build/vice-browser/xplus4")
 work = (Path("build") / ("boot-b-1551" if native else "boot-b-u0")).resolve()
 work.mkdir(exist_ok=True)
-disk = work/"GEOS.D64"
+disk = work/"BOOT.D64"
 disk.write_bytes(Path("build/GEOS.D64").read_bytes())
 monitor = work/"boot.mon"
 for name in ("open", "loop", "reload"):
@@ -17,6 +17,7 @@ for name in ("open", "loop", "reload"):
 monitor.write_text(f"""break $d90a
 g
 delete
+{"" if native else premount(9)}
 > $055d $08 $12
 {setup_return()}
 break $09a9

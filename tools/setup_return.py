@@ -26,3 +26,14 @@ def setup_return(keys="", *, label_file=symbols):
             raise ValueError(key)
     press("setupKey", 253)
     return "\n".join(commands)
+
+
+def premount(unit):
+    """Select BOOT.D64 in the Pi1551 browser from BASIC before invoking GEOS."""
+    # SETNAM, SETLFS, OPEN and CLOSE on channel 15, then resume the BASIC key loop.
+    name = b"CD:BOOT.D64"
+    return f"""> $0740 {name.hex(' ')}
+> $0700 a9 {len(name):02x} a2 40 a0 07 20 bd ff a9 0f a2 {unit:02x} a0 0f 20 ba ff 20 c0 ff a9 0f 20 c3 ff 4c 0a d9
+break $d90a
+g $0700
+delete"""

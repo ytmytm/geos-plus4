@@ -125,7 +125,7 @@ prepareVideo:
     jsr clearSetup
 stageSystem:
     jsr copySystem
-    jmp mount
+    jmp detectDrives
 
 clearSetup:
     ldx #0
@@ -491,7 +491,7 @@ rememberedInput: .byte 0
 
 .segment "PROBE"
     .include "probe.s"
-mount:
+detectDrives:
     MoveB curDeviceP4, hint+1
     lda #0
     sta $fdd0
@@ -566,43 +566,12 @@ first:
     cpy #12
     bne :-
     jmp $fff6
+.export select
 select:
     sty bootUnit+1
     jsr readPreferences
     jsr setup
-.export mountSelected, mountError, launch
-mountSelected:
-    ldy bootUnit+1
-    lda profiles-8,y
-    cmp #PROFILE_SD
-    bne launch
-    sty unit+1
-    lda #endName-name
-    ldx #<name
-    ldy #>name
-    jsr openStatus
-    lda $0800
-    cmp #'0'
-    bne mountError
-    cmp $0801
-    beq launch
-mountError:
-    ldx #39
-:   lda mountMessage,x
-    and #$3f
-    sta screen+40*20,x
-    dex
-    bpl :-
-    lda $0800
-    beq :+
-    sta screen+40*20+5
-    lda $0801
-    sta screen+40*20+6
-:   jsr show
-    jmp mountSelected
-mountMessage:
-    .byte " ERR -- GEOS.D64  RETRY OR CHANGE DRIVE "
-    .assert *-mountMessage = 40, error, "mount row width"
+.export launch
 launch:
     jsr uploadAll
     beq uploadOK
@@ -612,7 +581,7 @@ launch:
     dex
     bpl :-
     jsr show
-    jmp mountSelected
+    jmp launch
 uploadOK:
     jsr initRAM
     jsr savePreferences
@@ -624,8 +593,6 @@ restoreVideo:
     pla
     sta $ff14
     jmp $100d               ; SYS4109 from the SFX header
-name: .byte "CD:GEOS.D64"
-endName:
 
 identifyIEC:
     ; A parallel port with unknown firmware must never get an IEC reset.

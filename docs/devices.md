@@ -142,7 +142,7 @@ DeskTop P/4 also embeds the complete 508-byte USR in VLIR record 1. Its [formatt
 
 The [probe](../src/boot/probe.s) recognizes the exact reply `73,CBM DOS V2.6 TDISK,00,00` from 318008-01 on either port. Similar strings or a syntax error alone do not trigger drive RAM writes. The banner is a compatibility heuristic, not a ROM checksum.
 
-The 500 decoded bytes occupy the end of DRIVERS in the [standard ROM](rom.md#memory-map-and-reservations) and the start of UPLOAD in Magic Cart bank 3. The loader stages them in host RAM $5C06–$5DF9. Each M-W command is assembled separately at $0840–$085E so the same source bytes can serve both drives. Twenty 31-byte OPEN commands each carry 25 data bytes. The [upload](../src/boot/upload.s) starts after setup and mounting so the staged server includes the selected cache mode. A nonzero DOS status stops the upload and returns to setup with the failed drive letter. [The py65 test](../tools/probe-test.py) checks every packet and early termination.
+The 500 decoded bytes occupy the end of DRIVERS in the [standard ROM](rom.md#memory-map-and-reservations) and the start of UPLOAD in Magic Cart bank 3. The loader stages them in host RAM $5C06–$5DF9. Each M-W command is assembled separately at $0840–$085E so the same source bytes can serve both drives. Twenty 31-byte OPEN commands each carry 25 data bytes. The [upload](../src/boot/upload.s) starts after setup so the staged server includes the selected cache mode. A nonzero DOS status stops the upload and returns to setup with the failed drive letter. [The py65 test](../tools/probe-test.py) checks every packet and early termination.
 
 After all twenty acknowledgments, initDrives sets the corresponding turboFlags byte ($8492 or $8493) to $80. The original EnterTurbo path sends M-E $0400 and sets bit 6. ExitTurbo clears bit 6 while retaining bit 7 for later reentry. This bypasses the file lookup on cold boot. The [ROM driver](../src/drivers/1551.s) routes PurgeTurbo through ExitTurbo and retains bit 7. A drive-only reset can still destroy the uploaded code without clearing the host flag.
 
@@ -168,8 +168,12 @@ The [BAM map and TED conflict test](bam.md) explain why the native drivers keep 
 
 ### Starting from the second TCBM port alone
 
-`make boot-b-test` uses the C1 cartridge with A absent. The first run mounts a private copy of GEOS.D64 on xplus4 true-drive 1551 #9. The second uses the local Pi1551 browser backend on #9 with the same image in the card root, exercising the U0 overlay and CD command. Both reached OpenDisk, DeskTop MainLoop and a second DeskTop load via $C22C. Both had curDrive=9, NUMDRV=1 and driveType=0,1,0,0. Only the true drive set turboFlags B to $C0. This does not measure Arduino timing.
+`make boot-b-test` uses the C1 cartridge with A absent. The first run mounts a private copy of GEOS.D64 on xplus4 true-drive 1551 #9. The second uses the local Pi1551 browser backend on #9 with the same image mounted as BOOT.D64 from BASIC before GEOS starts, exercising the U0 overlay. Both reached OpenDisk, DeskTop MainLoop and a second DeskTop load via $C22C. Both had curDrive=9, NUMDRV=1 and driveType=0,1,0,0. Only the true drive set turboFlags B to $C0. This does not measure Arduino timing.
 
-## Boot image mount recovery
+## Changing media on TCBM2SD and Pi1551
 
-After setup, a TCBM2SD boot explicitly opens channel 15 on the selected unit with `CD:GEOS.D64`. Only a status starting with 00 admits the SFX. On failure the menu displays the two status digits, or dashes when OPEN failed, and waits for a new selection. Return retries. Selecting IEC or a real 1551 bypasses the mount command. No RAM disk formatting happens until this step succeeds. The test in `make probe-test` simulates error 62 followed by retry or selection of another transport. This does not time out a hung KERNAL call.
+Mount a D64 on each device you plan to use before starting GEOS. The ROM leaves the selection alone and never issues `CD`, even on the boot drive. The browser banner establishes the protocol. An empty browser on a secondary drive behaves like [a drive without media](drivers.md#empty-image-slot-on-tcbm2sd) and can accept a disk later.
+
+GEOS binds the driver to the device number during startup. When using the TCBM2SD buttons or Pi1551 interface, wait for the drive to become idle, switch to another image of the same type (D64) and reopen it in DeskTop. The driver keeps its original disk geometry.
+
+`make probe-test` checks that accepting setup with two browser drives reaches RAM initialization without KERNAL I/O for either boot choice. In the VICE integration tests the monitor selects BOOT.D64 from BASIC before invoking the ROM. This simulates the initial media selection without testing the physical controls.

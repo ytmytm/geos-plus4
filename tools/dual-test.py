@@ -1,6 +1,6 @@
 """Boot GEOS from #8, change media and read the same T/S on #8, #9, #8."""
 from pathlib import Path
-from setup_return import setup_return
+from setup_return import premount, setup_return
 from subprocess import run, STDOUT
 from tempfile import TemporaryDirectory
 import os
@@ -55,6 +55,7 @@ after = f'bsave "{work}/after.bin" 0 $8489 $8495' if args.both else ""
 monitor.write_text(f"""break $d90a
 g
 delete
+{premount(8) if 8 not in real else ""}
 > $055d $08 $12
 {setup_return()}
 break $100d
@@ -84,7 +85,7 @@ quit
 """)
 with TemporaryDirectory() as card:
     image = bytearray(Path("build/GEOS.D64").read_bytes())
-    (Path(card)/"GEOS.D64").write_bytes(image)
+    (Path(card)/"BOOT.D64").write_bytes(image)
     expected = {}
     for name, seed in [("A", 19), ("B", 43)]:
         expected[name] = bytes((i * 13 + seed) & 255 for i in range(254))

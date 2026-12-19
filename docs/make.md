@@ -75,7 +75,7 @@ Run `make release-test` locally to run `stage-check` and `stage-vice` together, 
 | `smoke` | ReadFile, write, verify, transfer errors and 1551 retry in py65 |
 | `desktop-test` | DeskTop swaps, reset, EnterDeskTop and [BAM conflicts](bam.md) |
 | `bam-test` | Every D71 and D81 bitmap position and injected paging failures |
-| `probe-test` | TCBM identification, 1551 upload and mount error recovery |
+| `probe-test` | TCBM identification, 1551 upload and browser startup without media commands |
 | `setup-test` | Keyboard input, countdown, menu choices and input driver installation |
 | `device-test` | SetDevice, cartridge banking, IRQ and stack preservation |
 | `hannes-test` | Bank aliases, RAM disk addresses and shared LRU cache |

@@ -94,13 +94,13 @@ For IEC, ChangeDiskDevice sends the new LISTEN address through the active 1541 t
 
 Run `make dual-build` followed by `make dual-test`. The [link script](../tools/dual-build.py) uses GNU ld and objcopy to give #9 private copies of the Pi1551 browser state and redirect the first bridge's fallback to the second. Both instances share a temporary card directory. Each maintains its own mounted image. This works for browser mode because its reset, attach and detach hooks are empty. The CPU wrapper alone would be insufficient for full 1551 emulation.
 
-Tested with xplus4 3.10, C1, 64 KiB, Pi1551 revision 23354f2 in native browser mode and DOS ROM 318008-01 configured for both VICE drive slots. The [test](../tools/dual-test.py) boots GEOS.D64 on #8. At DeskTop MainLoop ($C2F6) the monitor loads a [fixture](../src/tests/dual-test.asm) at $2000. The test checks NUMDRV=2 and drive types 1,1,0,0 before the fixture runs. The fixture masks IRQs, calls SetDevice ($C2B0) and mounts A.D64 and B.D64 with CD commands through the overlay's private $904D entry. It calls ReadFile ($C1FF) on track 1 sector 0 in A → B → A order, without remounting A on return. Each output page contains 254 payload bytes and two status bytes. All three payloads matched and all six status bytes were zero in build/dual/result.bin.
+Tested with xplus4 3.10, C1, 64 KiB, Pi1551 revision 23354f2 in native browser mode and DOS ROM 318008-01 configured for both VICE drive slots. The [test](../tools/dual-test.py) mounts a copy of GEOS.D64 as BOOT.D64 on #8 from BASIC before invoking the cartridge. At DeskTop MainLoop ($C2F6) the monitor loads a [fixture](../src/tests/dual-test.asm) at $2000. The test checks NUMDRV=2 and drive types 1,1,0,0 before the fixture runs. The fixture masks IRQs, calls SetDevice ($C2B0) and mounts A.D64 and B.D64 with CD commands through the overlay's private $904D entry. It calls ReadFile ($C1FF) on track 1 sector 0 in A → B → A order, without remounting A on return. Each output page contains 254 payload bytes and two status bytes. All three payloads matched and all six status bytes were zero in build/dual/result.bin.
 
 This tests U0 reads and runtime selection on two emulated ports. It leaves boot device selection, writes, DeskTop icon handling, physical Arduino timing and unplugged drives untested.
 
 ### Empty image slot on TCBM2SD
 
-Startup detects a device and the block driver checks for usable media on access. The channel 15 banner identifies the protocol. It does not say whether an image is mounted. [The boot loader](../src/boot/cart.s) sends `CD:GEOS.D64` only to a selected browser boot drive. When booting C, an empty browser on A or B stays configured and can accept an image later. A responding TPI still occupies its port.
+Startup detects a device and the block driver checks for usable media on access. The channel 15 banner identifies the protocol. It does not say whether an image is mounted. [The boot loader](../src/boot/cart.s) never sends `CD`. Mount a D64 before booting from either browser. [External swaps](devices.md#changing-media-on-tcbm2sd-and-pi1551) must preserve the format selected at boot. When booting C, an empty browser on A or B stays configured and can accept an image later. A responding TPI still occupies its port.
 
 Both Arduino (`tcbm2sd.ino`, revision 19b1cd4) and Pi1551 (23354f2, `ParseU0` and `HandleU0Command`) require an image for block U0. Without one, they set DOS error 30 and skip the fast transfer. I confirmed `30,SYNTAX ERROR,00,00` by reading channel 15 separately after an empty Pi1551 read. Reading the channel after every U0 would conflict with the immediate data handshake on a successful command. Error 30 can also mean a malformed command.
 
@@ -108,7 +108,7 @@ The [U0 driver](../src/drivers/sd.s) therefore bounds the first ACK wait. `NewDi
 
 The read hook replaces the DAV store at $927D. The write hook replaces $92E2–$92E8 after the six command bytes. Carry selects the continuation. On the first write ACK the overlay resumes at $92F9 with Y = 1 to sample STATUS for byte zero. Subsequent pairs use the original loop. Before this change I reproduced an indefinite wait at $92F4. The [smoke test](../tools/smoke.py) holds ACK high on both ports and checks the error code and port restoration.
 
-The ld65 maps `build/tcbm2sd-read.map` and `build/tcbm2sd-9-read.map` put the shared first-ACK code and counter at $957A–$95C0. This leaves 273 bytes at $95C1–$96D1 before the common tail. The overlay still takes 1746 bytes. The standard cartridge has 164 bytes free and the Magic Cart bank sizes are unchanged.
+The ld65 maps `build/tcbm2sd-read.map` and `build/tcbm2sd-9-read.map` put the shared first-ACK code and counter at $957A–$95C0. This leaves 273 bytes at $95C1–$96D1 before the common tail. The overlay still takes 1746 bytes. The standard cartridge has 282 bytes free and the Magic Cart bank sizes are unchanged.
 
 `make browser-test` runs the [transfer fixture](../src/tests/browser.s) directly against the two assembled overlays in xplus4 3.10 with the Pi1551 browser backend. On both #8 and #9 I got $21 for read, write and another read with no image. After `CD:A.D64` the same session wrote bytes $00–$FF to T1/S0 and read them back. The [test](../tools/browser-test.py) compares the entire disposable image with the expected result. The backend has no physical eject button or working VICE detach hook. This verifies recovery from an empty browser and leaves physical ejection and Arduino timing untested.
 
@@ -196,7 +196,7 @@ ChangeDiskDevice sends $0439 followed by quit ($0420). ExitTurbo preserves X on 
 
 ### Memory and verification
 
-The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $DF5F. The 856 transport bytes begin at ROM file offset $5F85 ($DF85). The assembled overlay executes at $9000–$96D1 and leaves the shared GEOS tail at $96D2 intact. Drive code at file offset $62DD maps at $E2DD, stages at $5306–$56ED and executes at $0300–$06E7. The ld65 maps build/iec1541.map and build/drive1541.map cover 1746 and 1000 bytes respectively. There are 24 bytes before the sector buffer at $0700.
+The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $DEE9. The 856 transport bytes begin at ROM file offset $5F0F ($DF0F). The assembled overlay executes at $9000–$96D1 and leaves the shared GEOS tail at $96D2 intact. Drive code at file offset $6267 maps at $E267, stages at $5306–$56ED and executes at $0300–$06E7. The ld65 maps build/iec1541.map and build/drive1541.map cover 1746 and 1000 bytes respectively. There are 24 bytes before the sector buffer at $0700.
 
 `make iec-test` runs the [1541 fixture](../tools/iec-test.py) on VICE 3.10 xplus4 with 64 KiB, DOS 325302-01+901229-05, true drive emulation, traps off and a fresh D64 per run. It covers C0 PAL #8, C2 NTSC #10 and C1 PAL #11. C1 PAL #9 was also tested separately. The monitor compared the uploaded drive bytes before decompression. It checked the BAM, name, slot, turbo flags and kernel integrity, then reloaded DeskTop. The [fixture](../src/tests/iec-test.s) wrote track 1 sector 0, verified it, deliberately changed one byte in RAM and received WR_VER_ERR. After stopping and restarting turbo it read back the original pattern. ToBASIC stopped the server and an ordinary DOS I command returned 00. After emulator exit the D64 matched the expected pattern and every other byte was unchanged. The silent-peer test in `make device-test` uses py65 and synthetic port inputs.
 
@@ -242,8 +242,8 @@ The [ROM map](rom.md#memory-map-and-reservations) includes a 55-byte 1571 instal
 
 | Model | Host file offset | Filesystem padding | Server file offset | Staging | Drive execution |
 |---|---|---:|---|---|---|
-| 1571 | $66FC | 18 | $6DCE | $4B06–$4CE0 | $0300–$04DA |
-| 1581 | $6FF5 (vectors), $6748 (shared transport), $7041 (filesystem) | 1 | $7456 | $7B06–$7D44 | $0300–$053E |
+| 1571 | $6686 | 18 | $6D58 | $4B06–$4CE0 | $0300–$04DA |
+| 1581 | $6F7F (vectors), $66D2 (shared transport), $6FCB (filesystem) | 1 | $73E0 | $7B06–$7D44 | $0300–$053E |
 
 See [BAM handling](bam.md#implemented-file-operations) for the independent GEOS file tests.
 

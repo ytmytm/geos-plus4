@@ -16,6 +16,24 @@ def staged_cpu():
     return cpu
 
 
+# Both browsers already have media. Accepting setup must leave them alone.
+for unit in (8, 9):
+    cpu = staged_cpu()
+    cpu.pc = labels["select"]
+    cpu.y = unit
+    cpu.memory[labels["setup"]] = 0x60  # RTS accepts the selected unit.
+    base = labels["profiles"]
+    cpu.memory[base:base+4] = [3, 3, 0, 0]
+    for _ in range(1000):
+        if cpu.pc == labels["initRAM"]:
+            break
+        assert cpu.pc < 0xff00, (unit, hex(cpu.pc))
+        cpu.step()
+    assert cpu.pc == labels["initRAM"]
+    assert cpu.memory[labels["bootUnit"]+1] == unit
+print("A/B browser boot proceeds from setup to RAM initialization without KERNAL I/O")
+
+
 def probe(replies, expected, busy=False, writes=0, unit=9):
     cpu = staged_cpu()
     m = cpu.memory

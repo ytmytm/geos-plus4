@@ -218,7 +218,6 @@ jiffy-test: pair $(XPLUS4)
 .PHONY: probe-test
 probe-test: cart
 	python3 tools/probe-test.py
-	python3 tools/mount-test.py
 
 .PHONY: mixed-build
 mixed-build: vice-build

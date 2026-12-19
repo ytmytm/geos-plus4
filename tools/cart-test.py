@@ -1,6 +1,6 @@
 """Boot one ROM in C0, C1 and C2. Check KEY and execute SYS from BASIC."""
 from pathlib import Path
-from setup_return import setup_return
+from setup_return import premount, setup_return
 from subprocess import run, STDOUT
 from tempfile import TemporaryDirectory
 from shutil import copyfile
@@ -14,7 +14,7 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
     work = Path("build") / slot
     work.mkdir(exist_ok=True)
     with TemporaryDirectory() as card:
-        copyfile("build/GEOS.D64", Path(card)/"GEOS.D64")
+        copyfile("build/GEOS.D64", Path(card)/"BOOT.D64")
         monitor = work / "boot.mon"
         if slot == "c0":
             image = rom.read_bytes()
@@ -29,6 +29,7 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
         # In C1/C2 the 3-PLUS-1 F1 definition precedes our key.
         commands = ["break $d90a", "g", "bank ram",
                     f'bsave "{keys}" 0 $055f $05e6', "bank default", "delete",
+                    premount(8),
                     f"> $055d $08 ${offset:02x}", setup_return()]
         for pc, name, begin, end in [(0x0900, "boot", 0x0900, 0xfcff),
                                      (0x51a8, "desktop", 0x8140, 0x815c),
