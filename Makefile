@@ -428,7 +428,7 @@ hannes-7f: cart
 .PHONY: hannes-stress hannes-stress-test
 hannes-stress:
 	mkdir -p build
-	ca65 src/tests/ram1541-stress.s -o build/stress.o
+	ca65 -D HANNES_P6 src/tests/ram1541-stress.s -o build/stress.o
 	ld65 -C src/tests/ram1541-stress.cfg build/stress.o -o build/STRESS.PRG -m build/stress.map -Ln build/stress.lbl
 	c1541 -format "stress,st" d64 build/STRESS.D64 -write build/STRESS.PRG stress
 

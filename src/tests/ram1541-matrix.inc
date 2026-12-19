@@ -24,11 +24,38 @@ matrix:
     sta screenOn
     LoadW rowPtr, display+5*40
     LoadW labelPtr, modes
-    ldx #79
-:   lda heading,x
-    sta display+3*40,x
-    lda legend,x
-    sta display+23*40,x
+    ; Write in ascending order so an alias exposes the last marker.
+    ldy #0
+:   tya
+    ora #$78
+    tax
+    jsr selectSettled
+    tya
+    ora #$30
+    sta $1000
+    sta $9100
+    iny
+    cpy #8
+    bne :-
+    ldy #0
+:   tya
+    ora #$78
+    tax
+    jsr selectSettled
+    lda $1000
+    sta display+40+32,y
+    lda $9100
+    sta display+80+32,y
+    iny
+    cpy #8
+    bne :-
+    ldx #HANNES_HOME
+    jsr selectSettled
+    ldx #4
+:   lda firstAddr,x
+    sta display+40+26,x
+    lda secondAddr,x
+    sta display+80+26,x
     dex
     bpl :-
 nextMode:
@@ -40,12 +67,8 @@ nextMode:
     ldy #9
     lda (labelPtr),y
     sta testMode
-    and #$41               ; bit 6 allows the TED-following $7C..$7F variant
-    beq :+
-    ora #$3e
-    bne setHome
-:   lda #$ff
-setHome:
+    iny
+    lda (labelPtr),y
     sta homeBank
     lda testMode
     and #2
@@ -72,7 +95,7 @@ setBuffer:
     sta delayHome
     lda testMode
     and #$40
-    ora #HANNES_FIRST
+    ora #$3c
     sta selector
     LoadB column, 13
 bankLoop:
@@ -121,7 +144,7 @@ cellResult:
     inc rowPtr+1
 :   clc
     lda labelPtr
-    adc #12
+    adc #13
     sta labelPtr
     bcc :+
     inc labelPtr+1
@@ -138,7 +161,7 @@ complete:
     sta $ff19
     ldx #3
 :   lda doneText,x
-    sta display+80+26,x
+    sta display+80+16,x
     dex
     bpl :-
 .export finished
@@ -229,7 +252,7 @@ bulkRead:
     iny
     bne bulkRead
 checkRead:
-    ldx #HANNES_HOME
+    ldx homeBank
     jsr selectSettled
 :   tya
     eor #$ff
@@ -346,8 +369,11 @@ pages: .byte $10,$40,$91,$f3
 .endrepeat
 symbols: .byte ".HW3R567"
 doneText: .byte "DONE"
+firstAddr: .byte "1000:"
+secondAddr: .byte "9100:"
+.segment "CODE"
 heading:
-    .byte "BANK         3C      3D      3E"
+    .byte "BANK         XC      XD      XE"
     .res 40-(*-heading),32
     .byte "HOME MODE    149F    149F    149F"
     .res 80-(*-heading),32
@@ -356,26 +382,27 @@ legend:
     .res 40-(*-legend),32
     .byte ". OK   H HOME 1   W WRITE 2   R READ 4"
     .res 80-(*-legend),32
+.segment "SITES"
 modes:
-    ; Nine screen codes, options, wait after selecting, wait after returning.
-    ; Option bits select $3F, slow clock, low buffer, page transfer, blank
-    ; screen and ($40) TED bank following. Waits 1..4 count NOPs.
-    .byte "FF NOW   ",0,0,0
-    .byte "3F NOW   ",1,0,0
-    .byte "FF SLOW  ",2,0,0
-    .byte "3F SLOW  ",3,0,0
-    .byte "FF LOW   ",4,0,0
-    .byte "3F LOW   ",5,0,0
-    .byte "FF BLANK ",16,0,0
-    .byte "FF +2    ",0,1,1
-    .byte "FF +8    ",0,4,4
-    .byte "FF OUT   ",0,24,0
-    .byte "FF HOME  ",0,0,24
-    .byte "FF WAIT  ",0,24,24
-    .byte "3F WAIT  ",1,24,24
-    .byte "FF LONG  ",0,255,255
-    .byte "3F LONG  ",1,255,255
-    .byte "FF PAGE  ",12,0,0
-    .byte "3F PAGE  ",13,0,0
-    .byte "7F 7C-7E ",$41,0,0
+    ; Nine screen codes, options, home selector, outbound and return waits.
+    ; $40 selects $7C..$7E. Bits 1..4 request slow clock, common buffer,
+    ; page transfer and screen blanking. Waits 1..4 count NOPs.
+    .byte "FF 3C-3E ",$00,$ff,0,0
+    .byte "3F 3C-3E ",$00,$3f,0,0
+    .byte "7F 3C-3E ",$00,$7f,0,0
+    .byte "FF 7C-7E ",$40,$ff,0,0
+    .byte "3F 7C-7E ",$40,$3f,0,0
+    .byte "7F 7C-7E ",$40,$7f,0,0
+    .byte "7F SLOW  ",$42,$7f,0,0
+    .byte "7F LOW   ",$44,$7f,0,0
+    .byte "7F BLANK ",$50,$7f,0,0
+    .byte "7F +2    ",$40,$7f,1,1
+    .byte "7F +8    ",$40,$7f,4,4
+    .byte "7F OUT   ",$40,$7f,24,0
+    .byte "7F HOME  ",$40,$7f,0,24
+    .byte "7F WAIT  ",$40,$7f,24,24
+    .byte "7F LONG  ",$40,$7f,255,255
+    .byte "7F PAGE  ",$4c,$7f,0,0
+    .byte "7F 3PAGE ",$0c,$7f,0,0
+    .byte "FF 7PAGE ",$4c,$ff,0,0
     .byte 0

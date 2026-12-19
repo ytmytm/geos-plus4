@@ -34,16 +34,18 @@ I now write markers in ascending selector order in the ROM too. I wait 2047 cycl
 
 `make hannes-stress` builds **build/STRESS.D64** and **build/STRESS.PRG**. **Save your work first. This overwrites home RAM and all 683 RAM1541 sectors.** Start cold outside GEOS, mount STRESS.D64 on #8, type `DLOAD"STRESS"` and then `RUN`. Wait for **DONE** on the third line and photograph the whole screen. A red border or an error on the second line does not stop the remaining tests. The BLANK row briefly turns the display off. Power off before the next GEOS test.
 
-I use the driver's [read and write loops](../src/hannes/ram-gates.inc) at $0100 with a home buffer at $F400. I write all 683 pages before reading any back, then repeat with inverted data. Even and odd bytes encode the page and selector respectively. The second line retains the first failure or OK. D means a data mismatch and H means the home guard changed. EX and RD give the expected and observed bytes.
+I use the driver's [read and write loops](../src/hannes/ram-gates.inc) at $0100 with a home buffer at $F400. The full test now selects $7C–$7E and returns through $7F, matching [geos7f.bin](#6502plus4-diagnostic-rom). I write all 683 pages before reading any back, then repeat with inverted data. Even and odd bytes encode the page and selector respectively. The second line retains the first failure or OK. D means a data mismatch and H means the home guard changed. EX and RD give the expected and observed bytes.
 
-On a physical 6502plus4 I saw `3C1000 H A5 10` before either pass completed. This reproduces a failure outside GEOS and TCBM. All three selectors use $10 at offset zero of their $1000 page in pass one. The result identifies the first check that failed. It cannot identify which write changed home RAM or prove a latch delay.
+In the previous version using $3C–$3E on a physical 6502plus4 I saw `3C1000 H A5 10` before either pass completed. This reproduces a failure outside GEOS and TCBM. All three selectors use $10 at offset zero of their $1000 page in pass one. The result identifies the first check that failed. It cannot identify which write changed home RAM or prove a latch delay.
 
-I then run [18 transfer variants](../src/tests/ram1541-matrix.inc) on the same screen. Each group covers the four pages starting at $1000, $4000, $9100 and $F300 in the indicated bank. I check the home guard immediately after each page write, verify the target after settling, then seed a separate pattern for the read. Each cell retains errors from four trials, except LONG which runs once.
+I next write markers through $78–$7F in ascending order at $1000 and $9100. The two strings at the upper right show the markers read back after settling. Expect 45674567 for four independent banks, 01234567 for eight and 77777777 with no switching. These are samples at two addresses.
+
+I then run [18 transfer variants](../src/tests/ram1541-matrix.inc) on the same screen. XC, XD and XE denote the three target selectors. Each group covers the four pages starting at $1000, $4000, $9100 and $F300 in the indicated bank. I check the home guard immediately after each page write, verify the target after settling, then seed a separate pattern for the read. Each cell retains errors from four trials, except LONG which runs once.
 
 | Row | What changes |
 |---|---|
-| FF or 3F | Return to home with $FF or $3F. The latter keeps the low cutoff and TED setting constant. |
-| NOW | Original per-byte sequence with no extra delay |
+| First six rows | Cross $3C–$3E and $7C–$7E with all three home selectors ($FF, $3F, $7F). The leftmost value is the home selector. No added delay. |
+| Remaining rows | Use $7C–$7E with $7F as home unless marked otherwise |
 | SLOW | Set TED $FF13 bit 1 for single clock speed |
 | LOW | Move the transfer buffer from $F400 to common RAM at $0200 |
 | BLANK | Clear the screen enable bit in $FF06 during the test |
@@ -51,13 +53,13 @@ I then run [18 transfer variants](../src/tests/ram1541-matrix.inc) on the same s
 | OUT, HOME | Add 133 CPU cycles only after selecting the expansion bank or only after returning home |
 | WAIT, LONG | Add 133 or 1288 CPU cycles in both directions, excluding TED stalls |
 | PAGE | Select once per page and transfer through common RAM at $0200 after settling |
-| 7F 7C-7E | Select $7C–$7E and return to $7F with bit 6 set |
+| 3PAGE, 7PAGE | Use PAGE with $3C–$3E returning to $7F, or $7C–$7E returning to $FF |
 
-A dot means success. H (1) means the home guard changed, W (2) means a write failed verification and R (4) means the read buffer differs. Digits combine these flags by addition. A green border at DONE requires both the full test and all cells to pass. A clean matrix covers only the sampled pages. It does not duplicate GEOS display timing, IRQs between transfers or every possible buffer alignment.
+A dot means success. H (1) means the home guard changed, W (2) means a write failed verification and R (4) means the read buffer differs. Digits combine these flags by addition. A green border at DONE requires both the full test and all cells to pass. Red can reflect a failure confined to the old selectors even if the full $7C–$7E test passed. Check OK and 2 OF 2 at the top first. A clean matrix covers only the sampled pages. It does not duplicate GEOS display timing, IRQs between transfers or every possible buffer alignment.
 
-I loaded STRESS.D64 on a PAL xplus4 3.10 emulated 1551. With 256 KiB both passes completed and all 216 cells were clean. Changing the first returned byte in the monitor gave `3C1000 D 10 55` and the matrix still completed. Without expansion the result was `3C1000 H A5 10` followed by H in every cell. I checked screenshots in all three cases. `make hannes-stress-test` runs the [linked code in py65](../tools/ram1541-stress-test.py) with synthetic aliases and directional delays at instruction boundaries.
+I loaded STRESS.D64 on a PAL xplus4 3.10 emulated 1551. With 256 KiB and 1 MiB both passes completed and all 216 cells were clean. The markers were 45674567 and 01234567 respectively. Changing the first returned byte in the monitor gave `7C1000 D 10 55` and the matrix still completed. Without expansion the result was `3C1000 H A5 10` followed by H in every cell. I checked screenshots in these cases. `make hannes-stress-test` runs the [linked code in py65](../tools/ram1541-stress-test.py) with synthetic aliases, directional delays at instruction boundaries and a model that mirrors writes to home when P6 is clear.
 
-The [standalone program](../src/tests/ram1541-stress.s) loads at $1001 and relocates its test and tables to $0200–$07D2, leaving 45 bytes below $0800 (build/stress.map). The matrix reuses the first page of the completed test as a buffer. The GEOS ROM is unchanged.
+The [standalone program](../src/tests/ram1541-stress.s) loads at $1001 and relocates its test and tables to $0200–$077C, leaving 131 bytes below $0800 (build/stress.map). The matrix reuses the first page of the completed test as a buffer. The GEOS ROM is unchanged.
 
 #### 6502plus4 diagnostic ROM
 

@@ -33,6 +33,13 @@ endline: .word 0
     .endrepeat
     inx
     bne :-
+    ldx #79
+:   lda heading,x
+    sta display+3*40,x
+    lda legend,x
+    sta display+23*40,x
+    dex
+    bpl :-
     jmp start
 
 .segment "TEST"
@@ -127,7 +134,7 @@ advance:
     cmp #$f3
     bcc nextPage
     ldx selector
-    cpx #$3e                ; 228 + 228 + 227 pages
+    cpx #HANNES_FIRST+2     ; 228 + 228 + 227 pages
     beq phaseDone
     cmp #$f4
     bcc nextPage
@@ -210,7 +217,7 @@ storeDigit:
     .include "ram1541-matrix.inc"
 .segment "SITES"
 caption:
-    .byte "BNADDR  E EX RD   RAM1541 STRESS"
+    .byte "BNADDR  E EX RD   7C-7E/7F   BANKS 78-7F"
 titleEnd:
-    .byte "0 OF 2 PASSES COMPLETE"
+    .byte "0 OF 2 PASSES"
 captionEnd:
