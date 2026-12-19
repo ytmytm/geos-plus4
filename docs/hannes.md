@@ -102,6 +102,16 @@ For each pair I write $33 to the left selector and $37 to the right, then revers
 
 The [program](../src/tests/hack37.s) loads at $1001 and relocates its test and tables to $0200–$04B5, leaving 842 bytes below $0800 (build/hack37.map). In PAL xplus4 with a true-drive 1551 I loaded the complete D64 on 64 KiB, 256 KiB and 1 MiB configurations. The first showed one window, the second four, the third eight. `make hack37-test` runs the [linked code in py65](../tools/hack37-test.py) with shorter sweeps and three pair trials. I model independent banks, HACK37, four banks, bad reads at $1000 and $9100, a single corrupted byte and an intermittent read.
 
+#### STRESS512
+
+On the physical 6502plus4 I saw `45674567 / ?1230123` on $78–$7F and `01?-4567 / 012-4567` with $7B skipped. The first bad read was $02 instead of $ED at $78:$1000. Both $70–$77 and $F8–$FF returned `01234567` in both directions. All pairs gave 37/37. A fixed HACK37 alias does not explain these results. The order of the tests could matter.
+
+**Save everything first. This destroys home RAM and RAM disks.** Run `make stress512`, mount build/STRESS512.D64 on #8 at cold power-on, then enter `DLOAD"STRESS512"` and `RUN`. Photograph the entire screen after DONE and power off. I test $70, $78, $30, $78, $70 and $30 in that order. The second half inverts the patterns. Each round uses the GEOS page movers to write all 1366 RAM1571 pages and the 230 remaining cache pages before reading back. I check the memory used by the cache here, not the LRU algorithm.
+
+W and R show progress. Read the dots only after DONE. H means the home guard changed, D means the retrieved data differed. Each row keeps the first failing selector, address, error, expected and actual bytes. The last three pairs compare home selectors with $FF at $9100. A shared location gives 73 and distinct locations give 37. For the experimental mapping I need seven dots on both 70–77 rows and 73 under 77/FF.
+
+The code and tables occupy $0200–$0440 (959 bytes free below $0800, build/stress512.map). In PAL xplus4 with a true-drive 1551 I loaded the D64 on 256 KiB and saw H in all rows. On 1 MiB I saw all dots and 37, 73, 37. That model decodes bit 3, so $77 is a separate bank there.
+
 #### Cold boot diagnostic
 
 `make hannes-diagnostic` produces **build/geos256.bin**, a separate 32 KiB ROM. I test only $3C–$3F and disable expansion allocation if those four fail. Use GEOS in C1 and Parobek in C2, a mounted D71 or D81 on A, RAM1541 on B, KEYBOARD and cache off. Start cold. If startup stalls, record the last steady border color. Fast transitions can be invisible.

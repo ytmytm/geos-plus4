@@ -436,6 +436,13 @@ hannes-stress:
 hannes-stress-test: hannes-stress
 	python3 tools/ram1541-stress-test.py
 
+.PHONY: stress512
+stress512:
+	mkdir -p build
+	ca65 src/tests/stress512.s -o build/stress512.o
+	ld65 -C src/tests/ram1541-stress.cfg build/stress512.o -o build/STRESS512.PRG -m build/stress512.map -Ln build/stress512.lbl
+	c1541 -format "stress512,st" d64 build/STRESS512.D64 -write build/STRESS512.PRG stress512
+
 .PHONY: hack37 hack37-test
 hack37:
 	mkdir -p build
@@ -516,6 +523,7 @@ help:
 		'  check         Check the reference build (default)' \
 		'  hannes-diagnostic  Build geos256.bin with bank limit and boot progress colors' \
 		'  cart-6502plus4  Build both 32 KiB ROMs including geos-6502plus4.bin' \
+		'  stress512      Build destructive RAM1571 + cache test for 6502plus4' \
 		'  hannes-stress  Run the RAM1541 transfer matrix outside GEOS (destructive)' \
 		'  hack37        Test eight Hannes selectors and the bank 3/7 alias (destructive)' \
 		'  hannes-delay  Build the standalone Hannes timing probe (PRG and D64)' \
