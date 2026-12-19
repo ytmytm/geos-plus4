@@ -37,11 +37,13 @@ Setup remembers the last accepted choices in RAM. Without a usable saved selecti
 | IEC 1571 in double-sided mode | D71 | #8–11 |
 | IEC 1581 | D81 | #8–11 |
 | 1551 or Pi1551 in 1551 mode | 35-track disk or D64 | TCBM #8 or #9 |
-| TCBM2SD protocol | `GEOS.D64` in the startup directory | TCBM #8 or #9 |
+| TCBM2SD or Pi1551 browser | D64. Booting here requires `GEOS.D64` in the current directory. | TCBM #8 or #9 |
 
 **SD2IEC setup.** Mount a working copy of GEOS.D64, GEOS.D71 or GEOS.D81 before starting the ROM. Setup displays the detected format. Press **S** to enable the shared cache if Hannes memory is available. After Next or Previous, reopen the disk before accessing files. Keep the same image format and disable caching for images with identical checked metadata. Restart setup when switching formats. The [GEOS fastloader](drivers.md#sd2iec-compatibility) requires firmware built with CONFIG_LOADER_GEOS. No firmware patch is required. All three formats passed simulated AVR and Plus/4 tests. Physical timing, firmware variants and SD card writes still need testing. Use disposable images.
 
 The ROM supplies the turbo code, including TDISK for the 1551. Both parallel ports are detected independently. Two drives may use the same protocol or different ones. On a TCBM2SD mount error, check the DOS status, then press **Return** to retry or choose another drive.
+
+When booting from another drive, a detected [empty browser](drivers.md#empty-image-slot-on-tcbm2sd) stays available. A missing first block acknowledgement now returns a disk error on writes as well as reads.
 
 GEOS has four slots, A–D (#8–11). DeskTop has three icons. With A, B and C present, drag C onto A or B, or press **Shift + Commodore + A** or **B**. With three drives this exchanges the two. With four, the fourth drive moves into C and the displaced drive goes to D. For example, dragging C onto A changes ABCD to CBDA. Keep IEC #16 free for the temporary address. TCBM devices keep their physical ports. If A, B or C is missing, **Shift + Commodore + A–D** selects a populated slot directly. See [DeskTop drive selection](desktop.md#restoring-the-lower-c-icon).
 

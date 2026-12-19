@@ -199,6 +199,10 @@ renumber-test: check tdisk
 device-test: cart
 	python3 tools/device-test.py
 
+.PHONY: browser-test
+browser-test: pair vice-build
+	python3 tools/browser-test.py $(PI1551)/build/vice-browser/xplus4
+
 .PHONY: dual-build dual-test
 dual-build: vice-build
 	python3 tools/dual-build.py "$(VICE_BUILD)"

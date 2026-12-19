@@ -100,9 +100,27 @@ This tests U0 reads and runtime selection on two emulated ports. It leaves boot 
 
 ### Empty image slot on TCBM2SD
 
-DeskTop tries to read an enabled B during initialization. In the Pi1551 browser with no image mounted, U0 does not start a fast block transfer. The reference loop at $9281 polls forever. The [runtime overlay](../src/drivers/sd.s) redirects the DAV store at $927D (PRG offset $027F) into previously unused space at $957A–$95A3. Both ports use the same indexed startup code. The byte loop remains unchanged. The ld65 maps build/tcbm2sd-read.map and build/tcbm2sd-9-read.map leave 302 bytes at $95A4–$96D1 before the common tail.
+Startup detects a device and the block driver checks for usable media on access. The channel 15 banner identifies the protocol. It does not say whether an image is mounted. [The boot loader](../src/boot/cart.s) sends `CD:GEOS.D64` only to a selected browser boot drive. When booting C, an empty browser on A or B stays configured and can accept an image later. A responding TPI still occupies its port.
 
-After 65536 unsuccessful first-ACK polls the routine restores port A output and DAV high and returns NO_SYNC ($21) in X. The smoke test holds ACK high on each port. This covers a missing data phase after command delivery. A stalled command, a drive disappearing mid-sector and write timeouts remain open. The wait budget needs hardware validation.
+Both Arduino (`tcbm2sd.ino`, revision 19b1cd4) and Pi1551 (23354f2, `ParseU0` and `HandleU0Command`) require an image for block U0. Without one, they set DOS error 30 and skip the fast transfer. I confirmed `30,SYNTAX ERROR,00,00` by reading channel 15 separately after an empty Pi1551 read. Reading the channel after every U0 would conflict with the immediate data handshake on a successful command. Error 30 can also mean a malformed command.
+
+The [U0 driver](../src/drivers/sd.s) therefore bounds the first ACK wait. `NewDisk` alone succeeds. `OpenDisk` calls GetDirHead and propagates the read error. A missing first ACK on ReadBlock, WriteBlock or VerWriteBlock returns X = $21 (NO_SYNC) after 65,536 polls. This means no transfer started. It cannot distinguish an empty slot from a slow or unresponsive device. The timeout clears the data latch, restores port A as output and raises DAV. The command phase and later bytes still have unbounded waits.
+
+The read hook replaces the DAV store at $927D. The write hook replaces $92E2–$92E8 after the six command bytes. Carry selects the continuation. On the first write ACK the overlay resumes at $92F9 with Y = 1 to sample STATUS for byte zero. Subsequent pairs use the original loop. Before this change I reproduced an indefinite wait at $92F4. The [smoke test](../tools/smoke.py) holds ACK high on both ports and checks the error code and port restoration.
+
+The ld65 maps `build/tcbm2sd-read.map` and `build/tcbm2sd-9-read.map` put the shared first-ACK code and counter at $957A–$95C0. This leaves 273 bytes at $95C1–$96D1 before the common tail. The overlay still takes 1746 bytes. The standard cartridge has 164 bytes free and the Magic Cart bank sizes are unchanged.
+
+`make browser-test` runs the [transfer fixture](../src/tests/browser.s) directly against the two assembled overlays in xplus4 3.10 with the Pi1551 browser backend. On both #8 and #9 I got $21 for read, write and another read with no image. After `CD:A.D64` the same session wrote bytes $00–$FF to T1/S0 and read them back. The [test](../tools/browser-test.py) compares the entire disposable image with the expected result. The backend has no physical eject button or working VICE detach hook. This verifies recovery from an empty browser and leaves physical ejection and Arduino timing untested.
+
+I also booted the 32 KiB ROM in C1 on a PAL 64 KiB Plus/4 in xplus4 3.10. I selected C in setup with a disposable GEOS.D64 on a true-drive 1541 at #10. I left the Pi1551 browser in its card directory. All three cases reached DeskTop MainLoop ($C2F6). The profile bytes below are from $CEDC–$CEDF at DeskTop entry. The current drive is $8489 at MainLoop.
+
+| Empty browser ports | Profiles A–D | Current drive | Subsequent OpenDisk calls |
+|---|---|---|---|
+| A | `03 00 01 00` | C | A $21, C $00, A $21 |
+| B | `00 03 01 00` | C | B $21, C $00, B $21 |
+| A and B | `03 03 01 00` | A | A $21, B $21, C $00, A $21 |
+
+A current drive number alone does not establish that the volume is readable. In a separate experiment I added a timed unmount to a local copy of the Pi1551 test adapter. After a successful read on #8 I closed the files, deactivated the image, cleared the mounted path and reset the browser bus between commands. Two subsequent reads and a write returned $21. This simulates the protocol state after eject. The stock adapter ignores VICE detach and does not run the OLED menu that handles a parent-directory request.
 
 ### Mixed TCBM pair
 
