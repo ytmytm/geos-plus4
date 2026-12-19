@@ -29,6 +29,8 @@ online:
     bne absent
     lda #2                  ; Pi1551 starts with 00. UI would eject Arduino media.
     jsr readStatus
+    jsr arduinoSyntax
+    beq confirmArduino
 identify:
     lda $0800
     cmp #'7'
@@ -44,6 +46,9 @@ identify:
     bpl :-
     lda #PROFILE_1551
     rts
+absent:
+    lda #0
+    rts
 dos: .byte "73,CBM DOS V2.6 TDISK,00,00",0
 dosEnd:
 trySD:
@@ -58,10 +63,8 @@ scan:
     iny
     cpy #7
     bne :-
+browser:
     lda #PROFILE_SD
-    rts
-absent:
-    lda #0
     rts
 nextByte:
     inx
@@ -69,6 +72,30 @@ nextByte:
     rts
 signature: .byte "TCBM2SD"
 query: .byte "U9"
+
+; After CD the Arduino banner is gone. Like Parobek, try reading $C000
+; on the parallel device only. A 1551 returns data instead of DOS text.
+confirmArduino:
+    lda #5
+    ldx #<readROM
+    ldy #>readROM
+    jsr openStatus
+    jsr arduinoSyntax
+    beq browser
+    bne absent
+readROM: .byte "M-R", $00, $c0
+
+; Require the complete Arduino reply on both U9 and M-R, including spaces.
+arduinoSyntax:
+    ldx #0
+:   lda $0800,x
+    cmp syntax,x
+    bne :+
+    inx
+    cmp #0
+    bne :-
+:   rts
+syntax: .byte "30, SYNTAX ERROR,00,00",0
 
 readStatus:
     ldx #<query

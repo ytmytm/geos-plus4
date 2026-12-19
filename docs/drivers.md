@@ -108,7 +108,7 @@ The [U0 driver](../src/drivers/sd.s) therefore bounds the first ACK wait. `NewDi
 
 The read hook replaces the DAV store at $927D. The write hook replaces $92E2–$92E8 after the six command bytes. Carry selects the continuation. On the first write ACK the overlay resumes at $92F9 with Y = 1 to sample STATUS for byte zero. Subsequent pairs use the original loop. Before this change I reproduced an indefinite wait at $92F4. The [smoke test](../tools/smoke.py) holds ACK high on both ports and checks the error code and port restoration.
 
-The ld65 maps `build/tcbm2sd-read.map` and `build/tcbm2sd-9-read.map` put the shared first-ACK code and counter at $957A–$95C0. This leaves 273 bytes at $95C1–$96D1 before the common tail. The overlay still takes 1746 bytes. The standard cartridge has 282 bytes free and the Magic Cart bank sizes are unchanged.
+The ld65 maps `build/tcbm2sd-read.map` and `build/tcbm2sd-9-read.map` put the shared first-ACK code and counter at $957A–$95C0. This leaves 273 bytes at $95C1–$96D1 before the common tail. The overlay still takes 1746 bytes. The standard cartridge has 217 bytes free and the Magic Cart bank sizes are unchanged.
 
 `make browser-test` runs the [transfer fixture](../src/tests/browser.s) directly against the two assembled overlays in xplus4 3.10 with the Pi1551 browser backend. On both #8 and #9 I got $21 for read, write and another read with no image. After `CD:A.D64` the same session wrote bytes $00–$FF to T1/S0 and read them back. The [test](../tools/browser-test.py) compares the entire disposable image with the expected result. The backend has no physical eject button or working VICE detach hook. This verifies recovery from an empty browser and leaves physical ejection and Arduino timing untested.
 
@@ -196,7 +196,7 @@ ChangeDiskDevice sends $0439 followed by quit ($0420). ExitTurbo preserves X on 
 
 ### Memory and verification
 
-The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $DEE9. The 856 transport bytes begin at ROM file offset $5F0F ($DF0F). The assembled overlay executes at $9000–$96D1 and leaves the shared GEOS tail at $96D2 intact. Drive code at file offset $6267 maps at $E267, stages at $5306–$56ED and executes at $0300–$06E7. The ld65 maps build/iec1541.map and build/drive1541.map cover 1746 and 1000 bytes respectively. There are 24 bytes before the sector buffer at $0700.
+The [ROM map](rom.md#memory-map-and-reservations) places the 38-byte installer at $DF2A. The 856 transport bytes begin at ROM file offset $5F50 ($DF50). The assembled overlay executes at $9000–$96D1 and leaves the shared GEOS tail at $96D2 intact. Drive code at file offset $62A8 maps at $E2A8, stages at $5306–$56ED and executes at $0300–$06E7. The ld65 maps build/iec1541.map and build/drive1541.map cover 1746 and 1000 bytes respectively. There are 24 bytes before the sector buffer at $0700.
 
 `make iec-test` runs the [1541 fixture](../tools/iec-test.py) on VICE 3.10 xplus4 with 64 KiB, DOS 325302-01+901229-05, true drive emulation, traps off and a fresh D64 per run. It covers C0 PAL #8, C2 NTSC #10 and C1 PAL #11. C1 PAL #9 was also tested separately. The monitor compared the uploaded drive bytes before decompression. It checked the BAM, name, slot, turbo flags and kernel integrity, then reloaded DeskTop. The [fixture](../src/tests/iec-test.s) wrote track 1 sector 0, verified it, deliberately changed one byte in RAM and received WR_VER_ERR. After stopping and restarting turbo it read back the original pattern. ToBASIC stopped the server and an ordinary DOS I command returned 00. After emulator exit the D64 matched the expected pattern and every other byte was unchanged. The silent-peer test in `make device-test` uses py65 and synthetic port inputs.
 
@@ -242,8 +242,8 @@ The [ROM map](rom.md#memory-map-and-reservations) includes a 55-byte 1571 instal
 
 | Model | Host file offset | Filesystem padding | Server file offset | Staging | Drive execution |
 |---|---|---:|---|---|---|
-| 1571 | $6686 | 18 | $6D58 | $4B06–$4CE0 | $0300–$04DA |
-| 1581 | $6F7F (vectors), $66D2 (shared transport), $6FCB (filesystem) | 1 | $73E0 | $7B06–$7D44 | $0300–$053E |
+| 1571 | $66C7 | 18 | $6D99 | $4B06–$4CE0 | $0300–$04DA |
+| 1581 | $6FC0 (vectors), $6713 (shared transport), $700C (filesystem) | 1 | $7421 | $7B06–$7D44 | $0300–$053E |
 
 See [BAM handling](bam.md#implemented-file-operations) for the independent GEOS file tests.
 
