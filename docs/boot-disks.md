@@ -1,0 +1,51 @@
+# GEOS Plus/4 boot disks
+
+All three images contain the patched DeskTop, six input drivers, GeoPaint and GeoWrite. Use a writable copy. Keep a second disk for large documents.
+
+| Image | Files | Used data blocks | Free data blocks | Highlights |
+|---|---:|---:|---:|---|
+| GEOS.D64 | 17 | 600 | 64 | Tastatur II, Lyrik, preferences and printer tools |
+| GEOS.D71 | 38 | 1264 | 64 | Also GEOS DEMO, Rechner, Foto-Manager, Notizblock and printer drivers |
+| GEOS.D81 | 240 | 2994 | 166 | All 233 selected originals, including fonts, artwork, printer drivers and source files |
+
+## Selection and verification
+
+I use the [eight original disk sides](../reference/plus4/4disks) in order from 1A, 1B through 4A, 4B. These are GEOS 3.52 disks. I keep the patched 3.53 DeskTop and the six current input files first. I exclude the original `DESK TOP`, `GEOS 3.52`, `GEOS BOOT`, `GEOS KERNAL` and `TDISK 1551`. The ROM supplies the boot and drive code.
+
+The [builder](../tools/disk-library.py) keeps the first file with each name in directory order. It skips any file that would leave fewer than 64 free data blocks, then tries the next file. For example, GEOS DEMO uses 503 blocks. It fits on D71 and D81. On D64 skipping it leaves room for GeoWrite from 2A. A later copy never replaces the first one.
+
+`make pair` and `make release` write `build/GEOS.D64.tsv`, `build/GEOS.D71.tsv` and `build/GEOS.D81.tsv`. Each row gives the source, block count and file name. `build/disk-duplicates.tsv` lists all 30 repeated entries. The ZIP contains only the three images. Tests that need fixed icon positions, a missing GeoWrite on the destination or the Rechner accessory on D64 use separate images under `build/fixtures/`.
+
+I count actual sectors, including the info block and VLIR index. The 2A directory reports six blocks for DRUCKERWAHL, which uses seven. The first copy on 1A has the correct count. On 3B the Roma_GE entry says 32803 blocks ($8023). Its chains occupy 35 blocks ($0023), the count written to D81. The originals stay unchanged.
+
+The builder reads every output file back, compares the directory metadata, info block and logical contents of every record, checks for cross-linked sectors and verifies BAM counts and the free-space reserve. I tested saving, finding, reading and deleting a 509-byte file in xplus4 on all three formats. On D81 the new entry follows the 240 supplied files, beyond the [former directory limit](drivers.md#sequential-file-round-trip). I also tested loading GeoWrite from each image under JiffyDOS. I have not run every application or tested the printer drivers on hardware.
+
+## Differences between copies
+
+I compared each later copy with the first one, ignoring relocated sector addresses and padding past the end of data. Info means the GEOS info block. Record numbers and byte offsets start at zero. A byte difference alone does not establish which copy is correct.
+
+| File | First | Later | Differences |
+|---|---|---|---|
+| GeoWrite | 2A | 4A | Two bytes. Record 0 at $FD changes from $2F to $AF. Record 4 at $6F1 changes from $11 to $91. |
+| GEOPAINT | 1A | 2B | Same records. Six info bytes differ and the later copy is locked. |
+| Voreinstellung | 1A | 2A | Same data, 55 info bytes differ. |
+| DRUCKERWAHL | 1A | 2A | Same data, 23 info bytes differ and the directory count is wrong on 2A. |
+| PAD COLOR MGR | 1A | 2A | One byte at $7EF changes from $65 to $A5. |
+| Preferences.+/4 | 1A | 2A, 2B | Seven and six data bytes respectively, plus timestamps. |
+| University_GE | 2A | 3B | One byte each in records 10 and 24, two info bytes and the timestamp. |
+| Printer Creator | 3A | 4B | One byte at $7EF changes from $98 to $18. |
+| Anleitung | 3A | 4B | One info byte, one byte in record 0 and 26 bytes in record 1. |
+| `*FX-800/1000` | 3A | 4B | Eight data bytes at $1E9–$1EF and $225. |
+| CITIZEN 120 D | 3A | 4B | The first two bytes change from $4C $F2 to $02 $04. |
+
+Four copies match exactly after relocation. MPS-803 SD on 4A matches 2A. LC-10 OPTI, Printer Edit and SELECT PRINTER on 4B match 3A.
+
+### Excluded system files
+
+| File | First | Later | Differences |
+|---|---|---|---|
+| GEOS 3.52 | 1A | 2A | Same data, 60 info bytes differ. |
+| GEOS BOOT | 1A | 2A | Two data bytes at $22–$23. |
+| GEOS KERNAL | 1A | 2A | 6421 bytes in record 0. |
+| DESK TOP | 1A | 1B, 2A, 2B, 4A | All four differ in the timestamp, info and records 2, 4 and 5. Record 0 also differs on 1B and 2B. Record 1 also differs on 2A. |
+| TDISK 1551 | 1A | All other sides | The info and timestamp differ. Only 3B and 4B also differ in the data, by one and 57 bytes respectively. See [TDISK checksums](devices.md#1551-and-tdisk). |

@@ -9,7 +9,7 @@ Run `make` followed by a target from the repository root. Plain `make` runs `che
 | Target | Result |
 |---|---|
 | `release` | [Four ZIPs and SHA256SUMS](publishing.md) in `build/release/assets/`. Runs locally without GitHub access. |
-| `pair` | Standard ROM, paired D64/D71/D81 boot disks, six input CVTs and `build/pair.sha256` |
+| `pair` | Standard ROM, [D64/D71/D81 boot disks and file reports](boot-disks.md), six input CVTs and `build/pair.sha256` |
 | `cart` | Standard 32 KiB ROM in `build/geos.bin` and [linker maps](rom.md#memory-map-and-reservations) |
 | `magic64` | Four-bank Magic Cart image and a padded copy for VICE |
 | `magic128` | Eight-bank Magic Cart image with DeskTop in ROM |

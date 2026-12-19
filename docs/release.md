@@ -74,8 +74,7 @@ Build the ROM and disks together with `make pair` using the [local source files]
 
 * `build/geos.bin` contains both 16 KiB halves. See the [linker map and space budget](rom.md#memory-map-and-reservations).
 * For [Magic Cart](rom.md#magic-cart), run `make magiccart`. Use `build/magic128.bin` for a 27C010 or `build/magic64.bin` for a compatible four-bank implementation. Select the default $FDFE register. Launch xplus4 with `make magic` or `make magic MAGIC=64`.
-* `build/GEOS.D64` uses the clean Plus/4 disk with the patched application. The [D64 builder](../tools/bootdisk.py) checks the full extracted CVT.
-* `build/GEOS.D71` and `build/GEOS.D81` contain DeskTop and the six input files. The [native builder](../tools/native-disks.py) compares the CVT after normalizing relocated links at offsets 1–2 and 19–20.
+* The [boot disks](boot-disks.md) all include the patched DeskTop, GeoPaint, GeoWrite and six input drivers. D64 has 17 files and D71 has 38, with 64 blocks free on each. D81 has 240 files and 166 blocks free. I kept the first occurrence of each name from the eight original sides, excluding the obsolete system files. See the [comparison of copies](boot-disks.md#differences-between-copies).
 * `build/input/*.cvt` contains the six Plus/4 input files. The [builder](../tools/input-files.py) reads back all six on each format and checks the directory entry, info block and code.
 
 Use this DeskTop on return volumes for the standard ROM and Magic64. The original can overwrite kernel code when displaying D and hang when leaving for BASIC with an IEC partner. Data disks need no system files.

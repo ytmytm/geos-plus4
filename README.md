@@ -22,7 +22,7 @@ For a packaged release, download `geos-plus4-bootdisks.zip` and one ROM archive 
 
 For the source, use **Code → Download ZIP** on GitHub or clone the repository. The [build instructions](#build-from-source) produce the ROM and disk images locally. If you already have matching images, skip to [first boot](#first-boot).
 
-For a first run, choose **`geos.bin` and `GEOS.D64`**. The D64 includes DeskTop, geoWrite and geoPaint. The D71 and D81 boot images contain DeskTop and the six input drivers.
+For a first run, choose **`geos.bin` and `GEOS.D64`**. All three [boot images](docs/boot-disks.md) include DeskTop, six input drivers, GeoWrite and GeoPaint. D71 adds GEOS DEMO and desk accessories. D81 holds the full selection from all eight original disk sides. Each image leaves at least 64 blocks free.
 
 | ROM image | Where it goes | What the boot disk supplies |
 |---|---|---|
