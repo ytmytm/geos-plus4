@@ -154,6 +154,10 @@ The native overlays now agree on four bytes at $96CE–$96D1 immediately before 
 
 `make icon-copy-test` uses xplus4 3.10, C1, Hannes 256 KiB and shadow enabled. It replaces joystick polling with decoded pointer edges in the GEOS event loop. Click DESK TOP, wait past the double-click interval, click it again to pick it up, then click B. The test checks $71 transitions from $80 to $C0 to zero, saves screenshots and extracts the result with c1541 after exit. The original D64 on 1541 A remains byte-identical. On 1551, 1571 and 1581 B the header and all six VLIR records match. Directory links relocate and padding after a record's EOF can contain old buffer bytes. Only the logical payload counts toward the comparison.
 
+### D81 to RAM1541 on 6502plus4
+
+On a physical 6502plus4 detected as 256 KiB, the empty RAM1541 showed 166 KiB free but DeskTop reported a full disk when copying DESK TOP or KOALAPAD from D81. I could not reproduce this in PAL xplus4 3.10. In `make ram-copy-test` I boot the paired D81 on Pi1551 browser A with 256 KiB Hannes, GEOS C1 and Parobek VIA C2. I drag DESK TOP and then KOALAPAD onto B and open it. The directory shows both entries (120 and 3 blocks) and 135 KiB free. The test checks the directory and leaves a screenshot at `build/ram-copy/open.png`. It does not verify each copied byte or model the physical bank latch.
+
 ### Why dragging an icon could crash IEC
 
 The Plus/4 sprite engine stores the background under the pointer and the dragged icon. The address table at $8F7B gives $FF40 and $FF94 for sprites 0 and 1. Each can save 21 rows of four bytes. A VICE store trace caught the self-modifying STA at $8E1C writing the second background through $FFE7. The restore path uses ORA at $8EA9. A boot trace with only the pointer visible missed this conflict.

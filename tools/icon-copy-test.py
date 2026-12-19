@@ -1,6 +1,7 @@
 """Drive the DeskTop event loop through select, pick up and drop."""
 from pathlib import Path
 from vice_cart import launch_key
+from desktop_drag import pointer_steps
 from subprocess import run, STDOUT
 import sys
 from setup_return import setup_return
@@ -49,14 +50,7 @@ flags = []
 for unit, (kind, image) in enumerate(drives, 8):
     flags += [f"+trapdevice{unit}", f"-drive{unit}type", kind,
               f"-drive{unit}truedrive", f"-{unit}", image.resolve()]
-commands += [setup_return("S"), "break $c2f6", "g", "delete", "> $fb86 $60", "> $fb83 $60"]
-for name, x, y in steps:
-    (work/f"{name}.bin").unlink(missing_ok=True)
-    for button in (0, 128):
-        commands += [f"> $0039 $20 ${x%256:02x} ${x//256:02x} ${y:02x}",
-                     f"> $8505 ${button:02x}", "break $c2f6", "g", "delete",
-                     "break $c2f6", "ignore 1 130", "g", "delete"]
-    commands += [f'screenshot "{work}/{name}.png" 2', f'bsave "{work}/{name}.bin" 0 $0070 $0072']
+commands += [setup_return("S"), *pointer_steps(work, steps)]
 commands += [f'bsave "{work}/prefs.bin" 0 $ffed $fff5']
 monitor = work/"copy.mon"
 monitor.write_text("\n".join(commands+["quit", ""]))

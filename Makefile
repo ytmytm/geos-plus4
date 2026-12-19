@@ -412,6 +412,11 @@ native-file-test: pair
 	python3 tools/file-test.py "$(XPLUS4)" 9
 
 .PHONY: icon-copy-test
+.PHONY: ram-copy-test
+ram-copy-test: pair vice-build
+	python3 tools/parobek-crt.py
+	python3 tools/ram-copy-test.py $(PI1551)/build/vice-browser/xplus4
+
 icon-copy-test: pair
 	python3 tools/icon-copy-test.py "$(XPLUS4)" 1571 --reverse
 	python3 tools/icon-copy-test.py "$(XPLUS4)" 1551
