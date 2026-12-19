@@ -6,6 +6,7 @@ out = Path("build")
 sources = Path("reference/plus4/4disks")
 skip = {"GEOS 3.52", "GEOS BOOT", "GEOS KERNAL", "DESK TOP", "TDISK 1551"}
 reserve = 64
+d64_printers = ["MPS-803 SD", "MPS-803 DD", "MPS-801"]
 side = [21]*17 + [19]*7 + [18]*6 + [17]*5
 
 
@@ -196,6 +197,8 @@ for ext in ("D64", "D71", "D81"):
     for name, (source, file) in library.items():
         if name in skip or len(free) < file.blocks:
             continue
+        if ext == "D64" and (source > "2A" or file.entry[22] == 9):
+            continue  # Install the selected printers together on page three.
         # DeskTop can display only 18 directory sectors. Keep the printer
         # selection from the first two disks, plus all other file types.
         if ext == "D81" and source > "2B" and file.entry[22] == 9:
@@ -205,15 +208,28 @@ for ext in ("D64", "D71", "D81"):
         disk.append(len(files), file, free)
         files.append(file)
         rows.append(f"{source}\t{file.blocks}\t{name}")
+    expected_free = reserve + len(free)
+    if ext == "D64":
+        # Only these drivers may use part of the working space.
+        space = list(disk.free())
+        for name in d64_printers:
+            source, file = library[name]
+            disk.append(len(files), file, space)
+            files.append(file)
+            rows.append(f"{source}\t{file.blocks}\t{name}")
+            expected_free -= file.blocks
     if len(files) % 8 == 0:
         disk.extend_directory()  # First save can use a slot without growing the directory.
     path.write_bytes(disk.data)
     check = Disk(path)
-    assert check.read() == files
+    restored = check.read()
+    assert restored == files
+    if ext == "D64":
+        assert [f.name for f in restored if f.entry[22] == 9] == d64_printers
     remaining = list(check.free())
-    assert len(remaining) == reserve + len(free)
+    assert len(remaining) == expected_free
     assert len(files) == len({f.name for f in files}) <= 18*8
-    assert (len(files), len(remaining)) == {"D64": (17, 64), "D71": (38, 64), "D81": (72, 1014)}[ext]
+    assert (len(files), len(remaining)) == {"D64": (19, 51), "D71": (38, 64), "D81": (72, 1014)}[ext]
     assert sum(f.blocks for f in files) + len(remaining) == {"D64": 664, "D71": 1328, "D81": 3160}[ext]
     (out/f"{path.name}.tsv").write_text("\n".join(rows)+"\n")
     print(f"{path.name}: {len(files)} files, {len(remaining)} blocks free")

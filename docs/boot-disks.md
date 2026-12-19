@@ -4,7 +4,7 @@ All three images contain the patched DeskTop, six input drivers, GeoPaint and Ge
 
 | Image | Files | Used data blocks | Free data blocks | Highlights |
 |---|---:|---:|---:|---|
-| GEOS.D64 | 17 | 600 | 64 | Tastatur II, Lyrik, preferences and printer tools |
+| GEOS.D64 | 19 | 613 | 51 | Tastatur II, Lyrik, preferences and three MPS drivers |
 | GEOS.D71 | 38 | 1264 | 64 | Also GEOS DEMO, Rechner, Foto-Manager, Notizblock and printer drivers |
 | GEOS.D81 | 72 | 2146 | 1014 | Fonts, artwork, 17 printer drivers and source files |
 
@@ -12,9 +12,11 @@ All three images contain the patched DeskTop, six input drivers, GeoPaint and Ge
 
 I use the [eight original disk sides](../reference/plus4/4disks) in order from 1A, 1B through 4A, 4B. These are GEOS 3.52 disks. I keep the patched 3.53 DeskTop and the six current input files first. I exclude the original `DESK TOP`, `GEOS 3.52`, `GEOS BOOT`, `GEOS KERNAL` and `TDISK 1551`. The ROM supplies the boot and drive code.
 
+On D64 I select applications and data through side 2A, then use part of the 64-block reserve for the three printer drivers from 2A. Page 3 lists `MPS-803 SD`, `MPS-803 DD` and `MPS-801` in that order. They occupy 16 blocks together.
+
 On D81 I keep printer drivers (GEOS type 9) from 1A–2B only. All 17 come from 2A. I omit 96 from 3A and 72 from 4B while retaining the other file types, including Printer Creator, Printer Edit and printer source files. The 72 entries occupy nine pages in DeskTop. A tenth page is empty and ready for the first save. [DeskTop can display at most 18 pages](desktop.md#why-desktop-showed-only-144-files-on-d81).
 
-The [builder](../tools/disk-library.py) keeps the first file with each name in directory order. It skips any file that would leave fewer than 64 free data blocks, then tries the next file. For example, GEOS DEMO uses 503 blocks. It fits on D71 and D81. On D64 skipping it leaves room for GeoWrite from 2A. A later copy never replaces the first one.
+The [builder](../tools/disk-library.py) keeps the first file with each name in directory order. For the general selection it skips any file that would leave fewer than 64 free data blocks, then tries the next file. For example, GEOS DEMO uses 503 blocks. It fits on D71 and D81. On D64 skipping it leaves room for GeoWrite from 2A. A later copy never replaces the first one.
 
 `make pair` and `make release` write `build/GEOS.D64.tsv`, `build/GEOS.D71.tsv` and `build/GEOS.D81.tsv`. Each row gives the source, block count and file name. `build/disk-duplicates.tsv` lists all 30 repeated entries. The ZIP contains only the three images. Tests that need fixed icon positions, a missing GeoWrite on the destination or the Rechner accessory on D64 use separate images under `build/fixtures/`.
 
