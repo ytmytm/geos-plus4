@@ -215,21 +215,16 @@ stageKernel:
 
 ; Called from the stack-page trampoline with IRQs masked. Copy exactly
 ; $06D2 bytes under ROM without changing GEOS registers in zero page.
-.macro overlay source
-    ldx #0
-:   .repeat 6, page
-        lda source+page*$100,x
-        sta DISK_BASE+page*$100,x
+; Copy a range with a final overlapping page when needed.
+.macro overlaySpan source, dest, length
+    .repeat (length / 256), page
+        lda source+page*256,x
+        sta DISK_BASE+dest+page*256,x
     .endrepeat
-    inx
-    bne :-
-:   lda source+$600,x
-    sta DISK_BASE+$600,x
-    inx
-    cpx #$d2
-    bne :-
-    ldx #0                  ; start restoring the stack-page bridge
-    rts
+    .if length .mod 256
+        lda source+length-256,x
+        sta DISK_BASE+dest+length-256,x
+    .endif
 .endmacro
 
 ; Called through the regular stack-page gate. Keep our low ROM and
@@ -364,7 +359,9 @@ fixedSD:
     rts
 native:
     cmp #PROFILE_1551
-    beq installReal
+    bne :+
+    jmp installReal
+:
     jsr installSD
     cpy #9
     bne ready
@@ -372,10 +369,14 @@ portB:
     .include "../../build/port9.inc"
 ready:
     rts
-installReal:
-    overlay real
 installSD:
-    overlay tcbm
+    ldx #0
+:   overlaySpan tcbm, 0, $5d2
+    lda #0
+    sta $95d2,x
+    inx
+    bne :-
+    rts
 
 .ifndef EMBEDDED
     .include "summary.s"
@@ -808,15 +809,28 @@ kernelEnd:
 .assert kernelEnd-kernelSFX <= $8000-$2001, error, "resident SFX exceeds low RAM"
 
 .segment "DRIVERS"
-tcbm:   .incbin "build/tcbm2sd.overlay"
-real:   .incbin "build/1551.overlay"
-realEnd:
+installReal:
+    ldx #0
+:   overlaySpan real, 0, $104
+    overlaySpan tcbm+$d4, $104, $16a
+    overlaySpan realMiddle, $26e, $1b8
+    overlaySpan tcbm+$34c, $426, $1bf
+    ; The last page includes 19 earlier bytes.
+    overlaySpan realTail, $5d2, $100
+    inx
+    bne :-
+    .include "../../build/real-fixups.inc"
+    rts
+tcbm:   .incbin "build/tcbm2sd.overlay", 0, $5d2
+real:   .incbin "build/1551.overlay", 0, $104
+realMiddle: .incbin "build/1551.overlay", $26e, $1b8
+realTail: .incbin "build/1551.overlay", $5d2, $100
 .ifdef MAGIC
     .segment "UPLOAD"
 .endif
 tdisk:  .incbin "build/tdisk-0400.bin"
 tdiskEnd:
-.assert real-tcbm = $6d2 .and realEnd-real = $6d2 .and *-tdisk = 500, error, "driver size"
+.assert *-tdisk = 500, error, "driver size"
 ; These two drivers share D64 code with the unmodified TCBM2SD image.
 ; Cover the vectors and all three transport-specific ranges. Copy under
 ; ROM from the A template even on B, without the TCBM port fixups.
@@ -855,7 +869,11 @@ driveEnd:
 .assert (driveEnd-drive1541) .mod 25 = 0, error, "partial M-W chunk"
 .segment "IEC1571"
 install1571:
-    overlay native71
+    ldx #0
+:   overlaySpan native71, 0, $6d2
+    inx
+    bne :-
+    rts
 native71: .incbin "build/iec1571.overlay"
 .ifdef MAGIC
     .segment "UPLOAD"

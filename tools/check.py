@@ -138,3 +138,12 @@ with (out/"port9.inc").open("w") as code:
         for address in addresses:
             print(f"    sta ${address:04x}", file=code)
 print("TCBM #9 operands:", sum(map(len, changes.values())))
+
+# The two D64 drivers share allocation and directory code at different
+# offsets. Emit only the operands that differ in the two borrowed ranges.
+with (out/"real-fixups.inc").open("w") as code:
+    for start, end, delta in [(0x104, 0x26e, 0x30), (0x426, 0x5e5, 0xda)]:
+        for i in range(start, end):
+            if runtime[i] != patched[2+i-delta]:
+                print(f"    LoadB ${0x9000+i:04x}, ${runtime[i]:02x}", file=code)
+assert not any(patched[2+0x5d2:2+0x6d2])
