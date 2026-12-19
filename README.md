@@ -67,7 +67,7 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 | Key | Action |
 |---|---|
 | **A–D** | Select the boot drive, #8–11 |
-| **I** | Cycle through input drivers. Setup skips 1351, KoalaPad and PC JOY without a detected SID at $FD40. |
+| **I** | Cycle through input drivers. Setup skips 1351, KoalaPad and PC JOY without a detected SID at $FD40. SERIAL MOUSE requires a 6551 ACIA at $FD00. AMIGA MOUSE uses the NST interface at $FD81–$FD83. |
 | **K** | Calibrate PC JOY. Press fire at center, left, right, up and down. You return to setup. |
 | **R** | Cycle through RAM disk types in the first free slot from B to D |
 | **S** | Toggle the shared disk cache |

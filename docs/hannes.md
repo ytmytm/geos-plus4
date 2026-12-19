@@ -167,7 +167,7 @@ Press **R** in setup. The first free slot from B through D appears in the RAM dr
 
 ## Native RAM drives on 1 MiB
 
-[The native transport](../src/hannes/ram-native.s) replaces $904C–$9220 in the matching IEC overlay from file offset $78D5 of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
+[The native transport](../src/hannes/ram-native.s) replaces $904C–$9220 in the matching IEC overlay from file offset $790F of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
 
 The [common transfer](../src/hannes/ram-transfer.inc) maps 228 pages per selector from $30. RAM1571 uses $30–$35 on 1 MiB with headers at $31:$9100 and $34:$9000. On 512 KiB it uses $38–$3D with headers at $39:$9100 and $3C:$9000. The driver reads the bank count from the startup profile at $FFF3. RAM1581 uses $30–$3E. Track 40 starts at $36:$D000 with BAM pages at $D100 and $D200, directory at $D300 and GEOS border at $D400. Its last sector is $3E:$1700. Shadow uses only disjoint addresses. A large RAM disk reduces the available cache without changing the capacity of an already selected disk.
 

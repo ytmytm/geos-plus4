@@ -86,8 +86,34 @@ changedSID:
     LoadB inputChoice, 0
 sidReady:
     rts
+; Only the Microsoft serial mouse uses the 6551. Check two control
+; settings at $FD03, then restore the original without touching RX data.
+.export aciaPresent
+aciaPresent: .byte 0
 setup:
     jsr detectSID
+    ldx $fd03
+    ldy #0
+    lda #$38
+:   sta $fd03
+    bit $ff06               ; break stale bus echo on a C16
+    cmp $fd03
+    bne noACIA
+    sec
+    sbc #1
+    cmp #$36
+    bne :-
+    iny
+noACIA:
+    stx $fd03
+    sty aciaPresent
+    tya
+    bne :+
+    lda inputChoice
+    cmp #serialMode
+    bne :+
+    sty inputChoice
+:
     setupText timerLine+1, timerText
     setupText screen+40*23+creditCol, credit
     lda #titleColor
@@ -339,8 +365,14 @@ calInputKey:
     and #2
     bne checkCal
     jsr waitRelease
+cycleInput:
     inc inputChoice
-    lda sidPresent
+    lda inputChoice
+    cmp #serialMode
+    bne :+
+    ldx aciaPresent
+    beq cycleInput
+:   lda sidPresent
     bne nextInput
     lda inputChoice
     cmp #1

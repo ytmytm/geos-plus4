@@ -9,10 +9,14 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
 
 class Matrix(list):
     sid = True
+    acia = True
     key = None
     bounce = 0
 
     def __getitem__(self, addr):
+        # Absent ACIA in xplus4 can echo the last I/O write until a TED read.
+        if addr == 0xff06 and not self.acia:
+            self[0xfd03] = super().__getitem__(addr)
         if addr == 0xfd5b:
             previous = super().__getitem__(addr)
             self[addr] = (previous+0x52) & 255 if self.sid else previous ^ 255
@@ -39,9 +43,12 @@ def menu_memory():
     return m
 
 
-def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="OFF", fps=50, sid=True):
+def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="OFF", fps=50, sid=True, acia=True, initial=0):
     m = menu_memory()
     m.sid = sid
+    m.acia = acia
+    m[0xfd03] = 0x55
+    m[labels["inputChoice"]] = initial
     base = labels["profiles"]
     unit = labels["bootUnit"]+1
     m[base:base+4] = profiles
@@ -140,7 +147,8 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
         assert polls == 4*fps*10-1
     else:
         assert manual
-    devices = range(7) if sid else [0,4,5,6]
+    assert not acia or m[0xfd03] == 0x55
+    devices = [0] + ([1, 2, 3] if sid else []) + [4] + ([5] if acia else []) + [6]
     assert m[labels["inputChoice"]] == devices[(keys or "").count("I") % len(devices)]
     assert m[labels["ramChoice"]] == int(ram)
     assert m[labels["ramUnit"]] == unit_ram
@@ -203,6 +211,9 @@ exercise([0, 2, 1, 0], 3, 9, "SRRB", 9, cache=684)
 exercise([1, 0, 0, 1], 0, 8, "IIIIII", 8, cache="N/A")
 exercise([1, 0, 0, 1], 0, 8, " D", 11, cache="N/A")
 exercise([1, 0, 0, 1], 0, 8, "", 8, cache="N/A")
+for sid in (False, True):
+    for n in range(4 if not sid else 7):
+        exercise([1, 0, 0, 0], 0, 8, "I"*n, 8, cache="N/A", sid=sid, acia=False, initial=5)
 for n in range(5):
     exercise([1, 0, 0, 0], 0, 8, "I"*n, 8, cache="N/A", sid=False)
 for fps in (50, 60):
