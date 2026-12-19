@@ -417,6 +417,13 @@ hannes-diagnostic: cart
 	mkdir -p build/limited
 	$(call build_rom,build/limited,-D HANNES_DIAGNOSTIC,cart,build,build/limited/cart,build/geos256.bin)
 
+.PHONY: hannes-stress
+hannes-stress:
+	mkdir -p build
+	ca65 src/tests/ram1541-stress.s -o build/stress.o
+	ld65 -C src/tests/hannes-delay.cfg build/stress.o -o build/STRESS.PRG -m build/stress.map -Ln build/stress.lbl
+	c1541 -format "stress,st" d64 build/STRESS.D64 -write build/STRESS.PRG stress
+
 .PHONY: hannes-delay hannes-delay-test
 hannes-delay:
 	mkdir -p build
@@ -486,6 +493,7 @@ help:
 		'  input-vice    Rebuild patched GTK3 xplus4' \
 		'  check         Check the reference build (default)' \
 		'  hannes-diagnostic  Build geos256.bin with bank limit and boot progress colors' \
+		'  hannes-stress  Exercise RAM1541 transfers outside GEOS (destructive)' \
 		'  hannes-delay  Build the standalone Hannes timing probe (PRG and D64)' \
 		'  stage-check   Run host and CPU tests' \
 		'  stage-vice    Run the VICE integration suite' \

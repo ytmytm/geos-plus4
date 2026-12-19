@@ -30,6 +30,17 @@ On one 6502plus4 I saw `45674567` in both tables, with dashes for $38–$3B and 
 
 I now write markers in ascending selector order in the ROM too. I wait 2047 cycles after each selection during the save, first marker pass and restore. The complementary pass also has to work without the delay loop. I include $9100 because RAM1541 uses it for the BAM in bank $3D. A failed pass rejects the entire candidate size. The ROM runs with the screen off. The standalone test displays its progress, so elapsed times can differ.
 
+#### RAM1541 transfer stress test
+
+`make hannes-stress` builds **build/STRESS.D64** and **build/STRESS.PRG**. **Save your work first. This overwrites home RAM and all 683 RAM1541 sectors.** Start cold outside GEOS, mount STRESS.D64 on #8, type `DLOAD"STRESS"` and then `RUN`. Reset after the result. Power off before the next GEOS test.
+
+I use the driver's [actual read and write loops](../src/hannes/ram-gates.inc) at $0100 with a home buffer at $F400. I write all pages before reading any back, then repeat with inverted data. Even and odd bytes encode the page and selector respectively. A guard checks home RAM at the corresponding addresses. This isolates repeated $FD16 switches from the filesystem, TCBM traffic and DeskTop. It uses a visible BASIC text screen and an aligned buffer. It does not duplicate GEOS display timing, IRQs between transfers or every possible buffer alignment.
+
+* Green and **OK** with **2 OF 2** means both passes completed.
+* Red and **D** means the returned data differs. **H** means a home guard changed. The first six digits give the selector and address being checked. **EX** and **RD** show expected and observed bytes. With H the address is in home RAM and the selector identifies the current check, which may be later than the offending write.
+
+I loaded the disk on a PAL xplus4 3.10 emulated 1551 with 256 KiB Hannes. Both passes completed. Changing the first returned byte in the monitor gave `3C1000  D 10 55`. Without expansion the PRG gave `3C1000  H A5 10`. The [standalone program](../src/tests/ram1541-stress.s) loads at $1001 and relocates its test and caption to $0400–$0607, leaving 504 bytes below $0800 (build/stress.map). The GEOS ROM is unchanged.
+
 #### Cold boot diagnostic
 
 `make hannes-diagnostic` produces **build/geos256.bin**, a separate 32 KiB ROM. I test only $3C–$3F and disable expansion allocation if those four fail. Use GEOS in C1 and Parobek in C2, a mounted D71 or D81 on A, RAM1541 on B, KEYBOARD and cache off. Start cold. If startup stalls, record the last steady border color. Fast transitions can be invisible.
