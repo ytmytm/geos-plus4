@@ -21,13 +21,15 @@ endline: .word 0
     ldx #$ff
     txs
     inx
-:   .repeat 4, i
+:   .repeat 6, i
         lda __TEST_LOAD__+i*256,x
         sta start+i*256,x
-        lda #$20
-        sta display+i*256,x
-        lda #$71
-        sta $0800+i*256,x
+        .if i < 4
+            lda #$20
+            sta display+i*256,x
+            lda #$71
+            sta $0800+i*256,x
+        .endif
     .endrepeat
     inx
     bne :-
@@ -38,9 +40,14 @@ start:
     LoadB HANNES_REG, HANNES_HOME
     sta $ff3f
     LoadW r4, buffer
-    ldx #captionEnd-caption-1
+    ldx #titleEnd-caption-1
 :   lda caption,x
     sta display,x
+    dex
+    bpl :-
+    ldx #captionEnd-titleEnd-1
+:   lda titleEnd,x
+    sta display+80,x
     dex
     bpl :-
     LoadB pattern, 0
@@ -160,14 +167,12 @@ actual:
     lda buffer,y
     jsr hex
     LoadB $ff19, $42
-    jmp finished
+    jmp matrix
 success:
     LoadB $ff19, $45
     LoadB display+48, 15
     LoadB display+49, 11
-.export finished
-finished:
-    jmp finished
+    jmp matrix
 
 ; Adjacent bytes encode different parts of the address.
 expected:
@@ -202,13 +207,10 @@ storeDigit:
     rts
 .include "../hannes/ram-gates.inc"
 
+    .include "ram1541-matrix.inc"
 .segment "SITES"
-.repeat 26, i
-    .charmap $41+i,1+i
-.endrepeat
 caption:
     .byte "BNADDR  E EX RD   RAM1541 STRESS"
-    .res 40-(*-caption),32
-    .res 40,32
+titleEnd:
     .byte "0 OF 2 PASSES COMPLETE"
 captionEnd:
