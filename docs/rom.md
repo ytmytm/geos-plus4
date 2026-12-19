@@ -43,21 +43,21 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 
 | Bank and size | BIN payload offsets | Window addresses | Contents | Free tail in bytes |
 |---|---|---|---|---:|
-| 0, 64 | $0000–$23C2 | $8000–$A3C2 | Phoenix entry, bridge, probes, menu, startup SFX and services | 7229 |
-| 0, 128 | $0000–$22DF | $8000–$A2DF | Includes DeskTop service | 7456 |
+| 0, 64 | $0000–$262E | $8000–$A62E | Phoenix entry, bridge, probes, menu, startup SFX and services | 6609 |
+| 0, 128 | $0000–$2512 | $8000–$A512 | Includes DeskTop service | 6893 |
 | 1, 64 | $4500–$71E6 | $8500–$B1E6 | Resident kernel SFX | 3609 |
 | 1, 128 | $4500–$71CB | $8500–$B1CB | Kernel with ROM EnterDeskTop | 3636 |
-| 2, both | $8500–$A5A4 | $8500–$A5A4 | TCBM, IEC and RAM disk overlays and installers | 6747 |
+| 2, both | $8500–$A3C2 | $8500–$A3C2 | TCBM, IEC and RAM disk overlays and installers | 7229 |
 | 3, both | $C500–$D625 | $8500–$9625 | Drive uploads and five 368-byte input drivers | 10714 |
 | 4, 128 | $10500–$13FFF | $8500–$BFFF | First 15104 bytes of record 0 | 0 |
 | 5, 128 | $14500–$17E06 | $8500–$BE06 | Remaining 1742 bytes, file header and records 1–5 | 505 |
 | 6–7, 128 | $18000–$1FFFF | Two full banks | Unused, filled with $FF | 32768 |
 
-Free tails total 28299 bytes on Magic64 and 61826 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1084 or 1099 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
+Free tails total 28161 bytes on Magic64 and 61745 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1056 or 1071 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
 
 The first SFX runs from $100D and enters RESUME at $1360. Cold startup stages the bank 1 SFX at $2001. A verified warm restart skips that copy. The boot bridge and stack-page service call $800A. Bank 2 supplies the selected disk overlay at $9000–$96D1 in RAM beneath the window. The common tail at $96D2 stays intact. The service restores bank 0 and returns X=0 for stack restoration. The Hannes bank register at $FD16 is independent.
 
-[Input commands](../src/boot/embedded.inc) $41–$45 stage a driver from bank 3 at $1800 before installation at $FB80. The joystick is part of the kernel. Only [PC JOY calibration](input.md#pc-joystick-calibration-on-the-boot-disk) uses a disk file during input setup. DeskTop's manual input selector still reads files.
+[Input commands](../src/boot/embedded.inc) $41–$45 stage a driver from bank 3 at $1800 before installation at $FB80. The joystick is part of the kernel. The keyboard pointer is part of the startup SFX. Only [PC JOY calibration](input.md#pc-joystick-calibration-on-the-boot-disk) uses a disk file during input setup. DeskTop's manual input selector still reads files.
 
 Magic128 calls $C071 at boot and on EnterDeskTop. Service $50 restores the file header at $8100 and record 0 at $1956–$5B23. DeskTop enters at $51A8. Services $51–$55 load the [other records](desktop.md#desktop-in-magic128) at $5B46. A disk copy never overrides this version.
 
@@ -101,23 +101,23 @@ The [cartridge boot build](../src/boot/cart-boot.s) uses the obsolete disk reloa
 
 ## Memory map and reservations
 
-Inclusive ranges from build/cart.map. ROM file offset equals CPU read address minus $8000. BRIDGE and PROBE have separate execution addresses. ROM and underlying RAM are distinct.
+Inclusive ranges from build/cart.map. ROM file offset equals CPU read address minus $8000. BRIDGE, PROBE and MENU have separate execution addresses. ROM and underlying RAM are distinct.
 
 | CPU read address | Bytes | Contents |
 |---|---:|---|
-| $8000–$8414 | 1045 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
-| $8415–$84C7 | 179 | BRIDGE, runs at $0700–$07B2 |
-| $84C8–$8A6D | 1446 | PROBE, runs at $0A00–$0FA5 |
-| $8A6E–$9530 | 2755 | MENU, runs at $6800–$72C2 |
-| $9531–$A2AA | 3450 | Startup SFX excluding the PRG header |
-| $A2AB–$CF91 | 11495 | Resident kernel SFX excluding the PRG header |
-| $CF92–$DF29 | 3992 | Two 1746-byte TCBM overlays and 500 bytes of TDISK |
-| $DF2A–$E68F | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
-| $E690–$EF73 | 2276 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
-| $EF74–$F65F | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
-| $F660–$FA2C | 973 | RAM disk installers, D64 and shared D71/D81 transport |
-| $FA2D–$FB26 | 250 | SHADOW, bank installer and index initialization |
-| $FB27–$FBFF | **217** | Unallocated |
+| $8000–$83F8 | 1017 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
+| $83F9–$84BA | 194 | BRIDGE, runs at $0700–$07C1 |
+| $84BB–$8A75 | 1467 | PROBE, runs at $0A00–$0FBA |
+| $8A76–$96A2 | 3117 | MENU, runs at $6800–$742C |
+| $96A3–$A510 | 3694 | Startup SFX excluding the PRG header |
+| $A511–$D1F7 | 11495 | Resident kernel SFX excluding the PRG header |
+| $D1F8–$DFAC | 3509 | Shared TCBM fragments, native U0 transport, installers and 500 bytes of TDISK |
+| $DFAD–$E712 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
+| $E713–$EFEF | 2269 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
+| $EFF0–$F6DB | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
+| $F6DC–$FAB0 | 981 | RAM disk installers, D64 and shared D71/D81 transport |
+| $FAB1–$FBB4 | 260 | SHADOW, bank installer and index initialization |
+| $FBB5–$FBFF | **75** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -135,13 +135,13 @@ The first ld65 pass omits the startup SFX and emits build/prelink.bin.boot.prg w
 | PRG file offset | RAM after unpacking | Use |
 |---|---|---|
 | $0002–$0301 | $0B00–$0DFF | CACHECODE below the Hannes window, copied to $F400–$F6FF in each participating bank |
-| $0302–$0406 | $0E00–$0F04 | INPUTLOAD validates and installs the selected input driver |
-| $0407–$0501 | $0F05–$0FFF | Padding to CONFIG |
-| $0502–$079D | $1000–$129B | CONFIG executes in place for the summary and calibration save |
-| $079E–$0861 | $129C–$135F | Padding to RESUME |
+| $0302–$04EE | $0E00–$0FEC | INPUTLOAD validates and installs the selected input driver |
+| $04EF–$0501 | $0FED–$0FFF | Padding to CONFIG |
+| $0502–$07EB | $1000–$12E9 | CONFIG executes in place for the summary and calibration save |
+| $07EC–$0861 | $12EA–$135F | Padding to RESUME |
 | $0862–$0B2C | $1360–$162A | RESUME verifies the resident kernel and restores the input area |
 
-The booter ends at $0A24. BOOTCFG has 469 bytes free through $17FF. The startup SFX stages at $1001–$1D7A. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 1341 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
+The booter ends at $0A24. BOOTCFG has 469 bytes free through $17FF. The startup SFX stages at $1001–$1E6E. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 979 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
 
 The sprite collision fix costs 48 ROM bytes compared with 637442b. Run `make vlir` to check the stored fragments and unused ROM tail. See build/cart.map and build/desktop.map for ROM and resident addresses.
 

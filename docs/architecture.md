@@ -40,16 +40,17 @@ The [installers](../src/boot/cart.s) write through visible ROM to the underlying
 
 | Selected profile | Starting image | What the installer supplies | Stored bytes |
 |---|---|---|---:|
-| TCBM2SD | Complete template | Apply the [28 port operand changes](drivers.md#tcbm2sd-on-both-ports) for the second physical port | 1746 |
-| 1551 or emulated 1551 | Complete 1551 image | Bind a moved drive to its original TPI at $90AC–$90AE | 1746 |
+| TCBM2SD or Pi1551 U0, D64 | Template plus 256 generated zero bytes | Apply the [28 port operand changes](drivers.md#tcbm2sd-on-both-ports) for the second physical port | 1490 |
+| 1551 or emulated 1551 | Three spans, two shared D64 ranges and 37 operand fixups | Bind a moved drive to its original TPI at $90AC–$90AE | 956 |
+| TCBM2SD or Pi1551 U0, D71 and D81 | Matching 1571 or 1581 image | Reuse the D64 command sender and install the parallel transport at $90A4. The physical TPI stays fixed. | 265 once |
 | IEC 1541 | TCBM2SD template | Replace $9000–$90FF, $923E–$933D and $957A–$96D1. The remaining 890 bytes already implement shared D64 operations. | 856 |
 | IEC 1571 | Complete native image | Also supplies the common IEC transport for the 1581 | 1746 |
 | IEC 1581 | Three spans written directly | Own $9000–$904B and $92BD–$96D1 plus 625 bytes from the 1571 at $904C–$92BC | 1121 |
 | RAM1541 | TCBM2SD template | Copy four spans of 174, 50, 18 and 149 bytes. Generate the padding with NOPs. | 391 |
-| RAM1571 and RAM1581 | Matching native image | Both use the same Hannes transfer code at $904C–$9218. The filesystem at $92BD remains in place. | 461 once |
+| RAM1571 and RAM1581 | Matching native image | Both use the same Hannes transfer code at $904C–$9220. The filesystem at $92BD remains in place. | 469 once |
 | SD2IEC | Matching 1541, 1571 or 1581 image | Select by mounted format. The profile changes startup, M-E and media checks. | 0 extra overlay bytes |
 
-This totals **8067 bytes** of host data. The installers in these segments add 290 bytes of instructions for a total of **8357 bytes** excluding the common dispatcher in START. Drive CPU programs add 2550 bytes. Together they occupy 10,907 consecutive bytes in the standard ROM, or the same amount split across Magic Cart banks 2 and 3. The [full ROM budget](rom.md#memory-map-and-reservations) accounts separately for the kernel, startup code, dispatch and cache.
+This totals **7294 bytes** of host data. The installers in these segments add 581 bytes of instructions for a total of **7875 bytes** excluding the common dispatcher in START. Drive CPU programs add 2550 bytes. Together they occupy 10,425 consecutive bytes in the standard ROM, or the same amount split across Magic Cart banks 2 and 3. The [full ROM budget](rom.md#memory-map-and-reservations) accounts separately for the kernel, startup code, dispatch and cache.
 
 ## Finding the bytes in a ROM dump
 
@@ -70,20 +71,21 @@ The following table uses **BIN offsets**, including the mirrored prefixes on Mag
 
 | Payload | geos.bin | Magic64 and Magic128 | Destination |
 |---|---|---|---|
-| TCBM2SD template | $4F92–$5663 | Bank 2 $8500–$8BD1 | $9000–$96D1 |
-| 1551 template | $5664–$5D35 | Bank 2 $8BD2–$92A3 | $9000–$96D1 |
-| IEC 1541 installer and spans | $5F2A–$62A7 | Bank 2 $92A4–$9621 | Three spans over the D64 template |
-| IEC 1571 installer and image | $6690–$6D98 | Bank 2 $9622–$9D2A | $9000–$96D1 |
-| IEC 1581 installer and spans | $6F74–$7420 | Bank 2 $9D2B–$A1D7 | Vectors and filesystem around the shared transport |
-| RAM disk installers and spans | $7660–$7A2C | Bank 2 $A1D8–$A5A4 | D64 or native patches |
-| 1551 TDISK | $5D36–$5F29 | Bank 3 $C500–$C6F3 | $5C06, then drive $0400 |
-| 1541 server | $62A8–$668F | Bank 3 $C6F4–$CADB | $5306, then drive $0300 |
-| 1571 server | $6D99–$6F73 | Bank 3 $CADC–$CCB6 | $4B06, then drive $0300 |
-| 1581 server | $7421–$765F | Bank 3 $CCB7–$CEF5 | $7B06, then drive $0300 |
+| U0 native code and TCBM installers | $51F8–$542A | Bank 2 $8500–$8732 | $90A4 for the 265-byte transport. Installers run in ROM. |
+| TCBM2SD template | $542B–$59FC | Bank 2 $8733–$8D04 | $9000–$95D1 |
+| 1551 fragments | $59FD–$5DB8 | Bank 2 $8D05–$90C0 | $9000, $926E and $95D2 |
+| IEC 1541 installer and spans | $5FAD–$632A | Bank 2 $90C1–$943E | Three spans over the D64 template |
+| IEC 1571 installer and image | $6713–$6E14 | Bank 2 $943F–$9B40 | $9000–$96D1 |
+| IEC 1581 installer and spans | $6FF0–$749C | Bank 2 $9B41–$9FED | Vectors and filesystem around the shared transport |
+| RAM disk installers and spans | $76DC–$7AB0 | Bank 2 $9FEE–$A3C2 | D64 or native patches |
+| 1551 TDISK | $5DB9–$5FAC | Bank 3 $C500–$C6F3 | $5C06, then drive $0400 |
+| 1541 server | $632B–$6712 | Bank 3 $C6F4–$CADB | $5306, then drive $0300 |
+| 1571 server | $6E15–$6FEF | Bank 3 $CADC–$CCB6 | $4B06, then drive $0300 |
+| 1581 server | $749D–$76DB | Bank 3 $CCB7–$CEF5 | $7B06, then drive $0300 |
 
 For example, the 1581 server starts at Magic file offset $CCB7. In bank 3 the Plus/4 reads it at $8CB7, stages it at $7B06 and uploads it to $0300 in the drive. The staging space can be reused after upload. Selecting that 1581 later only needs bank 2 for its host driver.
 
-I compared the two Magic images byte for byte. Their bank 3 payloads match. In bank 2, outside the mirrored prefix, only offsets $92A5 and $A1D9 differ. Both are low bytes of JSR operands for `installSD`. Its address in START is $83B8 on Magic64 and $83C7 on Magic128.
+I compared the two Magic images byte for byte. Their bank 3 payloads match. In bank 2, outside the mirrored prefix, only offsets $90C2 and $9FEF differ. Both are low bytes of JSR operands for `installSD`. Its address in START is $83A4 on Magic64 and $83B3 on Magic128.
 
 ## Following a switch from B to D
 
