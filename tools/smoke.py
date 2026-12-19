@@ -64,18 +64,20 @@ class NoAck(list):
 
 
 for name, port in (("tcbm2sd", 0xfef0), ("tcbm2sd-9", 0xfec0)):
-    bus = NoAck([0] * 65536)
-    bus[0x9000:0x96d2] = Path(f"build/{name}.overlay").read_bytes()
-    mpu = MPU(memory=bus)
-    mpu.pc = 0x9275  # U0 command sent, no data phase
-    mpu.stPushWord(0x3fff)
-    for _ in range(270000):
-        mpu.step()
-        if mpu.pc == 0x4000:
-            break
-    assert mpu.pc == 0x4000 and mpu.x == 0x21
-    assert bus[port:port+4] == [0, 0, 0x40, 0xff]
-    print(name, "missing first ACK returns NO_SYNC and restores DAV and DDR")
+    for operation, entry in (("read", 0x9275), ("write", 0x92e2)):
+        bus = NoAck([0] * 65536)
+        bus[0x9000:0x96d2] = Path(f"build/{name}.overlay").read_bytes()
+        bus[10:12] = [0, 0x40]
+        bus[0x4000] = 0x55
+        mpu = MPU(memory=bus, pc=entry)  # U0 delivered, no data phase
+        mpu.stPushWord(0x3fff)
+        for _ in range(270000):
+            mpu.step()
+            if mpu.pc == 0x4000:
+                break
+        assert mpu.pc == 0x4000 and mpu.x == 0x21, (name, operation, hex(mpu.pc))
+        assert bus[port:port+4] == [0, 0, 0x40, 0xff]
+        print(name, operation, "missing first ACK returns NO_SYNC and restores DAV and DDR")
 
 # Stub the two physical operations in the runtime 1551 OpenDisk.
 ram[0x9000:0x96d2] = Path("build/1551.overlay").read_bytes()

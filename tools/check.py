@@ -110,6 +110,9 @@ assert second[:2] == patched[:2] and second_tail == other
 
 def bounded(name, data):
     assert data[2+0x27d:2+0x281] in (bytes.fromhex("8d f2 fe a8"), bytes.fromhex("8d c2 fe a8"))
+    port = 0xc2 if name == "tcbm2sd-9" else 0xf2
+    assert data[2+0x2e2:2+0x2eb] == bytes([0xa9, 0x40, 0x8d, port, 0xfe, 0xa0, 0, 0xb1, 0x0a])
+    assert data[2+0x2f9:2+0x2fe] == bytes([0xad, port-1, 0xfe, 0x29, 3])
     assert not any(data[2+0x57a:2+0x6d2])
     flags = ["-D", "PORT9"] if name == "tcbm2sd-9" else []
     obj = out/(name+"-read.o")
