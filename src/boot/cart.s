@@ -1189,10 +1189,7 @@ badRange:
     .reloc
 restoreEnd:
     .assert restoreEnd-restorePart <= $d622-restoreEntry, error, "RstrAppl size"
-; Only layout 4 can allocate cache in the four-bank diagnostic.
-.ifdef HANNES_P6
-    .assert .defined(HANNES_DIAGNOSTIC), error, "P6 ROM requires the four-bank limit"
-.endif
+; Only layout 4 can allocate cache on the four-bank 6502plus4 build.
 bankStart: .byte $30,$30,$35,$3e,HANNES_FIRST,$38,$38,$3d
 startPage: .byte $10,$10,$f2,$18,$10,$10,$10,$f2
 .ifdef MAGIC

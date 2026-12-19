@@ -10,8 +10,8 @@ detectHannes:
     lda #0
     sta $06                 ; transfer scratch, 256 DEC iterations
     sta $ff3f
-.ifdef HANNES_DIAGNOSTIC
-    ldy #3                  ; only test the upper four banks
+.if .defined(HANNES_DIAGNOSTIC) .or .defined(HANNES_P6)
+    ldy #3                  ; avoid the 3/7 alias on 6502plus4
     jsr verifyPool
 .else
     ldy #15

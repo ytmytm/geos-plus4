@@ -12,7 +12,11 @@ titleColor = $63            ; cyan
     .charmap $41+i,1+i
 .endrepeat
 timerText:    .byte "AUTO START IN 10 S   ANY KEY TO STOP"
+.ifdef HANNES_P6
+title:        .byte "GEOS 6502PLUS4 SETUP"
+.else
 title:        .byte "GEOS PLUS/4  STARTUP"
+.endif
 credit:       .byte "ENHANCED BY YTM/ELYSIUM IN 2026!"
 creditCol = (40-.sizeof(credit))/2
 choices:      .byte "A  #8     B  #9     C  #10    D  #11"

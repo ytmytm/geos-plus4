@@ -149,13 +149,13 @@ desktop-test: pair
 	python3 tools/desktop-test.py
 
 .PHONY: pair
-pair: cart build/desktop-sparse.cvt
+pair: cart-6502plus4 build/desktop-sparse.cvt
 	python3 tools/bootdisk.py "$(GEOS_BIN)/geos_3_53-clean.d64"
 	python3 tools/native-disks.py
 	python3 tools/input-files.py build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 build/fixtures/GEOS.D64
 	sha256sum -c reference/plus4/4disks/SHA256SUMS
 	python3 tools/disk-library.py
-	sha256sum build/geos.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
+	sha256sum build/geos.bin build/geos-6502plus4.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
 
 cart-test: pair
 	python3 tools/cart-test.py
@@ -327,7 +327,8 @@ slots-test: pair
 	python3 tools/slots-test.py "$(XPLUS4)" 1571 1581 1541 1541
 
 .PHONY: hannes-test
-hannes-test: cart
+hannes-test: cart-6502plus4
+	python3 tools/hannes-test.py --6502plus4
 	python3 tools/hannes-test.py
 	python3 tools/cache-test.py
 
@@ -417,13 +418,13 @@ hannes-diagnostic: cart
 	mkdir -p build/limited
 	$(call build_rom,build/limited,-D HANNES_DIAGNOSTIC,cart,build,build/limited/cart,build/geos256.bin)
 
-.PHONY: hannes-7f
-hannes-7f: cart
+.PHONY: cart-6502plus4
+cart-6502plus4: cart
 	mkdir -p build/p6
 	ca65 -D HANNES_P6 src/hannes/ramdisk.s -o build/p6/ramdisk.o
 	ld65 -C src/drivers/iec1541.cfg build/p6/ramdisk.o -o build/p6/ramdisk.overlay -m build/p6/ramdisk.map
 	$(call build_kernel,build/p6,-D HANNES_P6)
-	$(call build_rom,build/p6,-D HANNES_DIAGNOSTIC -D HANNES_P6,cart,build/p6,build/p6/cart,build/geos7f.bin)
+	$(call build_rom,build/p6,-D HANNES_P6,cart,build/p6,build/p6/cart,build/geos-6502plus4.bin)
 
 .PHONY: hannes-stress hannes-stress-test
 hannes-stress:
@@ -495,8 +496,8 @@ pc-input-test: input-cart-test pair
 help:
 	@printf '%s\n' \
 		'GEOS Plus/4   make <target>' \
-		'  pair          Build the ROM and D64, D71 and D81 boot images' \
-		'  release       Package three ROMs and the boot disks in build/release/assets' \
+		'  pair          Build both 32 KiB ROMs and D64, D71 and D81 boot images' \
+		'  release       Package four ROMs and the boot disks in build/release/assets' \
 		'  release-test  Run local CPU, VICE and Magic Cart suites' \
 		'  cart          Build build/geos.bin only' \
 		'  fetch         Cache verified optional emulator downloads for offline use' \
@@ -504,7 +505,7 @@ help:
 		'  input-vice    Rebuild patched GTK3 xplus4' \
 		'  check         Check the reference build (default)' \
 		'  hannes-diagnostic  Build geos256.bin with bank limit and boot progress colors' \
-		'  hannes-7f     Build geos7f.bin for the 6502plus4 bank test' \
+		'  cart-6502plus4  Build both 32 KiB ROMs including geos-6502plus4.bin' \
 		'  hannes-stress  Run the RAM1541 transfer matrix outside GEOS (destructive)' \
 		'  hannes-delay  Build the standalone Hannes timing probe (PRG and D64)' \
 		'  stage-check   Run host and CPU tests' \

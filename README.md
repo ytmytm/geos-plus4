@@ -22,13 +22,16 @@ For a packaged release, download `geos-plus4-bootdisks.zip` and one ROM archive 
 
 For the source, use **Code → Download ZIP** on GitHub or clone the repository. The [build instructions](#build-from-source) produce the ROM and disk images locally. If you already have matching images, skip to [first boot](#first-boot).
 
-For a first run, choose **`geos.bin` and `GEOS.D64`**. All three [boot images](docs/boot-disks.md) include DeskTop, six input drivers, GeoWrite and GeoPaint. D64 includes MPS-803 SD, MPS-803 DD and MPS-801 on page 3 and leaves 51 blocks free. D71 adds GEOS DEMO and desk accessories. D81 includes files from all eight original sides, with 17 printer drivers and 1014 blocks free.
+For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4** choose **`geos-6502plus4.bin`** from the same ZIP. The ROMs share the same boot disks. Install only one GEOS ROM. All three [boot images](docs/boot-disks.md) include DeskTop, six input drivers, GeoWrite and GeoPaint. D64 includes MPS-803 SD, MPS-803 DD and MPS-801 on page 3 and leaves 51 blocks free. D71 adds GEOS DEMO and desk accessories. D81 includes files from all eight original sides, with 17 printer drivers and 1014 blocks free.
 
 | ROM image | Where it goes | What the boot disk supplies |
 |---|---|---|
 | `geos.bin` · 32 KiB | C0 in place of 3-PLUS-1, C1 or C2, including one half of a TCBM2SD ROM | Patched `DESK TOP` and any input driver beyond joystick and keyboard |
+| `geos-6502plus4.bin` · 32 KiB | C0, C1 or C2 on [6502plus4](docs/hannes.md#6502plus4-rom). The title reads GEOS 6502PLUS4 SETUP. | Same files as `geos.bin` |
 | `magic64.bin` · 64 KiB | Four-bank Magic Cart | Patched `DESK TOP` |
 | `magic128.bin` · 128 KiB | Eight-bank Magic Cart | A readable volume. Applications and documents can stay on disk. |
+
+The 6502plus4 build uses up to 256 KiB. I saw brief bitmap noise during RAM transfers on this board. With the standard mapping I saw memory corruption. Both Magic Cart builds use the standard Hannes mapping.
 
 All versions need a drive and the ROM must stay installed. [Magic Cart](docs/rom.md#magic-cart) uses the default bank register at `$FDFE`. Both sizes include every startup input driver.
 
@@ -79,6 +82,8 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 
 **Keyboard pointer.** Press **I** until KEYBOARD appears, then start GEOS. Hold **Ctrl** and use the cursor keys to move. Press **Ctrl + Space** to click. Keep Space down while moving to drag.
 
+Input labels show the required interface. **ROM** marks the built-in joystick and keyboard, **SID** marks the three analog devices, **NST** the Amiga mouse counters and **ACIA** the serial mouse port.
+
 **Changing the pointer.** Open a disk containing the driver and choose **geos → Eingabe wählen**. This menu reads a file even on Magic Cart. See [input hardware and wiring](docs/input.md#pc-joystick-adapter). To save calibration, start with PC JOY selected and its driver on the writable boot disk. Without that file Magic Cart keeps new measurements in RAM and uses center (128, 128) with full travel on a fresh install.
 
 **Choosing a RAM disk or cache.** Setup hides **R** and **S** without compatible Hannes memory. With 256 KiB, choose RAM1541 or up to 684 cache sectors. With 512 KiB, the experimental eight-bank layout provides 1596 sectors, 913 with RAM1541 or 230 with RAM1571. With 1 MiB, RAM1571 and RAM1581 are also available. RAM1581 leaves 220 cache sectors. Save important files before changing or disabling the RAM disk. [Memory and cache details](docs/hannes.md#shared-shadow)
@@ -107,9 +112,9 @@ make pair
 sha256sum -c build/pair.sha256
 ```
 
-This builds `build/geos.bin` and `build/GEOS.D64`, `build/GEOS.D71` and `build/GEOS.D81` offline. Run `make magiccart` for both Magic Cart ROMs and verify with `sha256sum -c build/magic.sha256`. For Magic64 in xplus4 use the padded `build/magic64-vice.bin`.
+This builds `build/geos.bin`, `build/geos-6502plus4.bin` and `build/GEOS.D64`, `build/GEOS.D71` and `build/GEOS.D81` offline. Run `make magiccart` for both Magic Cart ROMs and verify with `sha256sum -c build/magic.sha256`. For Magic64 in xplus4 use the padded `build/magic64-vice.bin`.
 
-Run `make release` to [package all six images locally](docs/publishing.md) with ZIP checksums.
+Run `make release` to [package all seven images locally](docs/publishing.md) with ZIP checksums.
 
 Keep working disks separate. Rebuilding replaces the generated boot images. The [source inventory](docs/sources.md) lists the included GEOS files and third-party material. Distribution rights for the original GEOS files remain unresolved.
 

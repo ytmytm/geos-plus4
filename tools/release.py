@@ -6,7 +6,7 @@ from shutil import copyfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 packages = {
-    "geos-plus4-rom32": {"geos.bin": 32768},
+    "geos-plus4-rom32": {"geos.bin": 32768, "geos-6502plus4.bin": 32768},
     "geos-plus4-magic64": {"magic64.bin": 65536},
     "geos-plus4-magic128": {"magic128.bin": 131072},
     "geos-plus4-bootdisks": {"GEOS.D64": 174848, "GEOS.D71": 349696, "GEOS.D81": 819200},

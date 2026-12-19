@@ -1,9 +1,12 @@
 """Model Hannes bank aliases and check the linked ROM probe on py65."""
 from pathlib import Path
+import sys
 from py65.devices.mpu6502 import MPU
 
-out = Path("build")
-rom = (out/"geos.bin").read_bytes()
+p6 = "--6502plus4" in sys.argv
+out = Path("build/p6" if p6 else "build")
+rom = Path("build/geos-6502plus4.bin" if p6 else "build/geos.bin").read_bytes()
+home_selector = 0x7f if p6 else 0xff
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in (out/"cart.lbl").read_text().splitlines())}
 
@@ -26,6 +29,9 @@ class Hannes:
             mask = self.bam_mask if addr == 0x9100 else self.mask
             if self.delayed and self.cpu.processorCycles - self.switched >= 1000:
                 mask = 3
+            # Model the observed 01274567 signature on the eight-bank board.
+            if p6 and mask == 7 and self.reg & 3 == 3:
+                return self.home
             return self.pages[(self.reg & mask) | (self.mask & ~mask)]
         return self.home
 
@@ -38,8 +44,11 @@ class Hannes:
 
     def __setitem__(self, addr, value):
         if addr == 0xfd16:
-            # Home or a $1000 window with TED pinned to home.
-            assert value == 0xff or value & 0xf0 == 0x30, hex(value)
+            # Reject selectors outside the mapping used by this ROM.
+            if p6:
+                assert value == 0xff or 0x7c <= value <= 0x7f, hex(value)
+            else:
+                assert value == 0xff or value & 0xf0 == 0x30, hex(value)
             self.reg = value
             if self.delayed:
                 self.switched = self.cpu.processorCycles
@@ -58,10 +67,10 @@ def call(mem, pc, masked):
     for _ in range(90000 if pc == labels["detectHannes"] else 10000):
         if cpu.pc == 0x4000:
             break
-        if mem.reg != 0xff:
+        if mem.reg not in (0xff, home_selector):
             assert cpu.pc < 0x1000 and cpu.p & cpu.INTERRUPT
         cpu.step()
-    assert cpu.pc == 0x4000 and cpu.sp == 0xff and mem.reg == 0xff
+    assert cpu.pc == 0x4000 and cpu.sp == 0xff and mem.reg == home_selector
     assert cpu.p & cpu.INTERRUPT == masked
     return cpu.x
 
@@ -91,19 +100,20 @@ def check_probe(mem, expected):
 
 
 for mask in (0, 1, 2, 3, 7, 15):
-    check_probe(Hannes(mask), mask if mask >= 3 else 0)
+    usable = mask if mask >= 3 else 0
+    check_probe(Hannes(mask), min(usable, 3) if p6 else usable)
 check_probe(Hannes(3, boundary=0x4000), 0)
 check_probe(Hannes(7, bam_mask=3), 3)
 # Synthetic timing fault. Only settled reads and writes see four distinct banks.
 check_probe(Hannes(7, delayed=True), 3)
 print("Hannes alias, boundary, bank restoration, ROM and IRQ checks OK")
 
-mem = Hannes()
+mem = Hannes(7 if p6 else 3)
 mem.visible = False
 m = mem.home
 m[0xbf40:0xfd00] = (out/"high.prg").read_bytes()[2:]
 m[0x9000:0x96d2] = (out/"ramdisk.overlay").read_bytes()
-m[0x96d2:0x9800] = (out/"common.bin").read_bytes()
+m[0x96d2:0x9800] = Path("build/common.bin").read_bytes()
 m[0x100:0x120] = bytes(range(32))
 buf = 0x80e7  # cross a page in the switched region
 m[10:12] = buf.to_bytes(2, "little")
@@ -116,7 +126,7 @@ for track, count in enumerate([21]*17+[19]*7+[18]*6+[17]*5, 1):
         assert call(mem, 0xc220, MPU.INTERRUPT) == 0
         bank, page = divmod(sector, 228)
         addr = 0x1000+page*256
-        assert mem.pages[bank][addr:addr+256] == pattern
+        assert mem.pages[bank + (4 if p6 else 0)][addr:addr+256] == pattern
         if sector in (0, 227, 228, 455, 456, 682):
             assert call(mem, 0xc223, 0) == 0
             m[buf+255] ^= 0xff
@@ -133,6 +143,9 @@ for track in (0, 36, 255):
     assert call(mem, 0xc21a, 0) == 2
 assert sector == 683
 print("RAM1541 all 683 addresses, boundary readback, verify and invalid sectors OK")
+
+if p6:
+    sys.exit(0)  # Only RAM1541 fits the four-bank layout.
 
 # Check the native transports against an independent linear sector count.
 transport = (out/"ram-native.bin").read_bytes()
