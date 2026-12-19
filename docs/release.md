@@ -54,6 +54,7 @@ GEOS has four slots, A–D (#8–11). DeskTop has three icons. With A, B and C p
 **R** cycles through the RAM disk types that fit in memory and assigns the first free slot from B through D. **S** toggles a shared LRU sector cache. Both controls disappear without suitable expansion memory.
 
 * With 256 KiB, choose RAM1541 or up to 684 cache sectors.
+* With 512 KiB, the experimental eight-bank layout provides 1596 sectors, 913 with RAM1541 or 230 with RAM1571.
 * With 1 MiB, choose RAM1541, RAM1571 or RAM1581. Even RAM1581 leaves 220 cache sectors. With no RAM disk, 3420 sectors are available.
 * A soft reset can retain a matching RAM disk. Changing its type or starting with it disabled can destroy its contents. Save important files elsewhere.
 * Desk accessories can save application memory in the expansion even with caching off. Without a usable pool GEOS uses its disk swap file.

@@ -102,6 +102,9 @@ stubEnd:
 
 start:
     cld
+    ; The SYS stub, zero page and stack are common. Select home before
+    ; staging anything above $0FFF, even after a reset in another bank.
+    LoadB HANNES_REG, HANNES_HOME
     ldx #<__BRIDGE_SIZE__
 :   lda __BRIDGE_LOAD__-1,x
     sta bridge-1,x
@@ -493,7 +496,7 @@ inputChoice: .byte 0
 .export cacheMode
 cacheMode: .byte 0
 .export cacheLayout, cacheSize
-cacheLayout: .byte 6
+cacheLayout: .byte 9
 firstCacheBank: .byte 0
 cacheBank: .byte 0
 firstFreePage: .byte 0
@@ -1050,7 +1053,7 @@ installCache:
     ; The same code executes across bank switches. Each RAM disk uses
     ; only $1000..$F3FF, leaving code and index pages above the data.
     ldy cacheLayout
-    cpy #5
+    cpy #8
     bcc :+
     rts
 :   lda bankStart,y
@@ -1064,7 +1067,10 @@ installBank:
     lda #$10
     ldx cacheBank
     cpy #1
+    beq reserve1541
+    cpy #6
     bne :+
+reserve1541:
     cpx #$7c
     bcc minPage
     lda #$f4
@@ -1165,8 +1171,8 @@ badRange:
     .reloc
 restoreEnd:
     .assert restoreEnd-restorePart <= $d622-restoreEntry, error, "RstrAppl size"
-bankStart: .byte $70,$70,$75,$7e,$7c
-startPage: .byte $10,$10,$f2,$18,$10
+bankStart: .byte $70,$70,$75,$7e,$7c,$78,$78,$7d
+startPage: .byte $10,$10,$f2,$18,$10,$10,$10,$f2
 .ifdef MAGIC
     .include "embedded.inc"
 .else

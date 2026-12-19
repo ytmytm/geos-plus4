@@ -9,12 +9,17 @@ detectHannes:
     sei
     lda #0
     sta hannesBanks
+    LoadB HANNES_REG, HANNES_HOME
     lda HANNES_REG
     cmp #HANNES_HOME
     bne unavailable
     sta $ff3f
     ; Check every selector first, then fall back to the original subset.
     ldy #15
+    jsr verifyPool
+    lda hannesBanks
+    bne restore
+    ldy #7
     jsr verifyPool
     lda hannesBanks
     bne restore

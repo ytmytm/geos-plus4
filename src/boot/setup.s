@@ -25,8 +25,8 @@ sectorsText:  .byte " SECTORS "
 inputOption:  .byte "I    INPUT"
 calLabel:     .byte "K    CALIBRATE"
 ramNames: .byte "OFF       ","RAM1541 ","RAM1571 ","RAM1581 "
-memoryNames: .byte "NONE    ","256 KB  ","1024 KB "
-capacities: .byte "3420","2737","2054","220 ","684 ","OFF ","N/A "
+memoryNames: .byte "NONE    ","256 KB  ","1024 KB ","512 KB  "
+capacities: .byte "3420","2737","2054","220 ","684 ","1596","913 ","230 ","OFF ","N/A "
 inputNames:  .byte "JOYSTICK    ","1351 MOUSE  ","KOALAPAD    "
              .byte "PC JOY      ","AMIGA MOUSE ","SERIAL MOUSE"
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
@@ -96,6 +96,9 @@ noMemoryOptions:
     bpl :-
     ldy #0
     lda hannesBanks
+    beq :+
+    ldy #24
+    cmp #7
     beq :+
     ldy #8
     cmp #15
@@ -278,7 +281,7 @@ shadowKey:
     bne checkInput
     jsr waitRelease
     lda cacheLayout
-    cmp #6
+    cmp #9
     beq :+
     lda cacheRequest
     eor #1
@@ -340,15 +343,13 @@ toggle:
     bcs noAction
     stx ramUnit
     inc ramChoice
+    ldy ramChoice
+    cpy #4
+    beq wrap
     lda hannesBanks
-    cmp #15
-    ldx ramChoice
-    bcc small
-    cpx #4
-    bcc updated
-small:
-    cpx #2
-    bcc updated
+    cmp requiredBanks-1,y
+    bcs updated
+wrap:
     LoadB ramChoice, 0
     sta ramUnit
 updated:
@@ -443,14 +444,20 @@ foundSlot:
     rts
 cacheRequest: .byte 0
 ; Layout 0..3 follows the RAM disk selection on 1 MiB. Layout 4
-; covers three expansion banks on 256 KiB without a RAM disk.
+; covers 256 KiB. Layouts 5..7 cover 512 KiB with no disk, D64 or D71.
 cachePlan:
     ldx ramChoice
     lda hannesBanks
     beq unavailableSlot
     cmp #15
     beq checkServers
-    cpx #0
+    cmp #7
+    bne :+
+    txa
+    adc #4                  ; carry set
+    tax
+    bne checkServers
+:   cpx #0
     bne unavailableSlot
     ldx #4
 checkServers:
@@ -467,17 +474,17 @@ nextServer:
     bpl :-
     bmi noShadow
 unavailableSlot:
-    LoadB cacheLayout, 6
+    LoadB cacheLayout, 9
 noShadow:
-    ldx #6
+    ldx #9
     bne plan
 supportedCache:
     ldy cacheRequest
     bne plan
-    ldx #5
+    ldx #8
 plan:
     lda #0
-    cpx #5
+    cpx #8
     bcs :+
     lda #1
 :   sta cacheMode

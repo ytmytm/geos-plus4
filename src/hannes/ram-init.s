@@ -37,7 +37,8 @@ fresh:
     bne sideOne
     jmp format81
 sideOne:
-    lda #$71
+    lda hannesBanks
+    eor #$7e                ; $79 on 512 KiB, $71 on 1 MiB
 :
     sta HANNES_REG
     ldx #0
@@ -103,7 +104,9 @@ count71:
     inx
     cpx #35
     bne :-
-    LoadB HANNES_REG, $74
+    lda hannesBanks
+    eor #$7b                ; $7C or $74 for track 53
+    sta HANNES_REG
     lda #0
     tax
 :   sta $9000,x

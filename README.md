@@ -79,7 +79,7 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 
 **Changing the pointer.** Open a disk containing the driver and choose **geos → Eingabe wählen**. This menu reads a file even on Magic Cart. See [input hardware and wiring](docs/input.md#pc-joystick-adapter). To save calibration, start with PC JOY selected and its driver on the writable boot disk. Without that file Magic Cart keeps new measurements in RAM and uses center (128, 128) with full travel on a fresh install.
 
-**Choosing a RAM disk or cache.** Setup hides **R** and **S** without compatible Hannes memory. With 256 KiB, choose RAM1541 or up to 684 cache sectors. With 1 MiB, RAM1571 and RAM1581 are also available. RAM1581 leaves 220 cache sectors. Save important files before changing or disabling the RAM disk. [Memory and cache details](docs/hannes.md#shared-shadow)
+**Choosing a RAM disk or cache.** Setup hides **R** and **S** without compatible Hannes memory. With 256 KiB, choose RAM1541 or up to 684 cache sectors. With 512 KiB, the experimental eight-bank layout provides 1596 sectors, 913 with RAM1541 or 230 with RAM1571. With 1 MiB, RAM1571 and RAM1581 are also available. RAM1581 leaves 220 cache sectors. Save important files before changing or disabling the RAM disk. [Memory and cache details](docs/hannes.md#shared-shadow)
 
 ## Troubleshooting
 

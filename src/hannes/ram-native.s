@@ -9,7 +9,6 @@ base:
     .res target-DISK_BASE-(*-base), $ea
 .endmacro
 NATIVE_RAM = 1
-ramFirst = $70
     at $904c
 sectors:
 .repeat 2

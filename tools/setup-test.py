@@ -153,7 +153,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
             name = chr(65+unit_ram-8)+" "+name
         assert m[line:line+10] == [ord(c) & 63 for c in name.ljust(10)], keys
     line = 0x6400+40*3+21
-    size = {0:"NONE",3:"256 KB",15:"1024 KB"}[banks]
+    size = {0:"NONE",3:"256 KB",7:"512 KB",15:"1024 KB"}[banks]
     assert m[line:line+8] == [ord(c) & 63 for c in size.ljust(8)]
     assert m[base:base+4] == profiles
 
@@ -176,6 +176,9 @@ for reply, profile in [(b"00", 0), (b"73", 0), (b"\x02\0", 0),
 for profile in (13, 14, 15):
     exercise([profile, 0, 0, 0], 3, 8, "S", 8, cache=684)
 exercise([13, 1, 0, 0], 3, 8, "S", 8, cache=684)
+for choice, size in enumerate((1596, 913, 230, 1596)):
+    exercise([1, 10, 0, 0], 7, 8, "S"+"R"*choice, 8, choice%3,
+             10 if choice%3 else 0, size)
 for choice, size in enumerate((3420, 2737, 2054, 220, 3420)):
     exercise([1, 10, 0, 0], 15, 8, "S"+"R"*choice, 8, choice%4,
              10 if choice%4 else 0, size)

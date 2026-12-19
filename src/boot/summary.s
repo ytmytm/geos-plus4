@@ -127,5 +127,5 @@ models: .byte "-       ","1541    ","1551    ","TCBM2SD ","RAM1541 "
     .byte "TCBM D71","PI/D71  ","TCBM D81","PI/D81  "
 inputs: .byte "Joystick    ","1351 Mouse  ","KoalaPad    "
         .byte "PC Joy      ","Amiga Mouse ","Serial Mouse"
-sizes: .byte "None    ","256 KB  ","1024 KB "
+sizes: .byte "None    ","256 KB  ","1024 KB ","512 KB  "
 .endscope

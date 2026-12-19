@@ -66,10 +66,8 @@ memory:
     beq prefsDone
     cpy #4
     bcs prefsDone
-    cmp #15
-    beq findSlot
-    cpy #2
-    bcs prefsDone
+    cmp requiredBanks-1,y
+    bcc prefsDone
 findSlot:
     jsr freeSlot
     bcs prefsDone
@@ -102,3 +100,5 @@ savePreferences:
     sta prefs+prefsSize
     .assert prefs+prefsSize+1 = $fff6, error, "preferences overlap reset stub"
     rts
+
+requiredBanks: .byte 3,7,15
