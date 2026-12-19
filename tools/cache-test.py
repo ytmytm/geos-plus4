@@ -15,7 +15,7 @@ class Memory:
         self.home[0xb00:0xb00+len(payload)] = payload
         self.home[0xbf40:0xfd00] = high
         self.home[labels["cacheLayout"]] = layout
-        self.banks = {b: bytearray([0xcc])*65536 for b in range(0x7c if layout == 4 else 0x78 if layout >= 5 else 0x70, 0x7f)}
+        self.banks = {b: bytearray([0xcc])*65536 for b in range(0x3c if layout == 4 else 0x38 if layout >= 5 else 0x30, 0x3f)}
         self.current = self.home
         self.visible = True
 
@@ -75,7 +75,7 @@ def get(owner, sector, value):
 
 
 def accessory(layout):
-    bank = mem.banks[0x7b if layout in (1, 6) else 0x7e]
+    bank = mem.banks[0x3b if layout in (1, 6) else 0x3e]
     data = bytes(range(256))*3
     mem.home[0x5200:0x5500] = data
     mem.home[0x8147:0x814b] = bytes.fromhex("40 52 c8 54")
@@ -98,8 +98,8 @@ for layout, capacity in [(5, 1596), (6, 913), (7, 230), *enumerate((3420, 2737, 
     mem = Memory(layout)
     call(labels["installCache"])
     mem.visible = False
-    start = mem.banks[0x7e][labels["firstBank"]]
-    pages = {(b, p) for b in range(start, 0x7f)
+    start = mem.banks[0x3e][labels["firstBank"]]
+    pages = {(b, p) for b in range(start, 0x3f)
              for p in range(mem.banks[b][labels["firstPage"]], 0xf4)}
     pool = [(b, p) for b in mem.banks for p in range(0x10, 0xf4)]
     if layout in (1, 6):

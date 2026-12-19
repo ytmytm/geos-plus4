@@ -4,11 +4,11 @@ The [Configure R GeoRAM interface](configure-vlir.md) provided the starting poin
 
 ## Bank access first
 
-GeoRAM exposes a small window. Hannes switches a region containing the driver itself, buffers, the high GEOS code and possibly the display. Local VICE uses $FD16 bit 7 to set the lower boundary to $1000 when clear or $4000 when set. In 256 KiB mode the low two bits select a bank, with bank 3 as home. In 1 MiB mode the emulator computes `(v & 3) + 4*(3-((v >> 2) & 3))`. Register reads force bit 6. The local 6502plus4 notes describe home bank 7, bits 0–2 and separate TED behavior. I follow the [SukkoPera Hannes512 GAL equations](https://github.com/SukkoPera/Hannes512/blob/5afc0b3/gal/hannes_main.inc) for the eight-bank layout. Bits 0–2 select the bank and bit 3 stays high in the 512 KiB allocation. Bits 4 and 5 stay high. Bit 6 is high during transfers, so TED follows the selected bank on the full GAL. The equations for A16–A18 force bank 7 on TED reads with bit 6 low, despite an earlier comment mentioning bank 3. Bit 7 is clear for the $1000 window. The [256 KiB and H37 variants](https://github.com/SukkoPera/Hannes512/tree/5afc0b3/gal) can alias banks.
+GeoRAM exposes a small window. Hannes switches a region containing the driver itself, buffers, the high GEOS code and possibly the display. Local VICE uses $FD16 bit 7 to set the lower boundary to $1000 when clear or $4000 when set. In 256 KiB mode the low two bits select a bank, with bank 3 as home. In 1 MiB mode the emulator computes `(v & 3) + 4*(3-((v >> 2) & 3))`. VICE forces bit 6 on reads. I never use this emulator-specific readback. The local 6502plus4 notes describe home bank 7, bits 0–2 and separate TED behavior. I follow the [SukkoPera Hannes512 GAL equations](https://github.com/SukkoPera/Hannes512/blob/5afc0b3/gal/hannes_main.inc) for the eight-bank layout. Bits 0–2 select the bank and bit 3 stays high in the 512 KiB allocation. Bits 4 and 5 stay high. I clear bit 6 during the probe and all RAM disk and cache transfers to keep TED in home RAM while the CPU changes banks. The equations for A16–A18 force bank 7 on TED reads with bit 6 low, despite an earlier comment mentioning bank 3. Bit 7 is clear for the $1000 window. The [256 KiB and H37 variants](https://github.com/SukkoPera/Hannes512/tree/5afc0b3/gal) can alias banks.
 
 ### Startup probe
 
-[The ROM probe](../src/hannes/hannes-probe.s) runs below $1000 with IRQs masked before unpacking GEOS. I treat $FD16 as write-only. The jump at $8003 leads to [start](../src/boot/cart.s). Immediately after CLD, I write $FF to $FD16 before staging anything above $0FFF. The SYS stub, zero page and stack are common. This selects home bank 3, 7 or 15 with the $4000 boundary. The probe repeats that write, saves four bytes per selector ($70–$7F) before changing any, writes two complementary sets of bank markers, then restores the bytes, bank, ROM and interrupt state. The probe first tests all sixteen selectors. On failure it retries with eight selectors ($78–$7F), then four ($7C–$7F), which must give independent storage at $1000, $4000, $F3FF and $FBFF. Failure of all checks disables allocation. Temporary drive code now starts at $5C06, leaving $0A00–$0FFF for startup.
+[The ROM probe](../src/hannes/hannes-probe.s) runs below $1000 with IRQs masked before unpacking GEOS. I treat $FD16 as write-only. In the standard 32 KiB ROM the jump at $8003 leads to [start](../src/boot/cart.s) at $80DD (BIN offset $00DD). Immediately after CLD, I write $FF to $FD16 before staging anything above $0FFF. The STA instruction is at $80E0. The SYS stub, zero page and stack are common. With bit 7 set, the bottom 16 KiB stay in home RAM. The all-ones selector also maps home above $4000 (bank 3 on 256 KiB, bank 7 on 512 KiB, selector 15 on 1 MiB). With bit 7 clear, only the bottom 4 KiB stay fixed. The probe repeats that write, saves four bytes per selector ($30–$3F) before changing any, writes two complementary sets of bank markers, then restores the bytes, bank, ROM and interrupt state. The probe first tests all sixteen selectors. On failure it retries with eight selectors ($38–$3F), then four ($3C–$3F), which must give independent storage at $1000, $4000, $F3FF and $FBFF. Failure of all checks disables allocation. Temporary drive code now starts at $5C06, leaving $0A00–$0FFF for startup.
 
 `make hannes-test` checks aliases, a $4000-only window and byte restoration with py65. At entry to the unpacker ($100D), `hannesBanks` counts usable banks excluding the home bank. Expect zero with 64 KiB, three with `-ramsize 256 -memoryexphack 2` and fifteen with `-ramsize 1024 -memoryexphack 3` in xplus4 3.10. I tested seven expansion banks in py65. A 6502plus4 with 512 KiB reported 256 KiB with the earlier two-size probe. I still need physical confirmation of aliasing and TED behavior with this build.
 
@@ -18,15 +18,15 @@ Press **S** once to enable a single LRU pool for all detected 1541, 1551, 1571 a
 
 | Verified memory | RAM disk | Cache slots | Data pages in the pool |
 |---|---|---:|---|
-| 256 KiB | None | 684 | $7C–$7E |
+| 256 KiB | None | 684 | $3C–$3E |
 | 256 KiB | RAM1541 | 0 | One spare page is too small to enable shadow |
-| 512 KiB | None | 1596 | $78–$7E |
-| 512 KiB | RAM1541 | 913 | $78–$7B and $7E:$F3 |
-| 512 KiB | RAM1571 | 230 | $7D:$F2–$F3 and $7E |
-| 1 MiB | None | 3420 | $70–$7E |
-| 1 MiB | RAM1541 | 2737 | $70–$7B and $7E:$F3 |
-| 1 MiB | RAM1571 | 2054 | $75:$F2–$F3 and $76–$7E |
-| 1 MiB | RAM1581 | 220 | $7E:$18–$F3 |
+| 512 KiB | None | 1596 | $38–$3E |
+| 512 KiB | RAM1541 | 913 | $38–$3B and $3E:$F3 |
+| 512 KiB | RAM1571 | 230 | $3D:$F2–$F3 and $3E |
+| 1 MiB | None | 3420 | $30–$3E |
+| 1 MiB | RAM1541 | 2737 | $30–$3B and $3E:$F3 |
+| 1 MiB | RAM1571 | 2054 | $35:$F2–$F3 and $36–$3E |
+| 1 MiB | RAM1581 | 220 | $3E:$18–$F3 |
 
 A full bank contributes 228 data pages at $1000–$F3FF. The RAM disk consumes exactly 683, 1366 or 3200 pages. RAM1581 uses eight pages in its last bank, **leaving 220**. Changing the disk size recomputes capacity and preserves the shadow request if the new allocation temporarily makes it unavailable. A RAM disk is formatted only after confirmation or timeout.
 
@@ -34,7 +34,7 @@ A full bank contributes 228 data pages at $1000–$F3FF. The RAM disk consumes e
 
 The [manager](../src/hannes/shadow.s) fills sectors on demand. A single circular doubly linked list orders entries by recency. A hit moves its page to the front. A successful miss uses the first free page or evicts the tail. This allows partial caching even when a whole image will not fit. A sequential scan can still evict frequently reused data. A dedicated full-image shadow avoids that competition when there is enough memory.
 
-Each participating bank runs the same 768 bytes at $F400–$F6FF. Sixteen counters at $F700–$F70F group tracks by their low nibble. A zero count skips the bank. Every candidate still has to match the full track, sector and server. Page indices $10–$F3 select tracks at $F700 (zero means free) and tags at $F800 (six sector bits and two server bits). $F900–$FCFF hold previous and next page/bank pairs, with a sentinel at index $FF in bank $7E. The manager uses $F7F4–$F7F7 and $F8F4–$F8F9 for pending operations, layout, free counts and accessory state. The [RAM disk marker](reset.md) occupies $7E:$F8FE–$F8FF.
+Each participating bank runs the same 768 bytes at $F400–$F6FF. Sixteen counters at $F700–$F70F group tracks by their low nibble. A zero count skips the bank. Every candidate still has to match the full track, sector and server. Page indices $10–$F3 select tracks at $F700 (zero means free) and tags at $F800 (six sector bits and two server bits). $F900–$FCFF hold previous and next page/bank pairs, with a sentinel at index $FF in bank $3E. The manager uses $F7F4–$F7F7 and $F8F4–$F8F9 for pending operations, layout, free counts and accessory state. The [RAM disk marker](reset.md) occupies $3E:$F8FE–$F8FF.
 
 The server ID follows the original upload slot through DeskTop swaps. $80–$83 invalidate one server, $90–$93 query it after a sensor reply, $94–$97 request SD2IEC image checks, $98–$9B drop one sector and $A0 fills the immediately preceding miss with IRQs masked.
 
@@ -42,7 +42,7 @@ The server ID follows the original upload slot through DeskTop swaps. $80–$83 
 
 Before sending data, the host drops the page matching the original server and r1 track/sector. This unlinks one LRU entry, returns its page to the free pool and leaves other pages in order. A retry or a write to an uncached sector frees nothing. Even if the write fails, the old bytes cannot be served as a hit. Verification reads the medium directly. The next ordinary read refills the page on success.
 
-Writing a header also removes the reference used by OpenDisk. In bank $7E, $F7F8–$F7FB mark deliberate drops of 18/0 and $F7FC–$F7FF mark 40/0 separately for each server. The next miss for that sector consumes the flag and allows a physical read to establish a new reference without clearing unrelated sectors. An ordinary LRU eviction has no such flag. A sensor reset clears both flags for its server. On a device without a sensor, a silent image change between dropping the header and reading it again can escape detection even if the new header differs.
+Writing a header also removes the reference used by OpenDisk. In bank $3E, $F7F8–$F7FB mark deliberate drops of 18/0 and $F7FC–$F7FF mark 40/0 separately for each server. The next miss for that sector consumes the flag and allows a physical read to establish a new reference without clearing unrelated sectors. An ordinary LRU eviction has no such flag. A sensor reset clears both flags for its server. On a device without a sensor, a silent image change between dropping the header and reading it again can escape detection even if the new header differs.
 
 ### What survives ExitTurbo
 
@@ -85,13 +85,15 @@ The warm launch checks 18/0 once and 40/0 five times. Returning to the usable de
 
 With a usable pool, [the installer](../src/boot/cart.s) replaces the disk save and restore paths in home RAM at $D650 and $D5F9. This also works with shadow off. Without verified banks, or with RAM1541 on 256 KiB (one spare sector), the original disk SWAP FILE path stays intact. The patch changes the JSR operand at $D5B5 and the ReadFile failure branch at $D5CE.
 
-The [bank manager](../src/hannes/shadow.s) saves every page touched by the inclusive accessory range ($8147–$814A) before ReadFile. Command $B0 reserves pages downwards from $7E:$F300. RAM1541 on 1 MiB uses the last contiguous bank ending at $7B:$F300, skipping the isolated page beyond the disk. Only occupied pages in that range leave the LRU. Track $FF protects them from fills and media resets. Command $C0 restores the application on RstrAppl or read failure, then returns the pages to the free pool. The original GEOS return frame supports one outstanding accessory. The page range must lie within $0400–$7FFF.
+The [bank manager](../src/hannes/shadow.s) saves every page touched by the inclusive accessory range ($8147–$814A) before ReadFile. Command $B0 reserves pages downwards from $3E:$F300. RAM1541 on 1 MiB uses the last contiguous bank ending at $3B:$F300, skipping the isolated page beyond the disk. Only occupied pages in that range leave the LRU. Track $FF protects them from fills and media resets. Command $C0 restores the application on RstrAppl or read failure, then returns the pages to the free pool. The original GEOS return frame supports one outstanding accessory. The page range must lie within $0400–$7FFF.
 
 `make hannes-test` exercises all eight layouts, a full pool, owner invalidation, stack guard and a simulated failed read. In `make shadow-test`, xplus4 3.10 uses C1 and disposable D64s on true-drive 1541 #8 and 1551 #9. Rechner ($5240–$5DC8) changed the loaded bytes and RstrAppl restored all twelve pages with an unchanged boot disk on 256 KiB with shadow and on 1 MiB with RAM1541 and shadow off. The monitor invokes RstrAppl at accessory entry, skipping the calculator UI.
 
 ### TED attributes and mapping
 
 GEOS uses **two** 1000-byte planes at $9800 and $9C00. See [the BAM conflict](bam.md). In the local VICE 3.10 source, plus4/ted-mem.c sets bit 0 of TED register $13 on a store to $FF3E and clears it on $FF3F. In plus4/ted.c both screen and color pointers follow this CPU ROM selection. plus4/plus4memhannes256k.c changes CPU banks via $FD16. The TED RAM pointers in plus4/plus4mem.c still use base RAM. Reserving extra attribute pages in each expansion bank would not prevent TED fetching ROM.
+
+Bit 6 controls the SRAM address lines. It cannot change the ROM selection at $FF3E. A drive switch can therefore still flash the attributes while copying a ROM overlay, even with TED pinned to home RAM. The VICE and YAPE measurements below used the earlier $7E selector with bit 6 set. They do not measure the effect of clearing it on a physical GAL.
 
 The [resident gate](../src/kernel/device.s) branches directly to Hannes from the stack page at $0100–$011C. The page mover uses $011D–$0140. The shadow path never enables ROM. Actual overlay replacement and starting IEC turbo still use ROM, so these results do not guarantee a flicker-free display during those operations. No physical TED or 6502plus4 test was performed. If hardware also banks TED fetches, reserving both planes would cost eight pages per bank before considering bitmap fetches. Logical sector numbers could stay linear by skipping the gap in the page translation. Three banks of 220 pages would no longer hold a 683-sector RAM1541 with this metadata layout.
 
@@ -100,6 +102,8 @@ The [resident gate](../src/kernel/device.s) branches directly to Hannes from the
 Run `make ted-vice` to build `build/ted-vice/xplus4` with the usual input patches and the separate [diagnostic patch](../vice/diagnostic/ted-attributes.patch). Use the same command line as for `build/input-vice/xplus4`. The normal build remains unchanged. This experiment forces both attribute pointers to base RAM only in bitmap mode with the screen at $9C00. It changes emulator behavior and can hide mapping bugs.
 
 `make ted-test` requires Pillow. In xplus4 3.10 with C1, a true 1541 #8, a temporary D64 and 256 KiB Hannes, the [monitor test](../tools/ted-test.py) freezes DeskTop at MainLoop and runs a delay below $1000 with IRQs masked. It holds each mapping for several frames so a screenshot captures the entire effect. Selecting $7E at $FD16 changed zero pixels in both builds. With the home bank selected, enabling C1 via $FF3E changed 62190 pixels in the ordinary input build and zero in the diagnostic build. See home.png, hannes.png and rom.png in each build directory. This measures a sustained mapping, not the duration or frequency of normal flashes.
+
+I repeated the comparison with the write-only probe, the standard C1 image and the GTK3 xplus4 build. With RAM visible, $7E and $3E both matched the home frame. With C1 visible, $FF, $BF and $3E all produced the same frame, with 60877 pixels different from home. The precise count depends on the ROM bytes under the attribute planes. The test compares frames directly.
 
 #### YAPE 1.3.0 cross-check
 
@@ -149,7 +153,7 @@ In VICE 3.10, C1, Hannes 256 KiB, true-drive 1541 and 1551 with separate disposa
 
 ## RAM1541 sector transfer
 
-`make ram-driver` links [the D64 overlay](../src/hannes/ramdisk.s) at $9000–$96D1 (file offsets $0000–$06D1, build/ramdisk.map). The last 195 bytes at $960F–$96D1 are padding. Each 228-page extent uses $1000–$F3FF of a different bank. D64 indexes 0, 228 and 456 start banks $7C, $7D and $7E. The last sector is $7E:$F200. Reject invalid sectors before they can wrap into the next track.
+`make ram-driver` links [the D64 overlay](../src/hannes/ramdisk.s) at $9000–$96D1 (file offsets $0000–$06D1, build/ramdisk.map). The last 195 bytes at $960F–$96D1 are padding. Each 228-page extent uses $1000–$F3FF of a different bank. D64 indexes 0, 228 and 456 start banks $3C, $3D and $3E. The last sector is $3E:$F200. Reject invalid sectors before they can wrap into the next track.
 
 A 26-byte temporary loop at $0100–$0119 saves the previous stack-page contents inside the overlay. It switches banks twice per byte, so even an unaligned GEOS buffer above $1000 works. IRQs stay masked throughout the transfer. No GEOS code or buffer access occurs outside the home bank. The py65 test checks writes against every linear page and tests read and verification at both ends of each extent. It does not model TED fetches.
 
@@ -157,14 +161,14 @@ A 26-byte temporary loop at $0100–$0119 saves the previous stack-page contents
 
 Press **R** in setup. The first free slot from B through D appears in the RAM drive row and in the matching column. The choices cycle from OFF through the types that fit. After a soft reset the [saved setup](reset.md#relaunch-from-basic) can reattach the disk without formatting it. The formatter requires three verified banks and a free slot. Only one RAM disk can be active.
 
-[Initialization](../src/hannes/ram-init.s) creates the D64 BAM at $7D:$9100, an empty directory on 18/1 and an empty border on 18/2. Only metadata is initialized. Unallocated sectors may contain old data. GEOS sees type $81, profile 4 and no uploaded turbo code. The switch leaves two spare bytes through $CF79 (build/desktop.map). ROM layout and file offsets are in [the linker summary](rom.md#memory-map-and-reservations).
+[Initialization](../src/hannes/ram-init.s) creates the D64 BAM at $3D:$9100, an empty directory on 18/1 and an empty border on 18/2. Only metadata is initialized. Unallocated sectors may contain old data. GEOS sees type $81, profile 4 and no uploaded turbo code. The switch leaves two spare bytes through $CF79 (build/desktop.map). ROM layout and file offsets are in [the linker summary](rom.md#memory-map-and-reservations).
 
 `make ramdisk-test` boots the C1 cartridge and a disposable copy of GEOS.D64 on a true 1541 #8 in xplus4 with Hannes 256 KiB. It checks both drive types before and after DeskTop initialization, all 35 BAM entries, a write to T35 S16, successful and deliberately failed verification, readback after visiting the physical disk and EnterDeskTop from B. It does not test physical hardware or preservation across a cold start.
 
 ## Native RAM drives on 1 MiB
 
-[The native transport](../src/hannes/ram-native.s) replaces $904C–$9218 in the matching IEC overlay from file offset $7860 of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
+[The native transport](../src/hannes/ram-native.s) replaces $904C–$9220 in the matching IEC overlay from file offset $78D5 of geos.bin. Its binary starts at $9000 and the loader skips the first 76 bytes. Link assertions check every entry point against both IEC images. The native filesystem still starts at $92BD. Profiles 11 and 12 produce drive types $82 and $83. A drive number change succeeds locally without sending IEC commands.
 
-The [common transfer](../src/hannes/ram-transfer.inc) maps 228 pages per selector from $70. RAM1571 uses $70–$75 on 1 MiB with headers at $71:$9100 and $74:$9000. On 512 KiB it uses $78–$7D with headers at $79:$9100 and $7C:$9000. The driver reads the bank count from the startup profile at $FFF3. RAM1581 uses $70–$7E. Track 40 starts at $76:$D000 with BAM pages at $D100 and $D200, directory at $D300 and GEOS border at $D400. Its last sector is $7E:$1700. Shadow uses only disjoint addresses. A large RAM disk reduces the available cache without changing the capacity of an already selected disk.
+The [common transfer](../src/hannes/ram-transfer.inc) maps 228 pages per selector from $30. RAM1571 uses $30–$35 on 1 MiB with headers at $31:$9100 and $34:$9000. On 512 KiB it uses $38–$3D with headers at $39:$9100 and $3C:$9000. The driver reads the bank count from the startup profile at $FFF3. RAM1581 uses $30–$3E. Track 40 starts at $36:$D000 with BAM pages at $D100 and $D200, directory at $D300 and GEOS border at $D400. Its last sector is $3E:$1700. Shadow uses only disjoint addresses. A large RAM disk reduces the available cache without changing the capacity of an already selected disk.
 
 `make hannes-test` verifies every sector address on py65. `make ramdisk-test` checks the header, last sector, deliberate verification mismatch, drive switches and return to DeskTop on all three RAM disks in xplus4. `make file-test` also exercises 509-byte SaveFile, FindFile, ReadFile and DeleteFile on 1 MiB with 1551 A, 1541 B and each RAM disk as C. All three configurations exercise the shared cache on A and B. These tests use VICE 3.10 true drives and disposable copies. They provide no physical 512 KiB evidence.

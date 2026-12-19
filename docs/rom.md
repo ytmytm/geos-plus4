@@ -43,8 +43,8 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 
 | Bank and size | BIN payload offsets | Window addresses | Contents | Free tail in bytes |
 |---|---|---|---|---:|
-| 0, 64 | $0000–$262E | $8000–$A62E | Phoenix entry, bridge, probes, menu, startup SFX and services | 6609 |
-| 0, 128 | $0000–$2512 | $8000–$A512 | Includes DeskTop service | 6893 |
+| 0, 64 | $0000–$2627 | $8000–$A627 | Phoenix entry, bridge, probes, menu, startup SFX and services | 6616 |
+| 0, 128 | $0000–$250B | $8000–$A50B | Includes DeskTop service | 6900 |
 | 1, 64 | $4500–$71E6 | $8500–$B1E6 | Resident kernel SFX | 3609 |
 | 1, 128 | $4500–$71CB | $8500–$B1CB | Kernel with ROM EnterDeskTop | 3636 |
 | 2, both | $8500–$A3C2 | $8500–$A3C2 | TCBM, IEC and RAM disk overlays and installers | 7229 |
@@ -53,7 +53,7 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 | 5, 128 | $14500–$17E06 | $8500–$BE06 | Remaining 1742 bytes, file header and records 1–5 | 505 |
 | 6–7, 128 | $18000–$1FFFF | Two full banks | Unused, filled with $FF | 32768 |
 
-Free tails total 28161 bytes on Magic64 and 61745 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1056 or 1071 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
+Free tails total 28168 bytes on Magic64 and 61752 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1056 or 1071 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
 
 The first SFX runs from $100D and enters RESUME at $1360. Cold startup stages the bank 1 SFX at $2001. A verified warm restart skips that copy. The boot bridge and stack-page service call $800A. Bank 2 supplies the selected disk overlay at $9000–$96D1 in RAM beneath the window. The common tail at $96D2 stays intact. The service restores bank 0 and returns X=0 for stack restoration. The Hannes bank register at $FD16 is independent.
 
@@ -107,17 +107,17 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 |---|---:|---|
 | $8000–$83F8 | 1017 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
 | $83F9–$84BA | 194 | BRIDGE, runs at $0700–$07C1 |
-| $84BB–$8A75 | 1467 | PROBE, runs at $0A00–$0FBA |
-| $8A76–$96A2 | 3117 | MENU, runs at $6800–$742C |
-| $96A3–$A510 | 3694 | Startup SFX excluding the PRG header |
-| $A511–$D1F7 | 11495 | Resident kernel SFX excluding the PRG header |
-| $D1F8–$DFAC | 3509 | Shared TCBM fragments, native U0 transport, installers and 500 bytes of TDISK |
-| $DFAD–$E712 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
-| $E713–$EFEF | 2269 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
-| $EFF0–$F6DB | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
-| $F6DC–$FAB0 | 981 | RAM disk installers, D64 and shared D71/D81 transport |
-| $FAB1–$FBB4 | 260 | SHADOW, bank installer and index initialization |
-| $FBB5–$FBFF | **75** | Unallocated |
+| $84BB–$8A6E | 1460 | PROBE, runs at $0A00–$0FB3 |
+| $8A6F–$969B | 3117 | MENU, runs at $6800–$742C |
+| $969C–$A509 | 3694 | Startup SFX excluding the PRG header |
+| $A50A–$D1F0 | 11495 | Resident kernel SFX excluding the PRG header |
+| $D1F1–$DFA5 | 3509 | Shared TCBM fragments, native U0 transport, installers and 500 bytes of TDISK |
+| $DFA6–$E70B | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
+| $E70C–$EFE8 | 2269 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
+| $EFE9–$F6D4 | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
+| $F6D5–$FAA9 | 981 | RAM disk installers, D64 and shared D71/D81 transport |
+| $FAAA–$FBAD | 260 | SHADOW, bank installer and index initialization |
+| $FBAE–$FBFF | **82** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.

@@ -17,7 +17,7 @@ transfer:
     lda r1H
     cmp #40
     bcs bad
-    ldx #$70
+    ldx #$30
 flatTrack:
     dey
     beq mapped
@@ -41,11 +41,11 @@ sidePair:
     cmp sectors-1,y
     bcs bad
 .ifdef NATIVE_RAM
-    ; RAM1571 starts at $78 on Hannes512 and $70 on 1 MiB.
+    ; RAM1571 starts at $38 on Hannes512 and $30 on 1 MiB.
     pha
     lda BOOT_PREFS+6
     and #8
-    eor #$78
+    eor #$38
     tax
     pla
 .else

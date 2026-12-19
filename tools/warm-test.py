@@ -22,7 +22,7 @@ launch = ["delete", "> $ae 08", launch_key()]
 watch = [f'trace exec ${labels[key]:04x}' for key in ("readInput", "installInput", "inputReady")]
 commands = ["break $d90a", "g", *launch, f'break ${labels["setupWait"]:04x}', "g", "delete",
             f'> ${labels["inputChoice"]:04x} 01', setup_return("BSR"),
-            "break $0900", "g", "delete", *watch, "break $c2f6", "g", "delete", "> $fd16 7d", "> $9190 57 41 52 4d", "> $fd16 ff",
+            "break $0900", "g", "delete", *watch, "break $c2f6", "g", "delete", "> $fd16 3d", "> $9190 57 41 52 4d", "> $fd16 ff",
             "bank ram", f'bsave "{work}/resident.bin" 0 $fb80 $fcef', "bank default",
             "break $d90a", "reset 0", "g", *launch, setup_return(),
             f'trace exec ${labels["reuseKernel"]:04x}', f'trace exec ${labels["unpackKernel"]:04x}',
@@ -31,7 +31,7 @@ commands = ["break $d90a", "g", *launch, f'break ${labels["setupWait"]:04x}', "g
             f'break ${labels["loadInput"]:04x}', "g", "delete", "bank ram",
             f'bsave "{work}/staged.bin" 0 $1800 $196f', "bank default",
             *watch, "break $c2f6", "g", "delete", "bank ram",
-            f'bsave "{work}/state.bin" 0 $8489 $8491', "bank default", "> $fd16 7d",
+            f'bsave "{work}/state.bin" 0 $8489 $8491', "bank default", "> $fd16 3d",
             f'bsave "{work}/name.bin" 0 $9190 $9196', "> $fd16 ff",
             # ToBASIC clears the kernel. Keep the profile but require the second SFX.
             "break $d90a", "g $5555", *launch, setup_return(),

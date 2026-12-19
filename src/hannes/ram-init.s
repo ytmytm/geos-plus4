@@ -7,7 +7,7 @@ RAM_BAM = $1000 + (17*21-PAGES_PER_BANK)*256
 .export ramUnit
 ramUnit: .byte 0
 retainedRAM: .byte 0
-ramMarker = $f8fe           ; bank $7E, unused tags above the last data page
+ramMarker = $f8fe           ; bank $3E, unused tags above the last data page
 initRAM:
     ldx ramUnit
     bne allocate
@@ -38,7 +38,7 @@ fresh:
     jmp format81
 sideOne:
     lda hannesBanks
-    eor #$7e                ; $79 on 512 KiB, $71 on 1 MiB
+    eor #$3e                ; $39 on 512 KiB, $31 on 1 MiB
 :
     sta HANNES_REG
     ldx #0
@@ -105,7 +105,7 @@ count71:
     cpx #35
     bne :-
     lda hannesBanks
-    eor #$7b                ; $7C or $74 for track 53
+    eor #$3b                ; $3C or $34 for track 53
     sta HANNES_REG
     lda #0
     tax
@@ -165,9 +165,9 @@ trackSizes:
     .res 6,18
     .res 5,17
 
-; D81 track 40 starts at linear page 1560, selector $76 page $D0.
+; D81 track 40 starts at linear page 1560, selector $36 page $D0.
 format81:
-    LoadB HANNES_REG, $76
+    LoadB HANNES_REG, $36
     ldx #0
     lda #0
 :   sta $d000,x

@@ -1071,10 +1071,10 @@ installBank:
     cpy #6
     bne :+
 reserve1541:
-    cpx #$7c
+    cpx #$3c
     bcc minPage
     lda #$f4
-    cpx #$7e
+    cpx #$3e
     bne minPage
     lda #$f3
     bne minPage
@@ -1171,7 +1171,7 @@ badRange:
     .reloc
 restoreEnd:
     .assert restoreEnd-restorePart <= $d622-restoreEntry, error, "RstrAppl size"
-bankStart: .byte $70,$70,$75,$7e,$7c,$78,$78,$7d
+bankStart: .byte $30,$30,$35,$3e,$3c,$38,$38,$3d
 startPage: .byte $10,$10,$f2,$18,$10,$10,$10,$f2
 .ifdef MAGIC
     .include "embedded.inc"

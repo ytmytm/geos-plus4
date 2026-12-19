@@ -12,7 +12,9 @@ for variant in ("input-vice", "ted-vice"):
     commands = ["break $d90a", "g", "delete", launch_key(), setup_return("S"),
                 "break $c2f6", "g", "delete",
                 f'bsave "{work}/desktop.bin" 0 $9800 $bfff', "break $0713"]
-    for name, bank, mapping in (("home", "ff", "3f"), ("hannes", "7e", "3f"), ("rom", "ff", "3e")):
+    for name, bank, mapping in (("home", "ff", "3f"), ("hannes", "7e", "3f"),
+                                ("ramfixed", "3e", "3f"), ("rom", "ff", "3e"),
+                                ("romfixed", "bf", "3e"), ("both", "3e", "3e")):
         (work/f"{name}.png").unlink(missing_ok=True)
         commands += [f"> $0700 78 a9 {bank} 8d 16 fd 8d {mapping} ff a0 00 a2 00 ca d0 fd 88 d0 f8 ea",
                      "> $fdda 00", "g $0700", f'screenshot "{work}/{name}.png" 2']
@@ -30,3 +32,6 @@ for variant in ("input-vice", "ted-vice"):
         print(variant, name, sum(x != y for x, y in zip(home, data)), "changed pixels")
     assert home == hannes
     assert (home == rom) == (variant == "ted-vice")
+    for name in ("ramfixed", "romfixed", "both"):
+        data = list(Image.open(work/f"{name}.png").convert("RGB").getdata())
+        assert data == (home if name == "ramfixed" else rom), name

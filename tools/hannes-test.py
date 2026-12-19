@@ -32,6 +32,8 @@ class Hannes:
 
     def __setitem__(self, addr, value):
         if addr == 0xfd16:
+            # Home or a $1000 window with TED pinned to home.
+            assert value == 0xff or value & 0xf0 == 0x30, hex(value)
             self.reg = value
         elif addr in (0xff3e, 0xff3f):
             self.visible = addr == 0xff3e
