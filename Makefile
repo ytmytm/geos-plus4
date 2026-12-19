@@ -412,6 +412,16 @@ native-file-test: pair
 	python3 tools/file-test.py "$(XPLUS4)" 9
 
 .PHONY: icon-copy-test
+.PHONY: hannes-delay hannes-delay-test
+hannes-delay:
+	mkdir -p build
+	ca65 src/tests/hannes-delay.s -o build/hannes-delay.o
+	ld65 -C src/tests/hannes-delay.cfg build/hannes-delay.o -o build/HANNES.PRG -m build/hannes-delay.map -Ln build/hannes-delay.lbl
+	c1541 -format "hannes,hd" d64 build/HANNES.D64 -write build/HANNES.PRG hannes
+
+hannes-delay-test: hannes-delay
+	python3 tools/hannes-delay-test.py
+
 .PHONY: ram-copy-diagnostic ram-copy-test
 ram-copy-diagnostic: pair
 	ca65 --bin-include-dir build src/tests/ram-copy-diagnostic.s -o build/ram-copy.o
@@ -469,6 +479,7 @@ help:
 		'  xplus4        Build GTK3 VICE from pinned sources' \
 		'  input-vice    Rebuild patched GTK3 xplus4' \
 		'  check         Check the reference build (default)' \
+		'  hannes-delay  Build the standalone Hannes timing probe (PRG and D64)' \
 		'  stage-check   Run host and CPU tests' \
 		'  stage-vice    Run the VICE integration suite' \
 		'  jiffy-test    Boot C0/C1/C2 with private drive ROMs in JIFFYDOS_DIR' \

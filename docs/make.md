@@ -78,6 +78,8 @@ Run `make release-test` locally to run `stage-check` and `stage-vice` together, 
 | `probe-test` | TCBM identification, 1551 upload and browser startup without media commands |
 | `setup-test` | Keyboard input, countdown, menu choices and input driver installation |
 | `device-test` | SetDevice, cartridge banking, IRQ and stack preservation |
+| `hannes-delay` | [Standalone 6502plus4 bank timing diagnostic](hannes.md#6502plus4-switching-delay), PRG and D64. Overwrites expansion RAM |
+| `hannes-delay-test` | Run the linked timing diagnostic against simulated bank delays in py65 |
 | `hannes-test` | Bank aliases, RAM disk addresses and shared LRU cache |
 
 ### stage-vice

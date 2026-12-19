@@ -12,6 +12,20 @@ GeoRAM exposes a small window. Hannes switches a region containing the driver it
 
 `make hannes-test` checks aliases, a $4000-only window and byte restoration with py65. At entry to the unpacker ($100D), `hannesBanks` counts usable banks excluding the home bank. Expect zero with 64 KiB, three with `-ramsize 256 -memoryexphack 2` and fifteen with `-ramsize 1024 -memoryexphack 3` in xplus4 3.10. I tested seven expansion banks in py65. A 6502plus4 with 512 KiB reported 256 KiB with the earlier two-size probe. I still need physical confirmation of aliasing and TED behavior with this build.
 
+### 6502plus4 switching delay
+
+In the [Plus/4 World thread](https://plus4world.com/forum/57935), SukkoPera reports that adding a delay helped siz on 6502plus4, with one bank still failing. I checked the [14 January 2026 Memory Test](https://plus4world.com/software/Memory_test) binary. At $1013 a store to $FD16 is followed by DEC $07 and BNE back to DEC. Once the counter starts at zero, that loop adds 2047 CPU cycles. This is a test interval. The minimum reliable interval on a particular board remains unknown.
+
+The [GEOS page mover](../src/hannes/ram-gates.inc) starts the indexed load or store immediately after STX $FD16. Its actual data access occurs several cycles into the instruction. The setup probe includes an RTS before using the selected bank. A valid volume name and free count only exercise a small part of the transfer path. A late switch might affect the BAM, a data page or a home buffer. The reported disk-full dialog does not establish which one.
+
+Run `make hannes-delay` for **build/HANNES.PRG** and **build/HANNES.D64**. **Save everything first.** I use this standalone program only after a cold reset. It overwrites low RAM, $1000 and $9100 in the tested banks, including RAM1541 metadata. Mount the diagnostic D64 on #8, type `DLOAD"HANNES"`, then `RUN`. Photograph both tables after DONE and reset. The program does not return to BASIC.
+
+* The first table uses $9100, the RAM1541 BAM address in selector $3D. The second uses $1000. The columns use selectors $38–$3F. Between tests I select home with $FF.
+* The first line below each header shows the last marker stored after long waits. Expect 01234567 for eight independent selectors, 45674567 for four and 77777777 with no switching. A question mark means an invalid marker. A dash skips a selector whose marker did not survive. Column $3F is the home control.
+* Each row adds 0, 7, 31, 127, 511 or 2047 CPU cycles between the bank write and the following memory instruction. I repeat each combination eight times. A dot means all eight passed. R means a bad read after selection, W a write that failed readback after settling, H a bad read after returning home. Combined flags use R=1, W=2 and H=4. TED steals can change elapsed time. The test samples two bytes per bank and cannot certify the entire expansion.
+
+The [loader](../src/tests/hannes-delay.s) runs at $100D and copies four pages to $0400–$07FF. The linked test and patch table use $0400–$0726, leaving 217 bytes in this region (build/hannes-delay.map). The [CPU model](../tools/hannes-delay-test.py) checks immediate switching and synthetic 16-cycle delays in each direction and both together. In PAL xplus4 3.10 I checked the 64 KiB, 256 KiB and 1 MiB configurations, including a BASIC load from 1551 on the 256 KiB machine. VICE switches immediately. No production ROM bytes changed.
+
 ## Shared shadow
 
 Press **S** once to enable a single LRU pool for all detected 1541, 1551, 1571 and 1581 drives and mounted SD2IEC images. The Cache row displays the number of available 256-byte slots, OFF or N/A. A single busy drive can use the whole pool. RAM drives bypass it. TCBM2SD lacks a reliable image-change signal in this protocol. Leave caching disabled if an attached turbo server can change media without a sensor transition.
