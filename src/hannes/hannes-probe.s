@@ -10,6 +10,10 @@ detectHannes:
     lda #0
     sta $06                 ; transfer scratch, 256 DEC iterations
     sta $ff3f
+.ifdef HANNES_DIAGNOSTIC
+    ldy #3                  ; never select below $3C on the suspect board
+    jsr verifyPool
+.else
     ldy #15
 retryPool:
     jsr verifyPool
@@ -22,6 +26,7 @@ retryPool:
     dey
     cpy #3
     bcs retryPool
+.endif
 restore:
     lda #HANNES_HOME
     sta HANNES_REG

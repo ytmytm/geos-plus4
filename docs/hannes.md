@@ -30,6 +30,19 @@ On one 6502plus4 I saw `45674567` in both tables, with dashes for $38–$3B and 
 
 I now write markers in ascending selector order in the ROM too. I wait 2047 cycles after each selection during the save, first marker pass and restore. The complementary pass also has to work without the delay loop. I include $9100 because RAM1541 uses it for the BAM in bank $3D. A failed pass rejects the entire candidate size. The ROM runs with the screen off. The standalone test displays its progress, so elapsed times can differ.
 
+#### Cold boot diagnostic
+
+`make hannes-diagnostic` produces **build/geos256.bin**, a separate 32 KiB ROM. I test only $3C–$3F and disable expansion allocation if those four fail. Use GEOS in C1 and Parobek in C2, a mounted D71 or D81 on A, RAM1541 on B, KEYBOARD and cache off. Start cold. If startup stalls, record the last steady border color. Fast transitions can be invisible.
+
+| Border | Last stage reached |
+|---|---|
+| Blue | Setup or drive upload |
+| Red | RAM disk initialization and preference save |
+| Green | About to launch the first SFX at $100D |
+| Yellow | Reached the bridge at $0700 after kernel preparation, before cache installation and driver selection |
+
+The diagnostic keeps the published bridge offsets. In build/limited/cart.map PROBE runs at $0A00–$0FBE and SHADOW ends at $FBF2, leaving 13 ROM bytes. I exclude this image from release packages. In PAL xplus4 3.10 with 1 MiB and the Pi1551 browser backend I mounted the paired D81 before launch. The diagnostic reached DeskTop with three expansion banks in the saved preferences. I checked the green border at $100D and yellow at $0900.
+
 ## Shared shadow
 
 Press **S** once to enable a single LRU pool for all detected 1541, 1551, 1571 and 1581 drives and mounted SD2IEC images. The Cache row displays the number of available 256-byte slots, OFF or N/A. A single busy drive can use the whole pool. RAM drives bypass it. TCBM2SD lacks a reliable image-change signal in this protocol. Leave caching disabled if an attached turbo server can change media without a sensor transition.

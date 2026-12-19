@@ -412,6 +412,11 @@ native-file-test: pair
 	python3 tools/file-test.py "$(XPLUS4)" 9
 
 .PHONY: icon-copy-test
+.PHONY: hannes-diagnostic
+hannes-diagnostic: cart
+	mkdir -p build/limited
+	$(call build_rom,build/limited,-D HANNES_DIAGNOSTIC,cart,build,build/limited/cart,build/geos256.bin)
+
 .PHONY: hannes-delay hannes-delay-test
 hannes-delay:
 	mkdir -p build
@@ -479,6 +484,7 @@ help:
 		'  xplus4        Build GTK3 VICE from pinned sources' \
 		'  input-vice    Rebuild patched GTK3 xplus4' \
 		'  check         Check the reference build (default)' \
+		'  hannes-diagnostic  Build geos256.bin with bank limit and boot progress colors' \
 		'  hannes-delay  Build the standalone Hannes timing probe (PRG and D64)' \
 		'  stage-check   Run host and CPU tests' \
 		'  stage-vice    Run the VICE integration suite' \

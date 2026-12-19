@@ -409,10 +409,15 @@ selectBank:
     stx BANK_SAVE
     lda cacheMode
     sta SHADOW_MODE
+.ifdef HANNES_DIAGNOSTIC
+    LoadB $ff19, $57        ; yellow after kernel decompression
+    jsr installCache
+.else
     nop                     ; preserve the published bridge offsets
     nop
     jsr installCache
     .res 3,$ea              ; keep the published bridge offsets
+.endif
     ldx #3
 :   lda profiles,x
     sta BANK_SAVE+1,x
@@ -601,10 +606,16 @@ launch:
     jsr show
     jmp launch
 uploadOK:
+.ifdef HANNES_DIAGNOSTIC
+    LoadB $ff19, $42        ; red during RAM disk setup
+.endif
     jsr initRAM
     jsr savePreferences
 restoreVideo:
     pla
+.ifdef HANNES_DIAGNOSTIC
+    lda #$45                ; green before the first SFX
+.endif
     sta $ff19
     pla
     sta $ff15
