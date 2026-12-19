@@ -8,20 +8,20 @@ detectHannes:
     php
     sei
     lda #0
-    sta hannesBanks
-    LoadB HANNES_REG, HANNES_HOME
+    sta $06                 ; transfer scratch, 256 DEC iterations
     sta $ff3f
-    ; Check every selector first, then fall back to the original subset.
     ldy #15
+retryPool:
     jsr verifyPool
     lda hannesBanks
     bne restore
-    ldy #7
-    jsr verifyPool
-    lda hannesBanks
-    bne restore
-    ldy #3
-    jsr verifyPool
+    ; Restoration leaves Y equal to the candidate size.
+    tya
+    lsr
+    tay
+    dey
+    cpy #3
+    bcs retryPool
 restore:
     lda #HANNES_HOME
     sta HANNES_REG
@@ -31,13 +31,15 @@ restore:
 verifyPool:
     sty hannesBanks
     iny
-    sty count+1
     sty restoreCount+1
     dey
+    ldx #$55
 :   jsr bank
     lda $1000
     pha
     lda $4000
+    pha
+    lda $9100
     pha
     lda $f3ff
     pha
@@ -45,16 +47,21 @@ verifyPool:
     pha
     dey
     bpl :-
-    ldx #$55
     jsr testBanks
+    lda hannesBanks
+    beq restorePool
     ldx #$aa
     jsr testBanks
+restorePool:
+    ldx #0
     ldy #0
 :   jsr bank
     pla
     sta $fbff
     pla
     sta $f3ff
+    pla
+    sta $9100
     pla
     sta $4000
     pla
@@ -66,33 +73,42 @@ restoreCount:
     rts
 bank:
     tya
-    eor #HANNES_FIRST
+    eor #$3f                ; descending Y selects $38..$3F on Hannes512
     sta HANNES_REG
-    rts
+    ; Match the standalone probe on save, the first pass and restore.
+    ; The complementary pass also requires fast switching.
+    cpx #$aa
+    beq :+
+waitBank:
+    dec $06
+    bne waitBank
+:   rts
 testBanks:
     stx mask+1
-    ldy #0
+    ldy hannesBanks
 :   jsr marker
     sta $1000
     sta $4000
+    sta $9100
     sta $f3ff
     sta $fbff
-    iny
-count:
-    cpy #4
-    bne :-
     dey
+    bpl :-
+    iny
 :   jsr marker
     cmp $1000
     bne alias
     cmp $4000
     bne alias
+    cmp $9100
+    bne alias
     cmp $f3ff
     bne alias
     cmp $fbff
     bne alias
-    dey
-    bpl :-
+    iny
+    cpy restoreCount+1
+    bne :-
     rts
 alias:
     lda #0

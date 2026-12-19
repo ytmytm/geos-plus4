@@ -9,8 +9,11 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
 
 
 class Hannes:
-    def __init__(self, mask=3, boundary=0x1000):
+    def __init__(self, mask=3, boundary=0x1000, bam_mask=None, delayed=False):
         self.mask = mask
+        self.bam_mask = mask if bam_mask is None else bam_mask
+        self.delayed = delayed
+        self.switched = 0
         self.boundary = boundary
         self.reg = 0xff
         self.visible = True
@@ -20,7 +23,10 @@ class Hannes:
     def bank(self, addr):
         cutoff = 0x4000 if self.reg & 0x80 else self.boundary
         if cutoff <= addr < 0xfd00:
-            return self.pages[self.reg & self.mask]
+            mask = self.bam_mask if addr == 0x9100 else self.mask
+            if self.delayed and self.cpu.processorCycles - self.switched >= 1000:
+                mask = 3
+            return self.pages[(self.reg & mask) | (self.mask & ~mask)]
         return self.home
 
     def __getitem__(self, addr):
@@ -35,6 +41,8 @@ class Hannes:
             # Home or a $1000 window with TED pinned to home.
             assert value == 0xff or value & 0xf0 == 0x30, hex(value)
             self.reg = value
+            if self.delayed:
+                self.switched = self.cpu.processorCycles
         elif addr in (0xff3e, 0xff3f):
             self.visible = addr == 0xff3e
         else:
@@ -43,10 +51,11 @@ class Hannes:
 
 def call(mem, pc, masked):
     cpu = MPU(memory=mem)
+    mem.cpu = cpu
     cpu.stPushWord(0x3fff)
     cpu.pc = pc
     cpu.p = cpu.UNUSED | masked
-    for _ in range(10000):
+    for _ in range(90000 if pc == labels["detectHannes"] else 10000):
         if cpu.pc == 0x4000:
             break
         if mem.reg != 0xff:
@@ -70,9 +79,7 @@ for initial in (0x78, 0xf0):
     assert mem.reg == 0xff and mem.bank(0x9800) is mem.home
 
 
-for mask, boundary, expected in [(0, 0x1000, 0), (1, 0x1000, 0), (2, 0x1000, 0),
-                                 (3, 0x4000, 0), (3, 0x1000, 3), (7, 0x1000, 7), (15, 0x1000, 15)]:
-    mem = Hannes(mask, boundary)
+def check_probe(mem, expected):
     start, dest, length = (labels[f"__PROBE_{k}__"] for k in ("LOAD", "RUN", "SIZE"))
     mem.home[dest:dest+length] = rom[start-0x8000:start-0x8000+length]
     before = [page[0x1000:] for page in mem.pages]
@@ -81,6 +88,14 @@ for mask, boundary, expected in [(0, 0x1000, 0), (1, 0x1000, 0), (2, 0x1000, 0),
         call(mem, labels["detectHannes"], irq)
         assert mem.visible and mem.home[labels["hannesBanks"]] == expected
         assert before == [page[0x1000:] for page in mem.pages]
+
+
+for mask in (0, 1, 2, 3, 7, 15):
+    check_probe(Hannes(mask), mask if mask >= 3 else 0)
+check_probe(Hannes(3, boundary=0x4000), 0)
+check_probe(Hannes(7, bam_mask=3), 3)
+# Synthetic timing fault. Only settled reads and writes see four distinct banks.
+check_probe(Hannes(7, delayed=True), 3)
 print("Hannes alias, boundary, bank restoration, ROM and IRQ checks OK")
 
 mem = Hannes()
