@@ -436,6 +436,16 @@ hannes-stress:
 hannes-stress-test: hannes-stress
 	python3 tools/ram1541-stress-test.py
 
+.PHONY: hack37 hack37-test
+hack37:
+	mkdir -p build
+	ca65 src/tests/hack37.s -o build/hack37.o
+	ld65 -C src/tests/ram1541-stress.cfg build/hack37.o -o build/HACK37.PRG -m build/hack37.map -Ln build/hack37.lbl
+	c1541 -format "hack37,h3" d64 build/HACK37.D64 -write build/HACK37.PRG hack37
+
+hack37-test: hack37
+	python3 tools/hack37-test.py
+
 .PHONY: hannes-delay hannes-delay-test
 hannes-delay:
 	mkdir -p build
@@ -507,6 +517,7 @@ help:
 		'  hannes-diagnostic  Build geos256.bin with bank limit and boot progress colors' \
 		'  cart-6502plus4  Build both 32 KiB ROMs including geos-6502plus4.bin' \
 		'  hannes-stress  Run the RAM1541 transfer matrix outside GEOS (destructive)' \
+		'  hack37        Test eight Hannes selectors and the bank 3/7 alias (destructive)' \
 		'  hannes-delay  Build the standalone Hannes timing probe (PRG and D64)' \
 		'  stage-check   Run host and CPU tests' \
 		'  stage-vice    Run the VICE integration suite' \

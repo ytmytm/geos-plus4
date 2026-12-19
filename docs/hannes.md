@@ -69,7 +69,7 @@ Use **build/geos-6502plus4.bin** on 6502plus4. I build this 32 KiB ROM alongside
 
 I booted GEOS with the preliminary $7F build and confirmed that RAM1541 worked with 256 KiB detected. While switching banks I saw incorrect text characters with intact colors in STRESS and temporary bitmap noise in GEOS. This is consistent with TED following the CPU bank when P6 is high. The common text color area at $0800 stays below the $1000 boundary. The GEOS bitmap and attribute planes are above it. This effect can occur in addition to the attribute flashes caused by ROM visibility.
 
-**Bank layout.** I read `01274567` after writing markers through $78–$7F in order. P2 selects the other group of four. The marker at $7B was replaced by the one written at $7F. This matches the HACK37 variant of [SukkoPera’s GAL equations](https://github.com/SukkoPera/Hannes512/blob/5afc0b3/gal/hannes_main.inc) in which P1 and P0 both high force A18 high regardless of P2. The [H37 description](https://github.com/SukkoPera/Hannes512#readme) explicitly mentions the alias. This match alone does not identify the logic on the physical board.
+**Bank layout.** I read `01274567` after writing markers through $78–$7F in order. P2 selects the other group of four. The first read of $7B returned the marker written at $7F. Another run showed `012V4567` at $1000 and `012Z4567` at $9100. Neither letter was a valid marker. A fixed alias alone cannot account for both runs. The first run matches the HACK37 variant of [SukkoPera’s GAL equations](https://github.com/SukkoPera/Hannes512/blob/5afc0b3/gal/hannes_main.inc) in which P1 and P0 both high force A18 high regardless of P2. The [H37 description](https://github.com/SukkoPera/Hannes512#readme) explicitly mentions the alias. This match alone does not identify the logic on the physical board.
 
 | Selectors | Markers | Use in this build |
 |---|---|---|
@@ -78,11 +78,29 @@ I booted GEOS with the preliminary $7F build and confirmed that RAM1541 worked w
 | $7C–$7E | 456 | Three tested expansion banks |
 | $7F | 7 | Home |
 
-The signature suggests seven distinct banks including home. Counting them as eight would risk overwriting the running system. I use the four verified banks and report 256 KiB. I choose the mapping at build time because the bank count alone cannot identify how writes behave with P6 low.
+The first signature suggests seven distinct banks including home. The later samples leave the behavior of $7B unresolved. Counting them as eight would risk overwriting the running system. I use the four verified banks and report 256 KiB. I choose the mapping at build time because the bank count alone cannot identify how writes behave with P6 low.
 
 **Implementation and tests.** I use $7C–$7F for detection, formatting and RAM1541 transfers. Without a RAM disk the cache uses $7C–$7E. SYS selects $FF at entry and the cache service returns $FF so the caller's INX gives zero. I removed the diagnostic border colors from this build. In build/p6/cart.map PROBE runs at $0A00–$0FB7 and SHADOW ends at $FBEF, leaving 16 bytes.
 
 In PAL xplus4 with 256 KiB and the Pi1551 browser backend I checked the two destination directory entries after dragging from both D71 and D81. With py65 I checked all 683 RAM1541 addresses, the 684-page cache and accessory storage on the alternate mapping. Neither emulator reproduces the physical failure by default.
+
+#### HACK37 bank test
+
+`make hack37` produces **build/HACK37.D64** and **build/HACK37.PRG**. **Save everything first. This overwrites home and expansion RAM, including RAM disks.** Power on cold, mount the D64 on #8 and type `DLOAD"HACK37"` then `RUN`. Wait for DONE and photograph the whole screen. Power off before booting GEOS again. The diagnostic runs without the GEOS ROM.
+
+I write all banks before reading any back. UP writes in ascending selector order. DOWN reverses the order and inverts the patterns. Each digit identifies the writer whose pattern matched the entire selected window. A question mark means no consistent pattern matched. BAD DATA records the first such selector, address, intended byte and observed byte in hex. A whole bank matching a different writer shows that writer's digit instead.
+
+| Mapping | UP on 78-7F | DOWN on 78-7F | Pair 7B/7F UP and DOWN |
+|---|---|---|---|
+| Eight independent selectors | `01234567` | `01234567` | `37` and `37` |
+| Fixed alias of 3 and 7 | `01274567` | `01234563` | `77` and `33` |
+| Four banks mirrored twice | `45674567` | `01230123` | `77` and `33` |
+
+NO 7B skips that selector in both directions. Two copies of `012-4567` support seven usable windows even if $7B is unreliable. I repeat with $70–$77 to test bit 3 and $F8–$FF to test the $4000 cutoff. The first three rows cover $1000–$FCFF. The fourth covers $4000–$FCFF. The test measures independently addressable windows. It cannot determine the physical chip capacity or distinguish 512 KiB from a larger expansion using only eight selectors.
+
+For each pair I write $33 to the left selector and $37 to the right, then reverse the order. I read left then right 32 times per order. A changed or unexpected value leaves a sticky question mark. FIRST BAD HEX shows the first conflicting sample for that row. S forces single clock speed. Q omits the settling loop but still includes the subroutine return. In the earlier STRESS display the screen codes for V and Z could represent $16 and $1A. Here I show the actual byte without converting it to a glyph.
+
+The [program](../src/tests/hack37.s) loads at $1001 and relocates its test and tables to $0200–$04B5, leaving 842 bytes below $0800 (build/hack37.map). In PAL xplus4 with a true-drive 1551 I loaded the complete D64 on 64 KiB, 256 KiB and 1 MiB configurations. The first showed one window, the second four, the third eight. `make hack37-test` runs the [linked code in py65](../tools/hack37-test.py) with shorter sweeps and three pair trials. I model independent banks, HACK37, four banks, bad reads at $1000 and $9100, a single corrupted byte and an intermittent read.
 
 #### Cold boot diagnostic
 
