@@ -10,9 +10,6 @@ detectHannes:
     lda #0
     sta hannesBanks
     LoadB HANNES_REG, HANNES_HOME
-    lda HANNES_REG
-    cmp #HANNES_HOME
-    bne unavailable
     sta $ff3f
     ; Check every selector first, then fall back to the original subset.
     ldy #15
@@ -29,7 +26,6 @@ restore:
     lda #HANNES_HOME
     sta HANNES_REG
     sta $ff3e
-unavailable:
     plp
     rts
 verifyPool:

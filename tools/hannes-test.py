@@ -15,18 +15,19 @@ class Hannes:
         self.reg = 0xff
         self.visible = True
         self.pages = [bytearray([(i*37+3) & 255])*65536 for i in range(16)]
-        self.home = self.pages[3]
+        self.home = self.pages[mask]
 
     def bank(self, addr):
-        if self.boundary <= addr < 0xfd00 and not self.reg & 0x80:
-            return self.pages[((self.reg ^ 0x7c) & self.mask) | (3 & ~self.mask)]
+        cutoff = 0x4000 if self.reg & 0x80 else self.boundary
+        if cutoff <= addr < 0xfd00:
+            return self.pages[self.reg & self.mask]
         return self.home
 
     def __getitem__(self, addr):
         if addr == 0xfd16:
-            return self.reg
+            raise AssertionError("read from write-only Hannes register")
         if self.visible and 0x8000 <= addr < 0xfd00:
-            return 0xff
+            return rom[addr-0x8000]
         return self.bank(addr)[addr]
 
     def __setitem__(self, addr, value):
@@ -52,6 +53,19 @@ def call(mem, pc, masked):
     assert cpu.pc == 0x4000 and cpu.sp == 0xff and mem.reg == 0xff
     assert cpu.p & cpu.INTERRUPT == masked
     return cpu.x
+
+
+# SYS has masked IRQs. The ROM must select home before staging banked RAM.
+for initial in (0x78, 0xf0):
+    mem = Hannes(7)
+    mem.reg = initial
+    cpu = MPU(memory=mem, pc=0x8003)
+    cpu.p |= cpu.INTERRUPT
+    for _ in range(8):
+        if mem.reg == 0xff:
+            break
+        cpu.step()
+    assert mem.reg == 0xff and mem.bank(0x9800) is mem.home
 
 
 for mask, boundary, expected in [(0, 0x1000, 0), (1, 0x1000, 0), (2, 0x1000, 0),
@@ -125,7 +139,7 @@ for model, mask in [(1571, 7), (1571, 15), (1581, 15)]:
             assert call(mem, 0xc220, 0) == 0
             bank, page = divmod(sector, 228)
             addr = 0x1000+page*256
-            assert mem.pages[bank ^ (12 & mask)][addr:addr+256] == pattern, (track, index)
+            assert mem.pages[bank][addr:addr+256] == pattern, (track, index)
             sector += 1
         m[4:6] = bytes([track, count])
         assert call(mem, 0xc220, 0) == 2
