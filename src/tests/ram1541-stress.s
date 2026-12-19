@@ -44,6 +44,8 @@ start:
     dex
     bpl :-
     LoadB pattern, 0
+    sta $ff15              ; white text needs a dark background in BASIC
+    sta $ff19
 pass:
     ; A write through a late latch may corrupt the same address at home.
     LoadB guardStore+2, $10

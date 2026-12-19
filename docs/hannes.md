@@ -39,7 +39,7 @@ I use the driver's [actual read and write loops](../src/hannes/ram-gates.inc) at
 * Green and **OK** with **2 OF 2** means both passes completed.
 * Red and **D** means the returned data differs. **H** means a home guard changed. The first six digits give the selector and address being checked. **EX** and **RD** show expected and observed bytes. With H the address is in home RAM and the selector identifies the current check, which may be later than the offending write.
 
-I loaded the disk on a PAL xplus4 3.10 emulated 1551 with 256 KiB Hannes. Both passes completed. Changing the first returned byte in the monitor gave `3C1000  D 10 55`. Without expansion the PRG gave `3C1000  H A5 10`. The [standalone program](../src/tests/ram1541-stress.s) loads at $1001 and relocates its test and caption to $0400–$0607, leaving 504 bytes below $0800 (build/stress.map). The GEOS ROM is unchanged.
+I loaded the disk on a PAL xplus4 3.10 emulated 1551 with 256 KiB Hannes. Both passes completed. I checked screenshots during the transfer and after each outcome. I set the background to black explicitly because BASIC starts with a white background and the test uses white text. Changing the first returned byte in the monitor gave `3C1000  D 10 55`. Without expansion the PRG gave `3C1000  H A5 10`. The [standalone program](../src/tests/ram1541-stress.s) loads at $1001 and relocates its test and caption to $0400–$060D, leaving 498 bytes below $0800 (build/stress.map). The GEOS ROM is unchanged.
 
 #### Cold boot diagnostic
 
