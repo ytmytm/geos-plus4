@@ -235,7 +235,11 @@ GFDirBlk4:
     ldy r10L
     iny
     sty r10L
+.ifdef D81
+    cpy #36                 ; 40/3 through 40/38, with 40/39 reserved for the border
+.else
     cpy #$12
+.endif
     bcc GFDirBlk11
 GFDirBlk5:
     PopB r6L

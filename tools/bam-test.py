@@ -98,5 +98,36 @@ def exercise(model):
     print(model, sum(geometry), "BAM bits, free counts, page switches and restoration OK")
 
 
+def long_directory():
+    cpu = MPU()
+    m = cpu.memory
+    names = {name.lstrip("."): int(value, 16) for _, value, name in
+             (line.split() for line in Path("build/iec1581.lbl").read_text().splitlines())}
+    m[0x9000:0x96d2] = Path("build/iec1581.overlay").read_bytes()
+    # Full pages through 40/37. Only the last slot of 40/38 is empty.
+    for full in (False, True):
+        m[0x16] = 0
+        cpu.pc = names["__GetFreeDirBlk"]
+        cpu.stPushWord(0x3fff)
+        for _ in range(5000):
+            if cpu.pc == 0x4000:
+                break
+            if cpu.pc == names["_ReadBuff"]:
+                t, s = m[4:6]
+                assert t == 40 and 3 <= s <= 38
+                m[0x8000:0x8100] = [40, s+1] + [0x83]*254
+                if s == 38 and not full:
+                    m[0x80e2] = 0
+                cpu.x = 0
+                cpu.p |= cpu.ZERO
+                cpu.pc = cpu.stPopWord()+1
+            else:
+                cpu.step()
+        assert cpu.pc == 0x4000 and cpu.sp == 255
+        assert cpu.x == (4 if full else 0) and m[5] == 38
+    print("1581 final directory slot and border limit OK")
+
+
+long_directory()
 exercise(1571)
 exercise(1581)

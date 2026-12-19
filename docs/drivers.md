@@ -230,6 +230,8 @@ The historical 2.27× speedup covers startup to MainLoop with the earlier bit-by
 
 After OpenDisk, FindFile supplies the T/S for ReadFile. The host checks a different pattern per unit, three trailing guard bytes, the change in free block count, all 35 BAM entries after DeleteFile and FILE_NOT_FOUND from the second lookup. All three units passed in VICE. The test uses the GEOS file API throughout. It does not cover VLIR, power loss, physical media or a nearly full directory.
 
+The 1581 free directory search covers 36 sectors, 40/3 through 40/38. The paired disks reserve 40/39 for the GEOS border. The former 18-sector limit returned FULL_DIRECTORY after just 144 files. `make bam-test` exercises both the last free slot and the full directory case in py65.
+
 ## Native IEC sector tests
 
 `make native-sector-test` runs xplus4 3.10 with true 1571 (310654-05) or 1581 (318045-02) on #8. It creates a disposable D71 or D81 with distinct bytes on the first and last sectors. The Plus/4 test at $2000 uploads the [server](../src/drivers/drive-native.s) via M-W and starts it via M-E. The 1571 and 1581 run the same [GEOS pair encoding](../src/drivers/iec-wire.inc) as the 1541. DOUBLE_CLOCK adds delays on the 2 MHz drive CPUs to keep the 1 MHz wire timing. The native host allows extra time for seeks and track cache refreshes. The 1571 uses U0>M1 and job 4 at $0700. The 1581 uses DOS $FF54 and job 3 at $0600. A successful RAM readback after job $90 initially hid an unchanged disk image on the 1581. Flushing with $FF6C and job $86 made the change persistent.
