@@ -6,11 +6,13 @@ All three images contain the patched DeskTop, six input drivers, GeoPaint and Ge
 |---|---:|---:|---:|---|
 | GEOS.D64 | 17 | 600 | 64 | Tastatur II, Lyrik, preferences and printer tools |
 | GEOS.D71 | 38 | 1264 | 64 | Also GEOS DEMO, Rechner, Foto-Manager, Notizblock and printer drivers |
-| GEOS.D81 | 240 | 2994 | 166 | All 233 selected originals, including fonts, artwork, printer drivers and source files |
+| GEOS.D81 | 72 | 2146 | 1014 | Fonts, artwork, 17 printer drivers and source files |
 
 ## Selection and verification
 
 I use the [eight original disk sides](../reference/plus4/4disks) in order from 1A, 1B through 4A, 4B. These are GEOS 3.52 disks. I keep the patched 3.53 DeskTop and the six current input files first. I exclude the original `DESK TOP`, `GEOS 3.52`, `GEOS BOOT`, `GEOS KERNAL` and `TDISK 1551`. The ROM supplies the boot and drive code.
+
+On D81 I keep printer drivers (GEOS type 9) from 1A–2B only. All 17 come from 2A. I omit 96 from 3A and 72 from 4B while retaining the other file types, including Printer Creator, Printer Edit and printer source files. The 72 entries occupy nine pages in DeskTop. A tenth page is empty and ready for the first save. [DeskTop can display at most 18 pages](desktop.md#why-desktop-showed-only-144-files-on-d81).
 
 The [builder](../tools/disk-library.py) keeps the first file with each name in directory order. It skips any file that would leave fewer than 64 free data blocks, then tries the next file. For example, GEOS DEMO uses 503 blocks. It fits on D71 and D81. On D64 skipping it leaves room for GeoWrite from 2A. A later copy never replaces the first one.
 
@@ -18,7 +20,7 @@ The [builder](../tools/disk-library.py) keeps the first file with each name in d
 
 I count actual sectors, including the info block and VLIR index. The 2A directory reports six blocks for DRUCKERWAHL, which uses seven. The first copy on 1A has the correct count. On 3B the Roma_GE entry says 32803 blocks ($8023). Its chains occupy 35 blocks ($0023), the count written to D81. The originals stay unchanged.
 
-The builder reads every output file back, compares the directory metadata, info block and logical contents of every record, checks for cross-linked sectors and verifies BAM counts and the free-space reserve. I tested saving, finding, reading and deleting a 509-byte file in xplus4 on all three formats. On D81 the new entry follows the 240 supplied files, beyond the [former directory limit](drivers.md#sequential-file-round-trip). I also tested loading GeoWrite from each image under JiffyDOS. I have not run every application or tested the printer drivers on hardware.
+The builder reads every output file back, compares the directory metadata, info block and logical contents of every record, checks for cross-linked sectors and verifies BAM counts and the free-space reserve. I tested saving, finding, reading and deleting a 509-byte file in xplus4 on all three formats. On D81 the new entry follows the 72 supplied files. The VICE input disk test compares the names in DeskTop RAM with the D71 and D81 manifests. I also tested loading GeoWrite from each image under JiffyDOS. I have not run every application or tested the printer drivers on hardware.
 
 ## Differences between copies
 

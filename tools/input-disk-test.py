@@ -25,6 +25,10 @@ def exercise(model, choice, switches):
                 f'break ${labels["setupWait"]:04x}', "g", "delete",
                 f'> ${labels["inputChoice"]:04x} {choice:02x}', setup_return(),
                 "break $c2f6", "g", "delete"]
+    # DeskTop reads at most 18 directory pages, even on a 1581.
+    directory = work/f"{model}-directory.bin"
+    directory.unlink(missing_ok=True)
+    commands += ["bank ram", f'bsave "{directory}" 0 $6d00 $7eff', "bank default"]
     checks = []
     for i, index in enumerate([choice]+switches):
         if i:
@@ -43,6 +47,17 @@ def exercise(model, choice, switches):
              "-drive8type", str(model), "-drive8truedrive", "-8", disk.resolve(), "-drive9type", "0",
              "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "200000000"],
             stdout=log, stderr=STDOUT, check=True, timeout=120)
+    pages = directory.read_bytes()
+    visible = []
+    for offset in range(0, len(pages), 256):
+        page = pages[offset:offset+256]
+        visible.extend(page[i+3:i+19].rstrip(b"\xa0").decode("ascii")
+                       for i in range(2, 256, 32) if page[i])
+        if not page[0]:
+            break
+    manifest = Path(f"build/GEOS.D{model%100}.tsv").read_text().splitlines()[1:]
+    assert visible == [line.split("\t")[2] for line in manifest], (model, visible)
+    print(model, len(visible), "files in DeskTop directory OK")
     for path, index in checks:
         image = path.read_bytes()
         code = Path(f"build/input/{names[index]}.cvt").read_bytes()[508:]

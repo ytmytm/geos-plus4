@@ -96,7 +96,7 @@ Run `make release-test` locally to run `stage-check` and `stage-vice` together, 
 | `ramdisk-test` | RAM1541, RAM1571 and RAM1581 readback and switching |
 | `file-test` | File round trips on 1541, 1551 and RAM disks |
 | `warm-test` | Soft reset, preferences, kernel reuse and exit to BASIC |
-| `input-disk-test` | Boot and manual driver changes on D71 and D81 |
+| `input-disk-test` | Boot, visible DeskTop directory names and manual driver changes on D71 and D81 |
 
 ## Additional tests and diagnostics
 

@@ -196,6 +196,10 @@ for ext in ("D64", "D71", "D81"):
     for name, (source, file) in library.items():
         if name in skip or len(free) < file.blocks:
             continue
+        # DeskTop can display only 18 directory sectors. Keep the printer
+        # selection from the first two disks, plus all other file types.
+        if ext == "D81" and source > "2B" and file.entry[22] == 9:
+            continue
         # Recount instead of trusting damaged block counts on the originals.
         file.entry = file.entry[:28] + file.blocks.to_bytes(2, "little")
         disk.append(len(files), file, free)
@@ -208,8 +212,8 @@ for ext in ("D64", "D71", "D81"):
     assert check.read() == files
     remaining = list(check.free())
     assert len(remaining) == reserve + len(free)
-    assert len(files) == len({f.name for f in files})
-    assert (len(files), len(remaining)) == {"D64": (17, 64), "D71": (38, 64), "D81": (240, 166)}[ext]
+    assert len(files) == len({f.name for f in files}) <= 18*8
+    assert (len(files), len(remaining)) == {"D64": (17, 64), "D71": (38, 64), "D81": (72, 1014)}[ext]
     assert sum(f.blocks for f in files) + len(remaining) == {"D64": 664, "D71": 1328, "D81": 3160}[ext]
     (out/f"{path.name}.tsv").write_text("\n".join(rows)+"\n")
     print(f"{path.name}: {len(files)} files, {len(remaining)} blocks free")

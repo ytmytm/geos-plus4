@@ -138,6 +138,14 @@ The four-drive carousel exposed a second assumption in DeskTop P/4. OpenDisk rea
 
 The xplus4 3.10 test with 1571, 1581 and two 1541 drives booted D and checked drive types, names and sector contents after both rotations. It does not exercise interactive renaming. The patch also skips legacy second-page operations at $9C80 to protect Plus/4 memory. Whole-disk copy, erase and format on native volumes remain unsupported.
 
+## Why DeskTop showed only 144 files on D81
+
+The [1581 driver](drivers.md#sequential-file-round-trip) can search 36 directory sectors. DeskTop P/4 V2.0 keeps a separate copy of the directory in RAM. At $3A6A it sets the destination to $6D00. At $3A77 it loads a limit of 18 sectors into r2L. Each read at $3ADE fills one page, then $3AE4 decrements the counter. After $7EFF the next page, $7F00, holds the GEOS border. Increasing the counter would overwrite live memory. The last visible page index at $FD is zero-based.
+
+I booted the original 240-file build in PAL xplus4 with a C1 ROM and a true-drive 1581 at #8. DeskTop reported 144 files. Turning back from page 1 reached page 18, ending with SELECT PRINTER. Calling the page selector at $4B16 with index 29 left the page unchanged. GEOS FindFile and ReadFile still retrieved all 12800 bytes of the last file, ELITE-DRIVER.SRC, matching an independent c1541 extraction.
+
+On the [revised D81](boot-disks.md) DeskTop reported 72 files. Key 9 showed ELITE-DRIVER.SRC in the last slot and the same read matched. The [VICE test](../tools/input-disk-test.py) compares every visible directory name with the release manifest. Adding files beyond page 18 to a working copy can still hide them from DeskTop.
+
 ## Why an empty D81 was full on the second batch
 
 On an empty D81 the free-space comparison at $1EA7 correctly saw 3160 blocks. The first allocation batch reduced the count to 3136. The next NxtBlkAlloc returned X=3 at $200F. The ROM had reinstalled the destination overlay after reading another batch from the source. Its private counter was zero, even though DeskTop had restored the bitmap at $8900. The same failure occurred on D71.
