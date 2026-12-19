@@ -104,7 +104,7 @@ start:
     cld
     ; The SYS stub, zero page and stack are common. Select home before
     ; staging anything above $0FFF, even after a reset in another bank.
-    LoadB HANNES_REG, HANNES_HOME
+    LoadB HANNES_REG, HANNES_RESET
     ldx #<__BRIDGE_SIZE__
 :   lda __BRIDGE_LOAD__-1,x
     sta bridge-1,x
@@ -1025,10 +1025,10 @@ installRAM:
     bpl :-
     inx
     rts
-ramHead:  .incbin "build/ramdisk.overlay", 0, $ae
-ramRead:  .incbin "build/ramdisk.overlay", $23e, $32
-ramWrite: .incbin "build/ramdisk.overlay", $2cb, $12
-ramBody:  .incbin "build/ramdisk.overlay", $57a, $95
+ramHead:  .incbin "ramdisk.overlay", 0, $ae
+ramRead:  .incbin "ramdisk.overlay", $23e, $32
+ramWrite: .incbin "ramdisk.overlay", $2cb, $12
+ramBody:  .incbin "ramdisk.overlay", $57a, $95
 installLargeRAM:
     cmp #PROFILE_RAM81
     beq :+
@@ -1182,7 +1182,11 @@ badRange:
     .reloc
 restoreEnd:
     .assert restoreEnd-restorePart <= $d622-restoreEntry, error, "RstrAppl size"
-bankStart: .byte $30,$30,$35,$3e,$3c,$38,$38,$3d
+; Only layout 4 can allocate cache in the four-bank diagnostic.
+.ifdef HANNES_P6
+    .assert .defined(HANNES_DIAGNOSTIC), error, "P6 ROM requires the four-bank limit"
+.endif
+bankStart: .byte $30,$30,$35,$3e,HANNES_FIRST,$38,$38,$3d
 startPage: .byte $10,$10,$f2,$18,$10,$10,$10,$f2
 .ifdef MAGIC
     .include "embedded.inc"

@@ -79,6 +79,7 @@ Run `make release-test` locally to run `stage-check` and `stage-vice` together, 
 | `setup-test` | Keyboard input, countdown, menu choices and input driver installation |
 | `device-test` | SetDevice, cartridge banking, IRQ and stack preservation |
 | `hannes-diagnostic` | Build [geos256.bin](hannes.md#cold-boot-diagnostic) with a 256 KiB limit and boot progress colors |
+| `hannes-7f` | Build [geos7f.bin](hannes.md#6502plus4-diagnostic-rom) for 6502plus4 with P6 high and a 256 KiB limit |
 | `hannes-stress` | Build the [standalone RAM1541 transfer test](hannes.md#ram1541-transfer-stress-test). Overwrites home RAM and the RAM disk |
 | `hannes-stress-test` | Exercise the transfer matrix with simulated aliases and latch delays in py65 |
 | `hannes-delay` | [Standalone 6502plus4 bank timing diagnostic](hannes.md#6502plus4-switching-delay), PRG and D64. Overwrites expansion RAM |

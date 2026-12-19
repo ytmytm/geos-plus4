@@ -4,7 +4,7 @@ The [Configure R GeoRAM interface](configure-vlir.md) provided the starting poin
 
 ## Bank access first
 
-GeoRAM exposes a small window. Hannes switches a region containing the driver itself, buffers, the high GEOS code and possibly the display. Local VICE uses $FD16 bit 7 to set the lower boundary to $1000 when clear or $4000 when set. In 256 KiB mode the low two bits select a bank, with bank 3 as home. In 1 MiB mode the emulator computes `(v & 3) + 4*(3-((v >> 2) & 3))`. VICE forces bit 6 on reads. I never use this emulator-specific readback. The local 6502plus4 notes describe home bank 7, bits 0–2 and separate TED behavior. I follow the [SukkoPera Hannes512 GAL equations](https://github.com/SukkoPera/Hannes512/blob/5afc0b3/gal/hannes_main.inc) for the eight-bank layout. Bits 0–2 select the bank and bit 3 stays high in the 512 KiB allocation. Bits 4 and 5 stay high. I clear bit 6 during the probe and all RAM disk and cache transfers to keep TED in home RAM while the CPU changes banks. The equations for A16–A18 force bank 7 on TED reads with bit 6 low, despite an earlier comment mentioning bank 3. Bit 7 is clear for the $1000 window. The [256 KiB and H37 variants](https://github.com/SukkoPera/Hannes512/tree/5afc0b3/gal) can alias banks.
+GeoRAM exposes a small window. Hannes switches a region containing the driver itself, buffers, the high GEOS code and possibly the display. Local VICE uses $FD16 bit 7 to set the lower boundary to $1000 when clear or $4000 when set. In 256 KiB mode the low two bits select a bank, with bank 3 as home. In 1 MiB mode the emulator computes `(v & 3) + 4*(3-((v >> 2) & 3))`. VICE forces bit 6 on reads. I never use this emulator-specific readback. The local 6502plus4 notes describe home bank 7, bits 0–2 and separate TED behavior. I follow the [SukkoPera Hannes512 GAL equations](https://github.com/SukkoPera/Hannes512/blob/5afc0b3/gal/hannes_main.inc) for the eight-bank layout. Bits 0–2 select the bank and bit 3 stays high in the 512 KiB allocation. Bits 4 and 5 stay high. In the release ROM I clear bit 6 during the probe and all RAM disk and cache transfers to keep TED in home RAM while the CPU changes banks. The equations for A16–A18 force bank 7 on TED reads with bit 6 low, despite an earlier comment mentioning bank 3. Bit 7 is clear for the $1000 window. The [256 KiB and H37 variants](https://github.com/SukkoPera/Hannes512/tree/5afc0b3/gal) can alias banks.
 
 ### Startup probe
 
@@ -58,6 +58,16 @@ A dot means success. H (1) means the home guard changed, W (2) means a write fai
 I loaded STRESS.D64 on a PAL xplus4 3.10 emulated 1551. With 256 KiB both passes completed and all 216 cells were clean. Changing the first returned byte in the monitor gave `3C1000 D 10 55` and the matrix still completed. Without expansion the result was `3C1000 H A5 10` followed by H in every cell. I checked screenshots in all three cases. `make hannes-stress-test` runs the [linked code in py65](../tools/ram1541-stress-test.py) with synthetic aliases and directional delays at instruction boundaries.
 
 The [standalone program](../src/tests/ram1541-stress.s) loads at $1001 and relocates its test and tables to $0200–$07D2, leaving 45 bytes below $0800 (build/stress.map). The matrix reuses the first page of the completed test as a buffer. The GEOS ROM is unchanged.
+
+#### 6502plus4 diagnostic ROM
+
+On a physical 6502plus4 the full test with $3C–$3E also stopped at $1001 with a home guard error. Every cell in the original matrix showed H except the $7C–$7E row with $7F as home, which passed. Even the long waits and single selection per page failed with $3C–$3E. A write reaching both the target and home could explain an H without a W. I have yet to establish the board's actual decode or TED behavior.
+
+I built **build/geos7f.bin** (`make hannes-7f`) for an isolated hardware trial. Use it in C1 after power off with Parobek in C2, a disposable mounted D81 in A, RAM1541 in B, KEYBOARD and cache off. Copy DESK TOP then KOALAPAD to B and open B. Watch for display artifacts because the reference GAL allows TED to follow the selected bank with P6 high. Power off between ROMs to discard retained RAM disk state.
+
+I limit this image to 256 KiB and use $7C–$7F during detection, formatting and RAM1541 transfers. Without a RAM disk the cache uses $7C–$7E. SYS still selects $FF at entry, and the cache service returns $FF so the caller's INX gives zero. The [boot progress colors](#cold-boot-diagnostic) are the same as in geos256.bin. In build/p6/cart.map PROBE runs at $0A00–$0FBE and SHADOW ends at $FBF3, leaving 12 bytes. The release ROM remains unchanged.
+
+In PAL xplus4 with 256 KiB and the Pi1551 browser backend I checked the two destination directory entries after dragging from both D71 and D81. With py65 I checked all 683 RAM1541 addresses, the 684-page cache and accessory storage on the alternate mapping. Neither emulator reproduces the physical failure by default.
 
 #### Cold boot diagnostic
 

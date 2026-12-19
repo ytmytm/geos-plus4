@@ -11,7 +11,7 @@ detectHannes:
     sta $06                 ; transfer scratch, 256 DEC iterations
     sta $ff3f
 .ifdef HANNES_DIAGNOSTIC
-    ldy #3                  ; never select below $3C on the suspect board
+    ldy #3                  ; only test the upper four banks
     jsr verifyPool
 .else
     ldy #15
@@ -78,7 +78,7 @@ restoreCount:
     rts
 bank:
     tya
-    eor #$3f                ; descending Y selects $38..$3F on Hannes512
+    eor #(HANNES_FIRST+3)   ; descending Y selects banks in ascending order
     sta HANNES_REG
     ; Match the standalone probe on save, the first pass and restore.
     ; The complementary pass also requires fast switching.

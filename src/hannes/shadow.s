@@ -98,7 +98,7 @@ resetNext:
     bne resetBank
 miss:
     ldy #0
-    ldx #HANNES_HOME
+    ldx #HANNES_RESET       ; cacheGate needs INX to return zero
     rts
 
 lookup:
@@ -287,7 +287,7 @@ copyPage:
     cmp #$b9
     bne :+
     iny
-:   ldx #HANNES_HOME
+:   ldx #HANNES_RESET       ; cacheGate needs INX to return zero
     rts
 
 discard:

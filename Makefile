@@ -417,6 +417,14 @@ hannes-diagnostic: cart
 	mkdir -p build/limited
 	$(call build_rom,build/limited,-D HANNES_DIAGNOSTIC,cart,build,build/limited/cart,build/geos256.bin)
 
+.PHONY: hannes-7f
+hannes-7f: cart
+	mkdir -p build/p6
+	ca65 -D HANNES_P6 src/hannes/ramdisk.s -o build/p6/ramdisk.o
+	ld65 -C src/drivers/iec1541.cfg build/p6/ramdisk.o -o build/p6/ramdisk.overlay -m build/p6/ramdisk.map
+	$(call build_kernel,build/p6,-D HANNES_P6)
+	$(call build_rom,build/p6,-D HANNES_DIAGNOSTIC -D HANNES_P6,cart,build/p6,build/p6/cart,build/geos7f.bin)
+
 .PHONY: hannes-stress hannes-stress-test
 hannes-stress:
 	mkdir -p build
@@ -496,6 +504,7 @@ help:
 		'  input-vice    Rebuild patched GTK3 xplus4' \
 		'  check         Check the reference build (default)' \
 		'  hannes-diagnostic  Build geos256.bin with bank limit and boot progress colors' \
+		'  hannes-7f     Build geos7f.bin for the 6502plus4 bank test' \
 		'  hannes-stress  Run the RAM1541 transfer matrix outside GEOS (destructive)' \
 		'  hannes-delay  Build the standalone Hannes timing probe (PRG and D64)' \
 		'  stage-check   Run host and CPU tests' \
