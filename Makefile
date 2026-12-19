@@ -435,7 +435,8 @@ ram-copy-diagnostic: pair
 
 ram-copy-test: pair vice-build
 	python3 tools/parobek-crt.py
-	python3 tools/ram-copy-test.py $(PI1551)/build/vice-browser/xplus4
+	python3 tools/ram-copy-test.py $(PI1551)/build/vice-browser/xplus4 D71
+	python3 tools/ram-copy-test.py $(PI1551)/build/vice-browser/xplus4 D81
 
 icon-copy-test: pair
 	python3 tools/icon-copy-test.py "$(XPLUS4)" 1571 --reverse

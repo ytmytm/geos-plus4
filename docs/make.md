@@ -129,7 +129,7 @@ For `make jiffy-test`, supply [JiffyDOS drive ROMs](drivers.md#jiffydos-drive-ro
 | `renumber-test` | [1551 device number limits](devices.md#physical-renumbering) with TDISK and DOS ROM 318008-01 |
 | `tcbm-reset-test` | [Standalone TCBM2SD disk reset](reset.md#standalone-geos-on-tcbm2sd) without the cartridge |
 | `ram-copy-diagnostic` | Build a separate [RAMTEST.D81](desktop.md#d81-to-ram1541-on-6502plus4) with copy progress markers in the disk-full dialog |
-| `ram-copy-test` | Cold boot D81 on Pi1551 A with Parobek in C2, drag DESK TOP and KOALAPAD to RAM1541 B and check both entries |
+| `ram-copy-test` | Cold boot D71 and D81 with KEYBOARD on Pi1551 A with Parobek in C2, drag DESK TOP and KOALAPAD to RAM1541 B and check both entries |
 | `icon-copy-test` | Drag DeskTop onto 1551, 1571 and 1581 volumes and copy GeoWrite from a 1551 to a 1571 |
 | `input-cart-test` | Inject host events and read SID cartridge registers |
 | `mouse-test` | Amiga and serial mouse motion and clicks in DeskTop |
