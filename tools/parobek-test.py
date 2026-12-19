@@ -1,6 +1,5 @@
 """Select normal reset in Parobek and launch GEOS via the BASIC key table."""
 from pathlib import Path
-from vice_cart import launch_key
 from subprocess import run, STDOUT
 import sys
 from setup_return import setup_return
@@ -11,10 +10,16 @@ work.mkdir(exist_ok=True)
 disk = work/"boot.d64"
 disk.write_bytes(Path("build/GEOS.D64").read_bytes())
 screen, desktop, loop = work/"basic.bin", work/"desktop.bin", work/"loop.bin"
-for path in (screen, desktop, loop):
+typed = work/"typed.bin"
+for path in (screen, desktop, loop, typed):
     path.unlink(missing_ok=True)
 commands = ["break $ffe4", "g", "delete", 'keybuf "1"', "break $d90a", "g", "delete",
-            f'bsave "{screen}" 0 $055f $0fe7', "> $ae 08", launch_key(34 if reverse else 18),
+            f'bsave "{screen}" 0 $055f $0fe7', "> $ae 08",
+            # Dispatch F2 or F3 through the KERNAL and wait for BASIC to
+            # consume the whole definition before sending Return separately.
+            f"> $0700 a2 {2 if reverse else 1:02x} 20 2c dc 4c 0a d9",
+            "break $d90a", "ignore 1 8000", "g $0700", "delete",
+            f'bsave "{typed}" 0 $0c00 $0fe7', r'keybuf "\n"',
             setup_return(), "break $51a8", "g", "delete", f'bsave "{desktop}" 0 $814b $815c',
             "break $c2f6", "g", f'bsave "{loop}" 0 $8489 $8489', "quit"]
 monitor = work/"boot.mon"
@@ -35,6 +40,8 @@ for slot, title in enumerate(titles):
         assert bytes(ord(c) & 63 for c in f"{title} ON KEY F{slot+1}") in data[0xc00-0x55f:]
     offset = 8+sum(data[:slot])
     assert data[offset:offset+data[slot]] == key
+command = "SYS1546: GEOS" if reverse else "SYS1578: GEOS"
+assert bytes(ord(c) & 63 for c in command) in typed.read_bytes()
 assert desktop.read_bytes() == b"\xa8\x51DeskTop P/4 V2.0"
 assert loop.read_bytes() == b"\x08"
 print("F1/F2/F3", titles, "and DeskTop from 1541 A OK")
