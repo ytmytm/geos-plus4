@@ -14,7 +14,7 @@ After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two b
 
 SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the first Exomizer SFX package to $1001. Starting GEOS overwrites the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. The 1551 and IEC paths upload their respective drive code before the jump to $100D (SYS4109).
 
-The first SFX unpacks the booter to $0900, startup payload to $0B00, low KERNAL to $8C00 and common tail to $96D2. Even common.prg needs a PRG header. The [RAM check](reset.md#relaunch-from-basic) restores the input area and starts the second SFX only if the resident kernel fails verification. Both paths converge at $0700. The helper copies the selected overlay from ROM to $9000, restores system ROM and jumps to $0900. The linker limits startup code at $0700 to $0700–$07D8. The Plus/4 KERNAL copies 12 bytes from $CFB3 into $07D9–$07E4 at $F3AC. OPEN uses this code at $F030 to fetch filename bytes. Overwriting it hung the first two-port probe during command transmission in VICE. DeskTop clears $FB at $51B6. The bridge saves the selector to $CEDB under ROM. The runtime switch uses a temporary stack-page bridge.
+The first SFX unpacks the booter to $0900, startup payload to $0B00, low KERNAL to $8C00 and common tail to $96D2. Even common.prg needs a PRG header. The [RAM check](reset.md#relaunch-from-basic) restores the input area and starts the second SFX only if the resident kernel fails verification. Both paths converge at $0700. The helper copies the selected overlay from ROM to $9000, restores system ROM and jumps to $0900. The linker limits startup code at $0700 to $0700–$07D8. I cache the selected 19-byte ASCII input label at $07C2–$07D4 across decompression. Setup converts the same label to TED screen codes. The summary keeps a padded Joystick (ROM) label when a disk driver fails to load. The Plus/4 KERNAL copies 12 bytes from $CFB3 into $07D9–$07E4 at $F3AC. OPEN uses this code at $F030 to fetch filename bytes. Overwriting it hung the first two-port probe during command transmission in VICE. DeskTop clears $FB at $51B6. The bridge saves the selector to $CEDB under ROM. The runtime switch uses a temporary stack-page bridge.
 
 ## GEOS C1 with Parobek VIA C2
 
@@ -43,8 +43,8 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 
 | Bank and size | BIN payload offsets | Window addresses | Contents | Free tail in bytes |
 |---|---|---|---|---:|
-| 0, 64 | $0000–$2672 | $8000–$A672 | Phoenix entry, bridge, probes, menu, startup SFX and services | 6541 |
-| 0, 128 | $0000–$2556 | $8000–$A556 | Includes DeskTop service | 6825 |
+| 0, 64 | $0000–$2674 | $8000–$A674 | Phoenix entry, bridge, probes, menu, startup SFX and services | 6539 |
+| 0, 128 | $0000–$2584 | $8000–$A584 | Includes DeskTop service | 6779 |
 | 1, 64 | $4500–$71E6 | $8500–$B1E6 | Resident kernel SFX | 3609 |
 | 1, 128 | $4500–$71CB | $8500–$B1CB | Kernel with ROM EnterDeskTop | 3636 |
 | 2, both | $8500–$A3C2 | $8500–$A3C2 | TCBM, IEC and RAM disk overlays and installers | 7229 |
@@ -53,7 +53,7 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 | 5, 128 | $14500–$17E06 | $8500–$BE06 | Remaining 1742 bytes, file header and records 1–5 | 505 |
 | 6–7, 128 | $18000–$1FFFF | Two full banks | Unused, filled with $FF | 32768 |
 
-Free tails total 28093 bytes on Magic64 and 61677 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1056 or 1071 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
+Free tails total 28091 bytes on Magic64 and 61631 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1056 or 1071 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
 
 The first SFX runs from $100D and enters RESUME at $1360. Cold startup stages the bank 1 SFX at $2001. A verified warm restart skips that copy. The boot bridge and stack-page service call $800A. Bank 2 supplies the selected disk overlay at $9000–$96D1 in RAM beneath the window. The common tail at $96D2 stays intact. The service restores bank 0 and returns X=0 for stack restoration. The Hannes bank register at $FD16 is independent.
 
@@ -91,7 +91,7 @@ The title sits on TED row 1 (zero-based). Yellow marks keys, green marks values 
 
 The timer polls all keyboard rows and counts TED raster wraps at $FF1C. Reaching line 288 identifies PAL. In xplus4 3.10, $FF07 read $08 for both standards. With C1 and a true-drive 1541 at #8, the monitor stopwatch from setupWait to menu acceptance measured 17767169 cycles in PAL and 17916720 in NTSC. Both runs reached DeskTop without input.
 
-The loader blanks TED during staging and detection. Setup uses attributes at $6000 and characters at $6400 because the BASIC screen overlaps live startup code. The loader enables the display after drawing setup and blanks it again when the menu accepts the selection. Errors that require input temporarily restore the display. The loader restores $FF14, $FF15 and $FF19 before loading GEOS. The ld65 TEMP area at $0A00–$0FFF has 90 bytes free. `make setup-test` simulates both raster rates, active-low key contacts and cancellation on py65. `make ramdisk-test` captures the menu in build/ramdisk/setup.png and injects S, R and Return samples in xplus4.
+The loader blanks TED during staging and detection. Setup uses attributes at $6000 and characters at $6400 because the BASIC screen overlaps live startup code. The loader enables the display after drawing setup and blanks it again when the menu accepts the selection. Errors that require input temporarily restore the display. The loader restores $FF14, $FF15 and $FF19 before loading GEOS. The ld65 TEMP area at $0A00–$0FFF has 59 bytes free. `make setup-test` simulates both raster rates, active-low key contacts and cancellation on py65. `make ramdisk-test` captures the menu in build/ramdisk/setup.png and injects S, R and Return samples in xplus4.
 
 ### Boot handoff and input selection
 
@@ -108,16 +108,16 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 | $8000–$83F8 | 1017 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
 | $83F9–$84BA | 194 | BRIDGE, runs at $0700–$07C1 |
 | $84BB–$8A7F | 1477 | PROBE, runs at $0A00–$0FC4 |
-| $8A80–$96E6 | 3175 | MENU, runs at $6800–$7466 |
-| $96E7–$A554 | 3694 | Startup SFX excluding the PRG header |
-| $A555–$D23B | 11495 | Resident kernel SFX excluding the PRG header |
-| $D23C–$DFF0 | 3509 | Shared TCBM fragments, native U0 transport, installers and 500 bytes of TDISK |
-| $DFF1–$E756 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
-| $E757–$F033 | 2269 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
-| $F034–$F71F | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
-| $F720–$FAF4 | 981 | RAM disk installers, D64 and shared D71/D81 transport |
-| $FAF5–$FBF8 | 260 | SHADOW, bank installer and index initialization |
-| $FBF9–$FBFF | **7** | Unallocated |
+| $8A80–$9714 | 3221 | MENU, runs at $6800–$7494 |
+| $9715–$A558 | 3652 | Startup SFX excluding the PRG header |
+| $A559–$D23F | 11495 | Resident kernel SFX excluding the PRG header |
+| $D240–$DFF4 | 3509 | Shared TCBM fragments, native U0 transport, installers and 500 bytes of TDISK |
+| $DFF5–$E75A | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
+| $E75B–$F037 | 2269 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
+| $F038–$F723 | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
+| $F724–$FAF8 | 981 | RAM disk installers, D64 and shared D71/D81 transport |
+| $FAF9–$FBFC | 260 | SHADOW, bank installer and index initialization |
+| $FBFD–$FBFF | **3** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -137,11 +137,11 @@ The first ld65 pass omits the startup SFX and emits build/prelink.bin.boot.prg w
 | $0002–$0301 | $0B00–$0DFF | CACHECODE below the Hannes window, copied to $F400–$F6FF in each participating bank |
 | $0302–$04EE | $0E00–$0FEC | INPUTLOAD validates and installs the selected input driver |
 | $04EF–$0501 | $0FED–$0FFF | Padding to CONFIG |
-| $0502–$07EB | $1000–$12E9 | CONFIG executes in place for the summary and calibration save |
-| $07EC–$0861 | $12EA–$135F | Padding to RESUME |
+| $0502–$0796 | $1000–$1294 | CONFIG executes in place for the summary and calibration save |
+| $0797–$0861 | $1295–$135F | Padding to RESUME |
 | $0862–$0B2C | $1360–$162A | RESUME verifies the resident kernel and restores the input area |
 
-The booter ends at $0A24. BOOTCFG has 469 bytes free through $17FF. The startup SFX stages at $1001–$1E6E. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 921 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
+The booter ends at $0A24. BOOTCFG has 469 bytes free through $17FF. The startup SFX stages at $1001–$1E44. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 875 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
 
 The sprite collision fix costs 48 ROM bytes compared with 637442b. Run `make vlir` to check the stored fragments and unused ROM tail. See build/cart.map and build/desktop.map for ROM and resident addresses.
 

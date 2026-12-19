@@ -7,6 +7,7 @@
 
 .import __MENU_LOAD__, __MENU_RUN__, __MENU_SIZE__
     .include "../input/layout.inc"
+inputWidth = 19
 .segment "START"
     jmp install
     jmp start
@@ -511,6 +512,12 @@ piName: .byte 0,0
 saveCalibration: .byte 0
 calibration: .res 8,0
 rememberedInput: .byte 0
+
+; Scratch after the bridge survives both SFX passes. OPEN owns $07D9 up.
+.export summaryInput
+summaryInput = $07c2
+.assert * <= summaryInput, lderror, "bridge overlaps input label"
+.assert summaryInput+inputWidth <= $07d9, error, "input label overlaps OPEN"
 
 .segment "PROBE"
     .include "probe.s"

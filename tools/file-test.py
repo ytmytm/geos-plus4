@@ -86,7 +86,7 @@ assert state[0] == boot
 info = summary.read_bytes()
 assert b"Loading DESK TOP from "+bytes([65+boot-8])+b"\x1b" in info
 assert b"\x18\x1aEnhanced by YTM/Elysium in 2026\x1b\x00" in info
-assert b"Input   Joystick" in info
+assert b"Input   Joystick (ROM)" in info
 assert b"Hannes   "+(b"1024 KB" if ram else b"None" if native else b"256 KB") in info
 assert b"Cache    "+(b"N/A ", b"2737", b"2054", b"220 ")[ram] in info
 if ram:

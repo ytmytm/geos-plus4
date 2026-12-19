@@ -97,10 +97,14 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
             for row, col in ((3, 21), (11, 20), (13, 22)):
                 assert m[0x6000+40*row+col] == 0x75
             choice = m[labels["inputChoice"]]
-            names = ("JOYSTICK", "1351 MOUSE", "KOALAPAD", "PC JOY", "AMIGA MOUSE", "SERIAL MOUSE", "KEYBOARD")
+            names = ("Joystick (ROM)", "1351 Mouse (SID)", "KoalaPad (SID)", "PC Joy (SID)",
+                     "Amiga Mouse (NST)", "Serial Mouse (ACIA)", "Keyboard (ROM)")
             offset = 40*15+20
-            assert m[0x6400+offset:0x6400+offset+12] == [ord(c) & 63 for c in names[choice].ljust(12)]
-            assert m[0x6000+offset:0x6000+offset+12] == [0x75 if 0 < choice < 6 else 0x63]*12
+            name = names[choice].ljust(19)
+            assert m[0x6400+offset:0x6400+offset+19] == [ord(c) & 63 for c in name.upper()]
+            assert m[0x6000+offset:0x6000+offset+19] == [0x75 if 0 < choice < 6 else 0x63]*19
+            text = labels["summaryInput"]
+            assert bytes(m[text:text+19]) == name.encode()
             for row in (16, 18):
                 assert m[0x6400+40*row:0x6400+40*(row+1)] == [32]*40
             label = "K    CALIBRATE" if m[labels["inputChoice"]] == 3 else ""
