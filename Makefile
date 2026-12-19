@@ -426,6 +426,20 @@ cart-6502plus4: cart
 	$(call build_kernel,build/p6,-D HANNES_P6)
 	$(call build_rom,build/p6,-D HANNES_P6,cart,build/p6,build/p6/cart,build/geos-6502plus4.bin)
 
+.PHONY: cart-6502plus4-512 test-6502plus4-512
+cart-6502plus4-512: cart
+	mkdir -p build/p70
+	ca65 -D HANNES_70 src/hannes/ramdisk.s -o build/p70/ramdisk.o
+	ld65 -C src/drivers/iec1541.cfg build/p70/ramdisk.o -o build/p70/ramdisk.overlay -m build/p70/ramdisk.map
+	ca65 -D HANNES_70 src/hannes/ram-native.s -o build/p70/ram-native.o
+	ld65 -C src/drivers/iec1541.cfg build/p70/ram-native.o -o build/p70/ram-native.bin -m build/p70/ram-native.map
+	$(call build_kernel,build/p70,-D HANNES_70)
+	$(call build_rom,build/p70,-D HANNES_70,cart,build/p70,build/p70/cart,build/geos-6502plus4-512.bin)
+
+test-6502plus4-512: cart-6502plus4-512
+	python3 tools/hannes-test.py --6502plus4-512
+	python3 tools/cache-test.py --6502plus4-512
+
 .PHONY: hannes-stress hannes-stress-test
 hannes-stress:
 	mkdir -p build
@@ -523,6 +537,8 @@ help:
 		'  check         Check the reference build (default)' \
 		'  hannes-diagnostic  Build geos256.bin with bank limit and boot progress colors' \
 		'  cart-6502plus4  Build both 32 KiB ROMs including geos-6502plus4.bin' \
+		'  cart-6502plus4-512  Build experimental 32 KiB ROM for selectors $$70-$$77' \
+		'  test-6502plus4-512  Check the experimental probe, RAM disks and cache' \
 		'  stress512      Build destructive RAM1571 + cache test for 6502plus4' \
 		'  hannes-stress  Run the RAM1541 transfer matrix outside GEOS (destructive)' \
 		'  hack37        Test eight Hannes selectors and the bank 3/7 alias (destructive)' \

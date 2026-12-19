@@ -112,6 +112,16 @@ W and R show progress. Read the dots only after DONE. H means the home guard cha
 
 The code and tables occupy $0200–$0440 (959 bytes free below $0800, build/stress512.map). In PAL xplus4 with a true-drive 1551 I loaded the D64 on 256 KiB and saw H in all rows. On 1 MiB I saw all dots and 37, 73, 37. That model decodes bit 3, so $77 is a separate bank there.
 
+#### Experimental 6502plus4 ROM
+
+After [STRESS512](#stress512) passes on $70–$77, power off and try **build/geos-6502plus4-512.bin** with a disposable copy of a GEOS boot disk. I build this 32 KiB C0/C1/C2 image separately with `make cart-6502plus4-512`. It stays outside the release. The title GEOS 6502PLUS4 512K identifies the build. Check the HANNES row for the actual probe result. If any bank fails or $77 and $FF disagree at $9100, I disable expansion memory. Power off and use geos-6502plus4.bin to return to the 256 KiB mapping.
+
+I use $70–$76 for data and $77 for home during transfers. The cache service returns through $FF. P6 stays high, so brief bitmap noise remains possible. With no RAM disk I have 1596 cache sectors. RAM1541 starts at $74 and leaves 913 sectors. RAM1571 starts at $70 and leaves 230 sectors starting at $75:$F200. For a first hardware check, select RAM1571 with cache off, copy a file to it and read it back. Then repeat with cache enabled.
+
+I checked the probe, both BAM locations, all 683 and 1366 sector addresses, all three cache layouts and accessory transfers with `make test-6502plus4-512`. For a separate PAL xplus4 test I forced bit 3 high on writes to the 1 MiB Hannes model before decoding the bank. This simulates eight banks with $77 and $FF sharing home. STRESS512 showed six clean rows and three 73 pairs. With C1, a true-drive 1541 on A and a temporary GEOS.D64 I checked RAM1541 and RAM1571 on B with cache enabled, including write verification, B/A/B readback and EnterDeskTop. This model cannot establish physical timing or TED behavior.
+
+In build/p70/cart.map PROBE runs at $0A00–$0FC6 with 57 bytes left below $1000. SHADOW ends at $FBF6 with 9 usable ROM bytes left before $FC00.
+
 #### Cold boot diagnostic
 
 `make hannes-diagnostic` produces **build/geos256.bin**, a separate 32 KiB ROM. I test only $3C–$3F and disable expansion allocation if those four fail. Use GEOS in C1 and Parobek in C2, a mounted D71 or D81 on A, RAM1541 on B, KEYBOARD and cache off. Start cold. If startup stalls, record the last steady border color. Fast transitions can be invisible.

@@ -1,12 +1,17 @@
 """Run the linked installer and $CF6C service with banked memory on py65."""
 from pathlib import Path
+import sys
 from py65.devices.mpu6502 import MPU
 
+p70 = "--6502plus4-512" in sys.argv
+out = Path("build/p70" if p70 else "build")
+image = "build/geos-6502plus4-512.bin" if p70 else "build/geos.bin"
+control = 0x76 if p70 else 0x3e
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
-          (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
-rom = Path("build/geos.bin").read_bytes()
-payload = Path("build/geos.bin.boot.prg").read_bytes()[2:]
-high = Path("build/high.prg").read_bytes()[2:]
+          (line.split() for line in (out/"cart.lbl").read_text().splitlines())}
+rom = Path(image).read_bytes()
+payload = Path(image+".boot.prg").read_bytes()[2:]
+high = (out/"high.prg").read_bytes()[2:]
 
 
 class Memory:
@@ -15,7 +20,8 @@ class Memory:
         self.home[0xb00:0xb00+len(payload)] = payload
         self.home[0xbf40:0xfd00] = high
         self.home[labels["cacheLayout"]] = layout
-        self.banks = {b: bytearray([0xcc])*65536 for b in range(0x3c if layout == 4 else 0x38 if layout >= 5 else 0x30, 0x3f)}
+        first = 0x70 if p70 else 0x3c if layout == 4 else 0x38 if layout >= 5 else 0x30
+        self.banks = {b: bytearray([0xcc])*65536 for b in range(first, control+1)}
         self.current = self.home
         self.visible = True
 
@@ -28,7 +34,7 @@ class Memory:
         # No ROM transitions during cache operations, even for misses.
         assert addr not in (0xff3e, 0xff3f)
         if addr == 0xfd16:
-            self.current = self.home if value == 255 else self.banks[value]
+            self.current = self.home if value == 255 or (p70 and value == 0x77) else self.banks[value]
         else:
             (self.current if 0x1000 <= addr < 0xfd00 else self.home)[addr] = value
 
@@ -75,7 +81,7 @@ def get(owner, sector, value):
 
 
 def accessory(layout):
-    bank = mem.banks[0x3b if layout in (1, 6) else 0x3e]
+    bank = mem.banks[control-3 if layout in (1, 6) else control]
     data = bytes(range(256))*3
     mem.home[0x5200:0x5500] = data
     mem.home[0x8147:0x814b] = bytes.fromhex("40 52 c8 54")
@@ -95,11 +101,13 @@ def accessory(layout):
 
 
 for layout, capacity in [(5, 1596), (6, 913), (7, 230), *enumerate((3420, 2737, 2054, 220, 684))]:
+    if p70 and layout < 5:
+        break
     mem = Memory(layout)
     call(labels["installCache"])
     mem.visible = False
-    start = mem.banks[0x3e][labels["firstBank"]]
-    pages = {(b, p) for b in range(start, 0x3f)
+    start = mem.banks[control][labels["firstBank"]]
+    pages = {(b, p) for b in range(start, control+1)
              for p in range(mem.banks[b][labels["firstPage"]], 0xf4)}
     pool = [(b, p) for b in mem.banks for p in range(0x10, 0xf4)]
     if layout in (1, 6):
@@ -109,6 +117,9 @@ for layout, capacity in [(5, 1596), (6, 913), (7, 230), *enumerate((3420, 2737, 
     assert pages == set(pool) and len(pages) == capacity
     accessory(layout)
     print(capacity, "shared pages, RAM disk excluded")
+
+if p70:
+    sys.exit(0)
 
 # Exercise the entire 256 KiB pool. Access to A promotes it past B.
 # B and C have the same T/S as A. A reset on C must spare both A and D.

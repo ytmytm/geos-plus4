@@ -4,9 +4,10 @@ import sys
 from py65.devices.mpu6502 import MPU
 
 p6 = "--6502plus4" in sys.argv
-out = Path("build/p6" if p6 else "build")
-rom = Path("build/geos-6502plus4.bin" if p6 else "build/geos.bin").read_bytes()
-home_selector = 0x7f if p6 else 0xff
+p70 = "--6502plus4-512" in sys.argv
+out = Path("build/p70" if p70 else "build/p6" if p6 else "build")
+rom = Path("build/geos-6502plus4-512.bin" if p70 else "build/geos-6502plus4.bin" if p6 else "build/geos.bin").read_bytes()
+home_selector = 0x77 if p70 else 0x7f if p6 else 0xff
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in (out/"cart.lbl").read_text().splitlines())}
 
@@ -45,7 +46,9 @@ class Hannes:
     def __setitem__(self, addr, value):
         if addr == 0xfd16:
             # Reject selectors outside the mapping used by this ROM.
-            if p6:
+            if p70:
+                assert value == 0xff or 0x70 <= value <= 0x77, hex(value)
+            elif p6:
                 assert value == 0xff or 0x7c <= value <= 0x7f, hex(value)
             else:
                 assert value == 0xff or value & 0xf0 == 0x30, hex(value)
@@ -70,7 +73,8 @@ def call(mem, pc, masked):
         if mem.reg not in (0xff, home_selector):
             assert cpu.pc < 0x1000 and cpu.p & cpu.INTERRUPT
         cpu.step()
-    assert cpu.pc == 0x4000 and cpu.sp == 0xff and mem.reg == home_selector
+    home = 0xff if p70 and pc == labels["detectHannes"] else home_selector
+    assert cpu.pc == 0x4000 and cpu.sp == 0xff and mem.reg == home
     assert cpu.p & cpu.INTERRUPT == masked
     return cpu.x
 
@@ -101,14 +105,29 @@ def check_probe(mem, expected):
 
 for mask in (0, 1, 2, 3, 7, 15):
     usable = mask if mask >= 3 else 0
+    if p70:
+        usable = 7 if mask == 7 else 0
     check_probe(Hannes(mask), min(usable, 3) if p6 else usable)
 check_probe(Hannes(3, boundary=0x4000), 0)
-check_probe(Hannes(7, bam_mask=3), 3)
+check_probe(Hannes(7, bam_mask=3), 0 if p70 else 3)
 # Synthetic timing fault. Only settled reads and writes see four distinct banks.
-check_probe(Hannes(7, delayed=True), 3)
+check_probe(Hannes(7, delayed=True), 0 if p70 else 3)
 print("Hannes alias, boundary, bank restoration, ROM and IRQ checks OK")
 
-mem = Hannes(7 if p6 else 3)
+if p70:
+    # The formatter and the sector transport calculate BAM locations separately.
+    mem = Hannes(7)
+    check_probe(mem, 7)
+    mem.home[labels["ramChoice"]] = 2
+    mem.home[labels["ramUnit"]] = 9
+    assert call(mem, labels["initRAM"], MPU.INTERRUPT) == 1
+    assert mem.visible and mem.pages[6][0xf8fe:0xf900] == bytes([2, 0xa5])
+    assert mem.pages[1][0x9190:0x9197] == b"RAM1571"
+    assert mem.pages[4][0x9000:0x9003] == bytes([255, 255, 31])
+    assert mem.pages[4][0x9033:0x9036] == bytes(3)
+    print("RAM1571 format, both BAM locations and warm marker OK")
+
+mem = Hannes(7 if p6 or p70 else 3)
 mem.visible = False
 m = mem.home
 m[0xbf40:0xfd00] = (out/"high.prg").read_bytes()[2:]
@@ -126,7 +145,7 @@ for track, count in enumerate([21]*17+[19]*7+[18]*6+[17]*5, 1):
         assert call(mem, 0xc220, MPU.INTERRUPT) == 0
         bank, page = divmod(sector, 228)
         addr = 0x1000+page*256
-        assert mem.pages[bank + (4 if p6 else 0)][addr:addr+256] == pattern
+        assert mem.pages[bank + (4 if p6 or p70 else 0)][addr:addr+256] == pattern
         if sector in (0, 227, 228, 455, 456, 682):
             assert call(mem, 0xc223, 0) == 0
             m[buf+255] ^= 0xff
@@ -150,12 +169,14 @@ if p6:
 # Check the native transports against an independent linear sector count.
 transport = (out/"ram-native.bin").read_bytes()
 for model, mask in [(1571, 7), (1571, 15), (1581, 15)]:
+    if p70 and mask != 7:
+        continue
     tracks = [40]*80 if model == 1581 else ([21]*17+[19]*7+[18]*6+[17]*5)*2
     mem = Hannes(mask)
     mem.visible = False
     m = mem.home
     m[0xbf40:0xfd00] = (out/"high.prg").read_bytes()[2:]
-    m[0x9000:0x96d2] = (out/f"iec{model}.overlay").read_bytes()
+    m[0x9000:0x96d2] = (Path("build")/f"iec{model}.overlay").read_bytes()
     m[0x904c:0x9000+len(transport)] = transport[76:]
     m[0xfff3] = mask
     m[0xcee0] = 11 if model == 1571 else 12

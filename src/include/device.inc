@@ -51,7 +51,9 @@ SHADOW_LOOKUP = $90
 SHADOW_IMAGE = $94          ; no sensor, verify D81 BAM pages too
 SHADOW_DROP = $98           ; discard one original owner and T/S
 SHADOW_FILL = $a0
-.ifdef HANNES_P6
+.ifdef HANNES_70
+SHADOW_CONTROL = $76
+.elseif .defined(HANNES_P6)
 SHADOW_CONTROL = $7e
 .else
 SHADOW_CONTROL = $3e

@@ -38,7 +38,7 @@ fresh:
     jmp format81
 sideOne:
     lda hannesBanks
-    eor #$3e                ; $39 on 512 KiB, $31 on 1 MiB
+    eor #(HANNES_512_BASE+6)     ; bank containing track 18
 :
     sta HANNES_REG
     ldx #0
@@ -105,7 +105,7 @@ count71:
     cpx #35
     bne :-
     lda hannesBanks
-    eor #$3b                ; $3C or $34 for track 53
+    eor #(HANNES_512_BASE+3)   ; bank containing track 53
     sta HANNES_REG
     lda #0
     tax

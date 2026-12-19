@@ -41,6 +41,9 @@ sidePair:
     cmp sectors-1,y
     bcs bad
 .ifdef NATIVE_RAM
+.ifdef HANNES_70
+    ldx #HANNES_512_BASE
+.else
     ; RAM1571 starts at $38 on Hannes512 and $30 on 1 MiB.
     pha
     lda BOOT_PREFS+6
@@ -48,6 +51,7 @@ sidePair:
     eor #$38
     tax
     pla
+.endif
 .else
     ldx #ramFirst
 .endif

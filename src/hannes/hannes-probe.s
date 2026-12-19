@@ -10,7 +10,10 @@ detectHannes:
     lda #0
     sta $06                 ; transfer scratch, 256 DEC iterations
     sta $ff3f
-.if .defined(HANNES_DIAGNOSTIC) .or .defined(HANNES_P6)
+.ifdef HANNES_70
+    ldy #7
+    jsr verifyPool
+.elseif .defined(HANNES_DIAGNOSTIC) .or .defined(HANNES_P6)
     ldy #3                  ; avoid the 3/7 alias on 6502plus4
     jsr verifyPool
 .else
@@ -28,7 +31,11 @@ retryPool:
     bcs retryPool
 .endif
 restore:
+.ifdef HANNES_70
+    lda #HANNES_RESET       ; $77 may be distinct if bit 3 is decoded
+.else
     lda #HANNES_HOME
+.endif
     sta HANNES_REG
     sta $ff3e
     plp
@@ -114,6 +121,16 @@ testBanks:
     iny
     cpy restoreCount+1
     bne :-
+.ifdef HANNES_70
+    ; Check the home marker through the reset mapping in both passes.
+    ; $FF fixes the bottom 16 KiB, so use an address above the cutoff.
+    ldx #HANNES_RESET
+    stx HANNES_REG
+    lda mask+1
+    eor #HANNES_HOME
+    cmp $9100
+    bne alias
+.endif
     rts
 alias:
     lda #0

@@ -352,7 +352,7 @@ again:
     lda firstPage
     cmp #$f3
     bne :+
-    ldy #$3b
+    ldy #HANNES_512_BASE+3
 :   lda direction
     sty HANNES_REG
     cmp #$99

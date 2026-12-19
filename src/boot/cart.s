@@ -1055,7 +1055,7 @@ patchRAM:
     bne :-
     ldx #0
     rts
-ramParts: .incbin "build/ram-native.bin", $4c
+ramParts: .incbin "ram-native.bin", $4c
 ramPartsEnd:
 .assert ramPartsEnd-ramParts > $100 .and ramPartsEnd-ramParts <= $200, error, "transport size"
 .import __CACHECODE_LOAD__, __CACHECODE_SIZE__
@@ -1089,10 +1089,10 @@ installBank:
     cpy #6
     bne :+
 reserve1541:
-    cpx #$3c
+    cpx #HANNES_512_BASE+4
     bcc minPage
     lda #$f4
-    cpx #$3e
+    cpx #HANNES_512_BASE+6
     bne minPage
     lda #$f3
     bne minPage
@@ -1190,7 +1190,8 @@ badRange:
 restoreEnd:
     .assert restoreEnd-restorePart <= $d622-restoreEntry, error, "RstrAppl size"
 ; Only layout 4 can allocate cache on the four-bank 6502plus4 build.
-bankStart: .byte $30,$30,$35,$3e,HANNES_FIRST,$38,$38,$3d
+bankStart: .byte $30,$30,$35,$3e,HANNES_FIRST
+    .byte HANNES_512_BASE,HANNES_512_BASE,HANNES_512_BASE+5
 startPage: .byte $10,$10,$f2,$18,$10,$10,$10,$f2
 .ifdef MAGIC
     .include "embedded.inc"
