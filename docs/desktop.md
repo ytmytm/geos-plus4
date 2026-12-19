@@ -158,6 +158,10 @@ The native overlays now agree on four bytes at $96CE–$96D1 immediately before 
 
 On a physical 6502plus4 detected as 256 KiB, the empty RAM1541 showed 166 KiB free but DeskTop reported a full disk when copying DESK TOP or KOALAPAD from D81. I could not reproduce this in PAL xplus4 3.10. In `make ram-copy-test` I boot the paired D81 on Pi1551 browser A with 256 KiB Hannes, GEOS C1 and Parobek VIA C2. I drag DESK TOP and then KOALAPAD onto B and open it. The directory shows both entries (120 and 3 blocks) and 135 KiB free. The test checks the directory and leaves a screenshot at `build/ram-copy/open.png`. It does not verify each copied byte or model the physical bank latch.
 
+For a hardware check, use `make ram-copy-diagnostic` and boot **build/RAMTEST.D81** with the standard ROM or Magic64. Magic128 uses its own DeskTop. Start cold with RAM1541, then drag DESK TOP from the open D81 onto the RAM drive. Use a disposable copy. The [diagnostic](../src/tests/ram-copy-diagnostic.s) only changes DeskTop record 0 in this separate image. It uses existing padding and keeps the record at $1956–$5B23 (see build/ram-copy.map). The standard release stays unchanged.
+
+The error text reports the last stage reached. **F: DISK FULL** means CalcBlksFree returned at $1EA7 and the allocation hook has not run yet. **A: DISK FULL** means DeskTop has called the allocation hook at $200C at least once. **?: DISK FULL** is the initial text. These markers persist until overwritten. For an independent result, boot fresh before testing another file. I verified the two labels with a true 1581 in xplus4 by forcing zero free blocks at $1EA7 or X=3 at $200F. A normal copy produced the same first directory sector as the standard build.
+
 ### Why dragging an icon could crash IEC
 
 The Plus/4 sprite engine stores the background under the pointer and the dragged icon. The address table at $8F7B gives $FF40 and $FF94 for sprites 0 and 1. Each can save 21 rows of four bytes. A VICE store trace caught the self-modifying STA at $8E1C writing the second background through $FFE7. The restore path uses ORA at $8EA9. A boot trace with only the pointer visible missed this conflict.

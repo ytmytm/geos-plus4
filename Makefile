@@ -412,7 +412,12 @@ native-file-test: pair
 	python3 tools/file-test.py "$(XPLUS4)" 9
 
 .PHONY: icon-copy-test
-.PHONY: ram-copy-test
+.PHONY: ram-copy-diagnostic ram-copy-test
+ram-copy-diagnostic: pair
+	ca65 --bin-include-dir build src/tests/ram-copy-diagnostic.s -o build/ram-copy.o
+	ld65 -C src/desktop/desktop-record0.cfg build/ram-copy.o -o build/ram-copy.bin -m build/ram-copy.map
+	python3 tools/ram-copy-diagnostic.py
+
 ram-copy-test: pair vice-build
 	python3 tools/parobek-crt.py
 	python3 tools/ram-copy-test.py $(PI1551)/build/vice-browser/xplus4
