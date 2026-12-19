@@ -3,13 +3,16 @@ from pathlib import Path
 from subprocess import run, STDOUT
 import os
 import sys
+from PIL import Image
 from setup_return import premount, setup_return
 from vice_cart import launch_key, cartridge, symbols
 
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in symbols.read_text().splitlines())}
 unit, suffix = int(sys.argv[1]), sys.argv[2]
-work = Path(f"build/u0-{unit}-{suffix}").resolve()
+ram = "--ram1541" in sys.argv[3:]
+prefix = "ram-" if ram else ""
+work = Path(f"build/{prefix}u0-{unit}-{suffix}").resolve()
 work.mkdir(exist_ok=True)
 disk = work/f"BOOT.{suffix}"
 disk.write_bytes(Path(f"build/GEOS.{suffix}").read_bytes())
@@ -24,7 +27,15 @@ for tag, pc, first, last in [
     commands += [f"break ${pc:04x}", "g", "delete",
                  f'bsave "{path}" 0 ${first:04x} ${last:04x}']
     if tag == "setup":
-        commands += [setup_return()]
+        commands += [setup_return("R" if ram else "")]
+# Let DeskTop finish painting before inspecting the open disk.
+screen = work/"desktop.png"
+directory = work/"directory.bin"
+for path in (screen, directory):
+    path.unlink(missing_ok=True)
+commands += ["break $c2f6", "ignore 1 130", "g", "delete",
+             f'screenshot "{screen}" 2', "bank ram",
+             f'bsave "{directory}" 0 $6d00 $7eff', "bank default"]
 # Use the GEOS WriteBlock and ReadBlock vectors on the last sector.
 track, sector = {"D64": (35, 16), "D71": (70, 16), "D81": (80, 39)}[suffix]
 pattern = bytes(range(256))
@@ -38,10 +49,11 @@ monitor = work/"boot.mon"
 monitor.write_text("\n".join(commands+["quit", ""]))
 env = dict(os.environ, PI1551_TEST_ROOT=str(work), P1551_DEVICE_NUMBER=str(unit))
 env.pop("PI1551_TEST_DYNAMIC_DEVICE", None)
+memory = ["-ramsize", "256", "-memoryexphack", "2"] if ram else []
 with (work/"vice.log").open("w") as log:
     run(["build/emulation/pi1551/build/vice-browser/xplus4", "-default", "-directory",
          Path("build/emulation/vice/data").resolve(), "-console", "+sound", "-warp",
-         *cartridge, f"+trapdevice{unit}", f"-drive{17-unit}type", "0",
+         *cartridge, *memory, f"+trapdevice{unit}", f"-drive{17-unit}type", "0",
          f"-drive{unit}type", "1551", f"-drive{unit}truedrive",
          "-initbreak", "reset", "-moncommands", monitor, "-limitcycles", "35000000"],
         env=env, stdout=log, stderr=STDOUT, check=True, timeout=220)
@@ -54,6 +66,28 @@ assert state[0] == unit and state[5+unit-8] == kind, state
 assert (work/"desktop.bin").read_bytes() == b"\xa8\x51DeskTop P/4 V2.0"
 profile = 3 if kind == 1 else 16+(kind-2)*2+unit-8
 assert (work/"loop.bin").read_bytes()[5] == profile
+if ram:
+    assert 0x81 in state[5:9], state
+# PAL xplus4 captures a 384x288 frame. The first page starts with DESK TOP,
+# then six input drivers. GEOS stores black pixels as set bits in the CVT.
+frame = Image.open(screen).convert("L")
+assert frame.size == (384, 288)
+for i, name in enumerate(("JOYSTICK", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL"), 1):
+    x, y = 72 + 56*(i % 4), 88 + 40*(i // 4)
+    pixels = frame.crop((x, y, x+24, y+21)).convert("1").tobytes()
+    icon = Path(f"build/input/{name}.cvt").read_bytes()[257:320]
+    assert pixels == bytes(v ^ 255 for v in icon), (screen, name)
+pages = directory.read_bytes()
+visible = []
+for offset in range(0, len(pages), 256):
+    page = pages[offset:offset+256]
+    visible.extend(page[i+3:i+19].rstrip(b"\xa0").decode("ascii")
+                   for i in range(2, 256, 32) if page[i])
+    if not page[0]:
+        break
+manifest = Path(f"build/GEOS.{suffix}.tsv").read_text().splitlines()[1:]
+assert visible == [line.split("\t")[2] for line in manifest], visible
+print(f"{len(visible)} DeskTop directory entries and six icons OK, screenshot at {screen}")
 assert result.read_bytes() == pattern + bytes(2)
 assert disk.read_bytes() == Path(f"build/GEOS.{suffix}").read_bytes()[:-256] + pattern
 print(f"Pi1551 #{unit} {suffix}, OpenDisk, DeskTop, MainLoop and last-sector write/read OK")

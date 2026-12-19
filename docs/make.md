@@ -116,6 +116,7 @@ For `make jiffy-test`, supply [JiffyDOS drive ROMs](drivers.md#jiffydos-drive-ro
 | `boot-unit-test` | BASIC LOAD and SYS for devices #8–11 |
 | `boot-b-test` | Boot and reload with only TCBM B, via both protocols |
 | `vice` | One-block ReadFile through Pi1551 browser U0 |
+| `tcbm-image-test` | Pi1551 U0 boot, visible icons, directory and last-sector I/O on D71 with RAM1541 and on D81. Requires Pillow |
 | `browser-test` | Pi1551 browser on each port with no image, then a D64 mount, write and readback |
 | `dual-test` | Two Pi1551 browser instances |
 | `upload-test` | All 500 TDISK bytes in 1551 RAM before M-E |

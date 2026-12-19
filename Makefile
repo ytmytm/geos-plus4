@@ -203,7 +203,7 @@ device-test: cart
 
 .PHONY: tcbm-image-test
 tcbm-image-test: pair vice-build
-	python3 tools/tcbm-image-test.py 8 D71
+	python3 tools/tcbm-image-test.py 8 D71 --ram1541
 	python3 tools/tcbm-image-test.py 9 D81
 
 .PHONY: browser-test
