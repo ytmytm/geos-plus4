@@ -28,7 +28,7 @@ ramNames: .byte "OFF       ","RAM1541 ","RAM1571 ","RAM1581 "
 memoryNames: .byte "NONE    ","256 KB  ","1024 KB ","512 KB  "
 capacities: .byte "3420","2737","2054","220 ","684 ","1596","913 ","230 ","OFF ","N/A "
 inputNames:  .byte "JOYSTICK    ","1351 MOUSE  ","KOALAPAD    "
-             .byte "PC JOY      ","AMIGA MOUSE ","SERIAL MOUSE"
+             .byte "PC JOY      ","AMIGA MOUSE ","SERIAL MOUSE","KEYBOARD    "
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
     .byte " RAM1541"," RAM1571"," RAM1581"," SD2/D64"," SD2/D71"," SD2/D81"
     .byte "TCBM D71","TCBM D81"," PI1551 "," PI/D71 "," PI/D81 "
@@ -299,6 +299,9 @@ commonOptions:
     lda #titleColor         ; built-in joystick
 .ifndef MAGIC
     ldx inputChoice
+    cpx #keyboardMode
+    beq :+
+    cpx #0
     beq :+
     lda #valueColor         ; disk drivers
 .endif

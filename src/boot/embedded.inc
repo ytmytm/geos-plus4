@@ -11,7 +11,7 @@ inputs:
     .incbin "build/input/3.bin", limits-inputBase+8
     .incbin "build/input/4.bin"
     .incbin "build/input/5.bin"
-    .assert *-inputs = (inputCount-1)*inputLength, error, "input table size"
+    .assert *-inputs = (keyboardMode-1)*inputLength, error, "input table size"
 
 .segment "SHADOW"
 embeddedInput:
@@ -28,7 +28,7 @@ embeddedInput:
     lda #<inputLength
     jmp magicUpload
 inputTable:
-    .repeat inputCount-1, i
+    .repeat keyboardMode-1, i
         .word inputs+i*inputLength
     .endrepeat
 

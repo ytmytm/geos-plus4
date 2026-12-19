@@ -6,7 +6,8 @@ inputId = inputBase+9
 inputState = inputId+1
 inputCode = inputState+14
 limits = inputState+4
-inputCount = 6
+keyboardMode = 6
+inputCount = keyboardMode+1
 serialMode = 5
 .scope Pointer
 potX = $fd59

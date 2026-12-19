@@ -12,6 +12,10 @@ loadInput:
 select:
     ldy inputChoice
     beq finished
+    cpy #keyboardMode
+    bne :+
+    jmp installKeyboard
+:
 .ifndef MAGIC
     ldx #0
 next:
@@ -154,5 +158,6 @@ row: .byte 0
 names:
     .include "../../build/input/names.inc"
 .endif
+    .include "keyboard.inc"
     .include "pc-config.s"
 .endscope

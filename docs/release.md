@@ -63,6 +63,8 @@ The cache serves the 1541, 1551, 1571, 1581 and SD2IEC. Switching drives or retu
 
 ### Input
 
+Select **KEYBOARD** at startup on any cartridge for a built-in pointer. Hold **Ctrl** and move with the cursor keys. **Ctrl + Space** clicks. DeskTop lists the six file-based choices.
+
 The built-in joystick is the default and takes over if loading fails. Use the paired DeskTop to switch drivers from its input menu. Replacing the driver requires its file on the open disk. The NST and ACIA drivers are experimental. Use `make amiga` or `make serial` for motion and left clicks in patched xplus4. Physical hardware remains untested. The SID cartridge profile adds a 1351 mouse, KoalaPad and analog PC joystick. See [input hardware and emulator options](input.md#sid-cartridge-prototype).
 
 For [PC JOY](input.md#pc-joystick-adapter), press **K** and confirm center, left, right, up and down with either fire button. Calibration returns to setup. Start with PC JOY selected to save eight bytes in the existing `PC JOY` driver on the selected writable disk. Both Magic Carts read those settings on a fresh install. Without the file they assume center (128, 128) and full travel (0–255) on each axis. A new calibration then stays in RAM. GEOS creates no file.

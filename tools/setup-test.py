@@ -90,10 +90,10 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
             for row, col in ((3, 21), (11, 20), (13, 22)):
                 assert m[0x6000+40*row+col] == 0x75
             choice = m[labels["inputChoice"]]
-            names = ("JOYSTICK", "1351 MOUSE", "KOALAPAD", "PC JOY", "AMIGA MOUSE", "SERIAL MOUSE")
+            names = ("JOYSTICK", "1351 MOUSE", "KOALAPAD", "PC JOY", "AMIGA MOUSE", "SERIAL MOUSE", "KEYBOARD")
             offset = 40*15+20
             assert m[0x6400+offset:0x6400+offset+12] == [ord(c) & 63 for c in names[choice].ljust(12)]
-            assert m[0x6000+offset:0x6000+offset+12] == [0x75 if choice else 0x63]*12
+            assert m[0x6000+offset:0x6000+offset+12] == [0x75 if 0 < choice < 6 else 0x63]*12
             for row in (16, 18):
                 assert m[0x6400+40*row:0x6400+40*(row+1)] == [32]*40
             label = "K    CALIBRATE" if m[labels["inputChoice"]] == 3 else ""
@@ -140,7 +140,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
         assert polls == 4*fps*10-1
     else:
         assert manual
-    devices = range(6) if sid else [0,4,5]
+    devices = range(7) if sid else [0,4,5,6]
     assert m[labels["inputChoice"]] == devices[(keys or "").count("I") % len(devices)]
     assert m[labels["ramChoice"]] == int(ram)
     assert m[labels["ramUnit"]] == unit_ram
@@ -203,7 +203,7 @@ exercise([0, 2, 1, 0], 3, 9, "SRRB", 9, cache=684)
 exercise([1, 0, 0, 1], 0, 8, "IIIIII", 8, cache="N/A")
 exercise([1, 0, 0, 1], 0, 8, " D", 11, cache="N/A")
 exercise([1, 0, 0, 1], 0, 8, "", 8, cache="N/A")
-for n in range(4):
+for n in range(5):
     exercise([1, 0, 0, 0], 0, 8, "I"*n, 8, cache="N/A", sid=False)
 for fps in (50, 60):
     exercise([1, 0, 0, 1], 0, 11, None, 11, cache="N/A", fps=fps)

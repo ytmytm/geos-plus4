@@ -20,7 +20,7 @@ def sample(x, y, buttons=255, entry=0xfb86):
     m[0xfd80] = buttons
     cpu.pc = entry
     cpu.stPushWord(0x3fff)
-    for _ in range(360):
+    for _ in range(1600):
         if cpu.pc == 0x4000:
             break
         cpu.step()
@@ -168,3 +168,59 @@ for index in range(1, 6):
     startup(index % 5 + 1, index)
     startup(0, index)
 print("Resident input reuse, invalid JMP or ID, changed device and missing-file fallback OK")
+
+
+class Keyboard(list):
+    pressed = {}
+
+    def __getitem__(self, address):
+        if address == 0xff08:
+            return 255 ^ self.pressed.get(self[0xfd30], 0)
+        return super().__getitem__(address)
+
+
+m = Keyboard([0]*65536)
+cpu = MPU(memory=m)
+for name in ("geos.bin.boot", "high"):
+    prg = Path(f"build/{name}.prg").read_bytes()
+    addr = int.from_bytes(prg[:2], "little")
+    m[addr:addr+len(prg)-2] = prg[2:]
+m[labels["inputChoice"]] = 6
+m[0x30] = 128
+m[0x87eb:0x87fb] = [255]*16
+m[0x87d9] = 255
+sample(0, 0, entry=labels["loadInput"])
+assert m[base+9] == 6
+
+
+def scan(ctrl=0, horizontal=0, vertical=0):
+    m.pressed = {0x7f: ctrl, 0xbf: horizontal, 0xdf: vertical}
+    cpu.pc = 0xf859  # original IRQ keyboard scan, before the pointer
+    cpu.stPushWord(0x3fff)
+    for _ in range(2000):
+        if cpu.pc == 0x4000:
+            break
+        assert cpu.pc != 0xf8b7, "pointer key reached GEOS"
+        cpu.step()
+    assert cpu.pc == 0x4000
+    return sample(0, 0)
+
+
+assert scan(0, 8) == (8, 8)
+assert scan(4) == (8, 8)
+m[0x39] = 0
+assert scan(20, 8, 1) == (9, 9)
+assert m[0x8505] == 0 and m[0x39] & 32
+m[0x39] = 0
+for _ in range(11):
+    scan(20, 8, 1)
+assert scan(20, 8, 1) == (24, 24) and not m[0x39] & 32
+assert scan() == (24, 24) and m[0x8505] == 128 and m[0x39] & 32
+assert scan(4, 1, 8) == (23, 23)
+for _ in range(20):
+    assert scan(4, 1, 8)[0] <= 23
+assert scan(4, 1, 8) == (0, 0)
+for _ in range(90):
+    scan(4, 8, 1)
+assert scan(4, 8, 1) == (319, 199)
+print("ROM keyboard pointer, IRQ debounce, acceleration, edges and limits OK")

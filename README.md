@@ -10,7 +10,7 @@ Plus/4 enhancements by **Maciej 'YTM/Elysium' Witkowiak**
 
 * **Boot from any drive.** Choose A–D (#8–11). A single IEC drive at #11 works. A 1551, Pi1551 or TCBM2SD can occupy either TCBM port (#8 or #9).
 * **Compatible with [JiffyDOS drive ROMs](docs/drivers.md#jiffydos-drive-roms).** I tested JiffyDOS 5.0 on the 1541 and 1541-II and 6.0 on the 1571 and 1581 in VICE with the 32 KiB cartridge in C0, C1 and C2.
-* **Pick your input device.** Use the joystick, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. You can switch inside DeskTop.
+* **Pick your input device.** Use the keyboard, joystick, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. Choose KEYBOARD at startup or switch between the six disk drivers in DeskTop.
 * **Put extra RAM to work.** With Hannes, create a RAM disk or share a cache across drives. The cache keeps recently used sectors even when a whole disk won't fit.
 * **Load DeskTop from ROM.** Magic128 includes all six DeskTop records. You can boot with a blank formatted disk and return from applications without looking for a system disk.
 
@@ -26,7 +26,7 @@ For a first run, choose **`geos.bin` and `GEOS.D64`**. All three [boot images](d
 
 | ROM image | Where it goes | What the boot disk supplies |
 |---|---|---|
-| `geos.bin` · 32 KiB | C0 in place of 3-PLUS-1, C1 or C2, including one half of a TCBM2SD ROM | Patched `DESK TOP` and any input driver beyond the joystick |
+| `geos.bin` · 32 KiB | C0 in place of 3-PLUS-1, C1 or C2, including one half of a TCBM2SD ROM | Patched `DESK TOP` and any input driver beyond joystick and keyboard |
 | `magic64.bin` · 64 KiB | Four-bank Magic Cart | Patched `DESK TOP` |
 | `magic128.bin` · 128 KiB | Eight-bank Magic Cart | A readable volume. Applications and documents can stay on disk. |
 
@@ -76,6 +76,8 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 **Changing disks.** Once DeskTop opens you can remove the boot disk. For the standard ROM or Magic64, keep the matching `DESK TOP` on any active drive when leaving an application. GEOS checks RAM disks first. Magic128 always uses its built-in copy. **Options → BASIC** exits GEOS.
 
 **Finding drive D.** DeskTop has three drive icons. With A, B and C present, drag C onto A or B, or press **Shift + Commodore + A** or **B**. With four drives, D takes C's place. Repeat the same swap to bring D into the working pair. Keep IEC #16 free for swaps. [TCBM drives retain their physical ports](docs/devices.md#mapping-geos-numbers-to-hardware). If A, B or C is missing, **Shift + Commodore + A–D** directly selects a populated slot.
+
+**Keyboard pointer.** Press **I** until KEYBOARD appears, then start GEOS. Hold **Ctrl** and use the cursor keys to move. Press **Ctrl + Space** to click. Keep Space down while moving to drag.
 
 **Changing the pointer.** Open a disk containing the driver and choose **geos → Eingabe wählen**. This menu reads a file even on Magic Cart. See [input hardware and wiring](docs/input.md#pc-joystick-adapter). To save calibration, start with PC JOY selected and its driver on the writable boot disk. Without that file Magic Cart keeps new measurements in RAM and uses center (128, 128) with full travel on a fresh install.
 
