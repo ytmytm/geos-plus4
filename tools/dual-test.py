@@ -5,7 +5,7 @@ from subprocess import run, STDOUT
 from tempfile import TemporaryDirectory
 import os
 import argparse
-from vice_cart import cartridge, symbols
+from vice_cart import launch_key, cartridge, symbols
 
 parser = argparse.ArgumentParser(description=__doc__)
 modes = parser.add_mutually_exclusive_group()
@@ -56,7 +56,7 @@ monitor.write_text(f"""break $d90a
 g
 delete
 {premount(8) if 8 not in real else ""}
-> $055d $08 $12
+{launch_key()}
 {setup_return()}
 break $100d
 g

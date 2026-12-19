@@ -1,5 +1,6 @@
 """Check Help loading and the Rechner save/restore frame on disposable D64s."""
 from pathlib import Path
+from vice_cart import launch_key
 import subprocess
 import sys
 from setup_return import setup_return
@@ -18,7 +19,7 @@ for keys, ram, expansion in (("S", "256", "2"), ("R", "1024", "3")):
     trace.write_text("")
     for name in ("before", "loaded", "after"):
         (work/name).unlink(missing_ok=True)
-    commands = ["break $d90a", "g", "delete", "> $ae 08", "> $055d 08 12",
+    commands = ["break $d90a", "g", "delete", "> $ae 08", launch_key(),
                 setup_return(keys), "break $c2f6", "g", "delete"]
     if keys == "S":
         # Run through the keyboard shortcuts menu action to the Help entry.

@@ -188,7 +188,7 @@ The [ROM map](rom.md#memory-map-and-reservations) places the disposable input lo
 
 ### Launching input drivers
 
-Run `make help` for a summary. Each launcher starts the patched GTK3 xplus4 in PAL mode with the C1 ROM. The default is a writable D64 on a true-drive 1541 at #8. Select a [multi-drive profile](../README.md#vice-drive-profiles) with `DRIVES=1571-1551`, `DRIVES=1571-1541` or `DRIVES=max`. Press **F2** and use **I** to match the GEOS input driver to the emulated device. Press **Return** to start.
+Run `make help` for a summary. Each launcher starts the patched GTK3 xplus4 in PAL mode with the C1 ROM. The default is a writable D64 on a true-drive 1541 at #8. Select a [multi-drive profile](../README.md#vice-drive-profiles) with `DRIVES=1571-1551`, `DRIVES=1571-1541` or `DRIVES=max`. Press **F2**, then **Return** and use **I** to match the GEOS input driver to the emulated device. Press **Return** to start.
 
 | 64 KiB | Hannes 256 KiB | GEOS driver | Host input |
 |---|---|---|---|
@@ -206,7 +206,7 @@ The shorter `-hannes` suffix also selects 256 KiB. All launchers accept `HANNES=
 
 Run `make pcjoy-mouse` in the project directory. This uses the patched GTK3 xplus4 with PAL normal borders and a writable build/pcjoy.d64. The first run copies GEOS.D64 if the working disk is missing. Later runs keep the calibration on that copy.
 
-Press F2, select PC JOY with I and press K. Leave mouse grab off. Place the host pointer near the middle of the emulated screen (both POT readings around 128) and click. Move toward the left, right, top and bottom edges in order, clicking at each extreme. Either button confirms a reading. Move back to the middle before pressing Return in setup.
+Press F2 and Return, select PC JOY with I and press K. Leave mouse grab off. Place the host pointer near the middle of the emulated screen (both POT readings around 128) and click. Move toward the left, right, top and bottom edges in order, clicking at each extreme. Either button confirms a reading. Move back to the middle before pressing Return in setup.
 
 Mouse position represents stick deflection. Moving farther from center increases the GEOS pointer speed. Return to center to stop, then left-click for FIRE 1. The emulator maps the right button to FIRE 2. This mode uses absolute GTK coordinates with a neutral region of ±16 emulated pixels per axis.
 
@@ -222,7 +222,7 @@ build/input-vice/xplus4 -default -directory build/emulation/vice/data -c1 build/
   -drive8type 1541 -drive8truedrive +trapdevice8 -8 build/input-demo.d64 -sid1351
 ```
 
-Replace the final option as needed. Use F2 for C1 and select the corresponding driver in setup.
+Replace the final option as needed. Use F2 and Return for C1 and select the corresponding driver in setup.
 
 | Patch | Options | GEOS selection and behavior |
 |---|---|---|

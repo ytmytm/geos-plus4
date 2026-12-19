@@ -24,7 +24,7 @@ Insert the matching disk or, on Magic128, any readable volume. Reset to BASIC. T
 | C1 or Magic Cart | F2 | `SYS1578` |
 | C2 | F3 | `SYS1546` |
 
-Starting GEOS overwrites the BASIC program. Setup detects drives and memory, then counts down for ten seconds. Press any key to stop the timer. **A–D** select the boot drive, **I** cycles input devices and **Return** starts GEOS. The standard ROM and Magic64 show the configuration and boot drive while DeskTop loads. Magic128 goes straight from the patterned background to DeskTop.
+Press the function key and then Return to execute the displayed SYS command. Starting GEOS overwrites the BASIC program. Setup detects drives and memory, then counts down for ten seconds. Press any key to stop the timer. **A–D** select the boot drive, **I** cycles input devices and **Return** starts GEOS. The standard ROM and Magic64 show the configuration and boot drive while DeskTop loads. Magic128 goes straight from the patterned background to DeskTop.
 
 Setup remembers the last accepted choices in RAM. Without a usable saved selection it prefers BASIC’s last recognized device, then the lowest detected unit. After a soft reset, starting again from BASIC can reuse the verified kernel in RAM. Options → BASIC exits GEOS and clears that copy. See [reset and recovery](reset.md).
 

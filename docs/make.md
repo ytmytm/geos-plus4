@@ -23,7 +23,7 @@ Run `make` followed by a target from the repository root. Plain `make` runs `che
 
 ## Launch xplus4
 
-These targets start the [patched GTK3 emulator](input.md#launching-input-drivers) with writable disk copies. Press **F2** in BASIC, **I** to select the matching driver and **Return** to boot. The launcher configures the emulator. GEOS remembers its own input selection separately.
+These targets start the [patched GTK3 emulator](input.md#launching-input-drivers) with writable disk copies. Press **F2**, then **Return** in BASIC, **I** to select the matching driver and **Return** to boot. The launcher configures the emulator. GEOS remembers its own input selection separately.
 
 | Default 64 KiB | 256 KiB Hannes | Input |
 |---|---|---|

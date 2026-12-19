@@ -2,7 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
-from vice_cart import cartridge, symbols, magic
+from vice_cart import launch_key, cartridge, symbols, magic
 from setup_return import setup_return
 
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
@@ -21,7 +21,7 @@ def exercise(model, choice, switches):
         assert data.count(tail) == 1 and data.index(tail) % 256 == 2
         data[data.index(tail)+len(tail)-1] ^= 0x55
     disk.write_bytes(data)
-    commands = ["break $d90a", "g", "delete", "> $ae 08", "> $055d 08 12",
+    commands = ["break $d90a", "g", "delete", "> $ae 08", launch_key(),
                 f'break ${labels["setupWait"]:04x}', "g", "delete",
                 f'> ${labels["inputChoice"]:04x} {choice:02x}', setup_return(),
                 "break $c2f6", "g", "delete"]

@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 from setup_return import setup_return
-from vice_cart import cartridge, symbols, magic
+from vice_cart import launch_key, cartridge, symbols, magic
 from subprocess import run, STDOUT
 
 work = Path("build/input-vice")
@@ -35,7 +35,7 @@ def boot(name, motions, unit=8, protected=False, missing=False):
     def stop(label):
         return [f'break ${labels[label]:04x}', 'g', 'delete']
 
-    cmds = ["break $d90a", "g", "delete", "> $055d $08 $12",
+    cmds = ["break $d90a", "g", "delete", launch_key(),
             *stop("timerKey"), "r a=$fe"]
     for _ in range(3):
         cmds += stop("calInputKey")+["r a=$fd"]
@@ -66,7 +66,7 @@ def boot(name, motions, unit=8, protected=False, missing=False):
         # must retain the new RAM values without reading or writing PC JOY.
         warm = work/"warm.bin"
         warm.unlink(missing_ok=True)
-        cmds += ["break $d90a", "reset 0", "g", "delete", "> $055d 08 12",
+        cmds += ["break $d90a", "reset 0", "g", "delete", launch_key(),
                  setup_return(), "break $0900", "g", "delete",
                  f'trace exec ${labels["readInput"]:04x}', "trace exec $c1e7",
                  "break $09e8", "g", "delete", "bank ram",

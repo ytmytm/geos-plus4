@@ -43,14 +43,14 @@ cp GEOS.D64 work.d64
 xplus4 -default -pal -cart geos.bin -drive8type 1541 -drive8truedrive -8 work.d64 -joydev2 1
 ```
 
-Press **F2** at the BASIC prompt, then **Return** in setup. Use the numeric keypad to move the pointer and **0** for fire. Double-click geoWrite or geoPaint. For mouse emulation or a multi-drive setup, use the [project launchers](#vice-drive-profiles).
+Press **F2**, then **Return** at the BASIC prompt, then **Return** in setup. Use the numeric keypad to move the pointer and **0** for fire. Double-click geoWrite or geoPaint. For mouse emulation or a multi-drive setup, use the [project launchers](#vice-drive-profiles).
 
 ### On a Plus/4
 
 1. Install the [ROM](docs/rom.md#starting-from-basic) and insert a working copy of the disk. Use D64 for a 1541 or 1551, D71 for a double-sided 1571 and D81 for a 1581. For [SD2IEC](docs/drivers.md#sd2iec-compatibility), mount the image before starting GEOS.
 2. Reset to BASIC. Save any BASIC program before starting GEOS. The startup message identifies the function key.
 3. For **TCBM2SD or Pi1551**, mount the D64 on the device before pressing the GEOS key. The image can have any name. Leaving it in the browser directory is insufficient because GEOS never sends a `CD` command.
-4. Press the key for your ROM. The default input is a joystick in **port 2**.
+4. Press the key for your ROM, then **Return** to execute the displayed command. The default input is a joystick in **port 2**.
 
 | ROM position | Key | BASIC command |
 |---|---|---|
@@ -113,7 +113,7 @@ Keep working disks separate. Rebuilding replaces the generated boot images. The 
 
 ### VICE drive profiles
 
-Run `make joystick` to build and launch the project's GTK3 xplus4 with a 1541 at #8. The first launch downloads and compiles [pinned sources](docs/sources.md#optional-emulators). On Linux or WSL2, install the listed build dependencies and use a graphical session. Press **F2**, select the matching input with **I**, then press **Return**.
+Run `make joystick` to build and launch the project's GTK3 xplus4 with a 1541 at #8. The first launch downloads and compiles [pinned sources](docs/sources.md#optional-emulators). On Linux or WSL2, install the listed build dependencies and use a graphical session. Press **F2**, then **Return**, select the matching input with **I**, then press **Return**.
 
 | Command | Setup |
 |---|---|
@@ -123,7 +123,7 @@ Run `make joystick` to build and launch the project's GTK3 xplus4 with a 1541 at
 | `make max` | 1551 A, 1541 B, 1571 C and 1581 D |
 | `make magic` or `make magic MAGIC=64` | Magic128 or Magic64 with joystick |
 | `make amiga-hannes HANNES=1024 DRIVES=max MAGIC=128` | Amiga mouse, four drives and Magic128 with 1 MiB Hannes |
-| `make parobek` | GEOS C1 and Parobek VIA C2. Choose **1** in Parobek, then **F2**. |
+| `make parobek` | GEOS C1 and Parobek VIA C2. Choose **1** in Parobek, then **F2** and **Return**. |
 
 To reproduce the screenshots, run `make mouse1351 HANNES=1024 DRIVES=max` for Startup or `make mouse1351 HANNES=1024 DRIVES=1571-1551` for DeskTop. Select **1351 MOUSE** and enable the cache with **S**. For DeskTop, press **R** until C shows RAM1581, then **B** and **Return**.
 

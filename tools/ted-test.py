@@ -1,5 +1,6 @@
 """Hold each mapping for several frames with IRQs masked and DeskTop frozen."""
 from pathlib import Path
+from vice_cart import launch_key
 from subprocess import run, STDOUT
 from PIL import Image
 from setup_return import setup_return
@@ -8,7 +9,7 @@ for variant in ("input-vice", "ted-vice"):
     work = Path("build")/variant
     disk = work/"ted.d64"
     disk.write_bytes(Path("build/GEOS.D64").read_bytes())
-    commands = ["break $d90a", "g", "delete", "> $055d 08 12", setup_return("S"),
+    commands = ["break $d90a", "g", "delete", launch_key(), setup_return("S"),
                 "break $c2f6", "g", "delete",
                 f'bsave "{work}/desktop.bin" 0 $9800 $bfff', "break $0713"]
     for name, bank, mapping in (("home", "ff", "3f"), ("hannes", "7e", "3f"), ("rom", "ff", "3e")):

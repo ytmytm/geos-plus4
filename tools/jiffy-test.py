@@ -1,6 +1,7 @@
 """Boot the standard cartridge with privately supplied IEC drive ROMs."""
 from hashlib import sha256
 from pathlib import Path
+from vice_cart import launch_key
 import re
 from subprocess import run, STDOUT
 import sys
@@ -30,7 +31,7 @@ for model, ext, profile in [(1541, "D64", 1), (1571, "D71", 9), (1581, "D81", 10
         for name in ("banner", "drive", "profile", "trace"):
             (path/name).unlink(missing_ok=True)
         # Capture the first channel 15 reply, before 1571 mode selection.
-        commands = ["break $d90a", "g", "delete", f"> $055d 08 {offset:02x}",
+        commands = ["break $d90a", "g", "delete", launch_key(offset),
                     "break $ffc3", "g", "delete", f'bsave "{path}/banner" 0 $0800 $083f',
                     setup_return(), "break $100d", "g", "delete",
                     f'bsave "{path}/drive" 0 8:$0300 8:${0x2ff+len(payload):04x}',

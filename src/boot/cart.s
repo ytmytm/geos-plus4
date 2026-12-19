@@ -44,7 +44,7 @@ install:
     sta $0340,x
     iny
     inx
-    cpx #8
+    cpx #13
     bne :-
     stx $05f2               ; text length
     lda #$40
@@ -89,8 +89,8 @@ printChar:
 greeting: .byte " GEOS 3.53 ON KEY F"
 ; The zero offset for C0 also terminates the greeting.
 sysOffset: .byte 0,1578-1525,1546-1525
-keyOffset: .byte 0,8,16
-keys: .byte "SYS1525",13,"SYS1578",13,"SYS1546",13
+keyOffset: .byte 0,13,26
+keys: .byte "SYS1525: GEOS","SYS1578: GEOS","SYS1546: GEOS"
 stub:
     sei
     ldx #0                  ; patch the selector in RAM

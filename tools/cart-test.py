@@ -1,5 +1,6 @@
 """Boot one ROM in C0, C1 and C2. Check KEY and execute SYS from BASIC."""
 from pathlib import Path
+from vice_cart import launch_key
 from setup_return import premount, setup_return
 from subprocess import run, STDOUT
 from tempfile import TemporaryDirectory
@@ -30,7 +31,7 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
         commands = ["break $d90a", "g", "bank ram",
                     f'bsave "{keys}" 0 $055f $05e6', "bank default", "delete",
                     premount(8),
-                    f"> $055d $08 ${offset:02x}", setup_return()]
+                    launch_key(offset), setup_return()]
         for pc, name, begin, end in [(0x0900, "boot", 0x0900, 0xfcff),
                                      (0x51a8, "desktop", 0x8140, 0x815c),
                                      (0xc2f6, "loop", 0x8489, 0x8491)]:
@@ -89,7 +90,7 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
     table = keys.read_bytes()
     assert sum(table[:key]) == offset
     offset += 8
-    assert table[key] == 8 and table[offset:offset+8] == f"SYS{address}\r".encode()
+    assert table[key] == 13 and table[offset:offset+13] == f"SYS{address}: GEOS".encode()
     ram = bytes(0x900) + (work/"boot.bin").read_bytes()
     boot = bytearray(Path("build/cart-boot.bin").read_bytes()[2:])
     original = Path("build/boot.bin").read_bytes()[2:]
@@ -129,6 +130,6 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
         assert vectors.read_bytes()[2:] == bytes.fromhex("c1 ce e2 f7")
         assert warm.read_bytes() == (work/"desktop.bin").read_bytes()
         assert basic.read_bytes() == bytes(0x3d00)
-        assert returned.read_bytes()[:offset+8] == table[:offset+8]
+        assert returned.read_bytes()[:offset+13] == table[:offset+13]
         print("RAM RESET $CEC1 -> $C22C -> $51A8, ToBASIC $C241 -> $D90A OK")
     print(slot, f"F{key+1} SYS{address} -> $0900 -> DeskTop $51A8 -> MainLoop $C2F6 OK", flush=True)

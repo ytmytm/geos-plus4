@@ -1,5 +1,6 @@
 """Load GeoWrite on a protected D64, then observe EnterDeskTop at the first dialog."""
 from pathlib import Path
+from vice_cart import launch_key
 import re
 from subprocess import run, STDOUT
 import sys
@@ -14,7 +15,7 @@ for unit, drive in enumerate((model, "1551" if model == "1541" else "1541"), 8):
     disk.write_bytes(Path("build/GEOS.D64").read_bytes())
     flags += [f"+trapdevice{unit}", f"-drive{unit}type", drive, f"-drive{unit}truedrive",
               f"-attach{unit}ro", f"-{unit}", disk.resolve()]
-commands = ["break $d90a", "g", "delete", "> $ae 08", "> $055d 08 12", setup_return("S"),
+commands = ["break $d90a", "g", "delete", "> $ae 08", launch_key(), setup_return("S"),
             "break $c2f6", "g", "delete",
             # GetFile with r6 = GeoWrite, r0L = 0. Stop at its actual entry.
             "> $0700 a9 40 85 0e a9 07 85 0f a9 00 85 02 20 08 c2",

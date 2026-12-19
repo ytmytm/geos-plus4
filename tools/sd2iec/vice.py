@@ -6,7 +6,7 @@ import os
 import re
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from setup_return import setup_return
-from vice_cart import cartridge, embedded
+from vice_cart import launch_key, cartridge, embedded
 
 here = Path(__file__).resolve().parent
 work = Path("build/sd2iec").resolve()
@@ -47,7 +47,7 @@ def test(kind, ext, model, bam, last, cache=True):
     (work/"pattern.bin").write_bytes(pattern)
     run(["ca65","-D","UNIT=8","-D",f"LAST={last}","src/tests/iec-test.s","-o",work/"transfer.o"],check=True)
     run(["ld65","-C","src/tests/iec-test.cfg",work/"transfer.o","-o",work/"transfer.bin"],check=True)
-    commands = ["break $d90a", "g", "delete", "> $055d $08 $12", setup_return("S" if cache else "")]
+    commands = ["break $d90a", "g", "delete", launch_key(), setup_return("S" if cache else "")]
 
     def stop(pc, name, first, last, go="g"):
         dest = work/(name+".bin")

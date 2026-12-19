@@ -1,5 +1,6 @@
 """Measure both Magic Cart sizes, then exercise the ROM without system files."""
 from pathlib import Path
+from vice_cart import launch_key
 import re
 from subprocess import run, STDOUT
 import sys
@@ -24,7 +25,7 @@ def boot(size, disk, choice):
           (line.split() for line in symbols.read_text().splitlines())}
     name = f"{size}-{disk.stem}-{choice}"
     image = "magic64-vice.bin" if size == 64 else "magic128.bin"
-    commands = ["break $d90a", "g", "delete", "> $ae 08", "> $055d 08 12",
+    commands = ["break $d90a", "g", "delete", "> $ae 08", launch_key(),
                 f'break ${labels["setupWait"]:04x}', "g", "delete",
                 f'> ${labels["inputChoice"]:04x} {choice:02x}', setup_return(label_file=symbols)]
     checks = []

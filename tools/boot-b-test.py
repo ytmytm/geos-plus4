@@ -1,5 +1,6 @@
 """Boot DeskTop with A absent and only the second parallel port connected."""
 from pathlib import Path
+from vice_cart import launch_key
 from setup_return import premount, setup_return
 from subprocess import run, STDOUT
 import os
@@ -18,7 +19,7 @@ monitor.write_text(f"""break $d90a
 g
 delete
 {"" if native else premount(9)}
-> $055d $08 $12
+{launch_key()}
 {setup_return()}
 break $09a9
 g

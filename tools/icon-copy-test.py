@@ -1,5 +1,6 @@
 """Drive the DeskTop event loop through select, pick up and drop."""
 from pathlib import Path
+from vice_cart import launch_key
 from subprocess import run, STDOUT
 import sys
 from setup_return import setup_return
@@ -33,7 +34,7 @@ else:
 
 # Keep the real event dispatcher, icon hit tests, selection and copy handlers.
 # Stop physical joystick sampling and supply decoded coordinates and edges.
-commands = ["break $d90a", "g", "delete", "> $055d $08 $12"]
+commands = ["break $d90a", "g", "delete", launch_key()]
 if reverse:
     labels = {n.lstrip("."): int(v, 16) for _, v, n in
               (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}

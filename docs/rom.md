@@ -10,7 +10,7 @@
 | C1, lower 32 KiB | F2 | SYS1578 | $0A |
 | C2, upper 32 KiB | F3 | SYS1546 | $0F |
 
-After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two bits of $FB distinguish slots. The installer writes a short RAM entry at $05F5, $062A or $060A and calls BASIC KEY ($FF49) via $FCFA. The definition includes SYS and Return. The installer prints a leading space followed by GEOS 3.53 ON KEY F1, F2 or F3 through CHROUT. An earlier build registered the key silently, leaving only the built-in 3-PLUS-1 announcement visible. `make phoenix-test` checks the BASIC screen and key after cold startup, soft reset and hard reset. Windows GTK3VICE 3.10 accepts the full 32 KiB C1 image with `-cart geos.bin`. Keep IRQs masked during ROM scanning. Enabling IRQs before Phoenix finished led to the BREAK monitor instead of BASIC. Addresses and keys follow Parobek conventions.
+After reset Phoenix ($FC59) calls the type $09 installer at $8000. The low two bits of $FB distinguish slots. The installer writes a short RAM entry at $05F5, $062A or $060A and calls BASIC KEY ($FF49) via $FCFA. The key types a labeled command such as `SYS1578: GEOS`. Press Return to execute it. The installer prints a leading space followed by GEOS 3.53 ON KEY F1, F2 or F3 through CHROUT. An earlier build registered the key silently, leaving only the built-in 3-PLUS-1 announcement visible. `make phoenix-test` checks the BASIC screen and key after cold startup, soft reset and hard reset. Windows GTK3VICE 3.10 accepts the full 32 KiB C1 image with `-cart geos.bin`. Keep IRQs masked during ROM scanning. Enabling IRQs before Phoenix finished led to the BREAK monitor instead of BASIC. Addresses and keys follow Parobek conventions.
 
 SYS selects both ROM halves and jumps to $8003. The loader moves helper code to $0700 and the first Exomizer SFX package to $1001. Starting GEOS overwrites the BASIC program. After restoring system ROM it runs the temporary [TCBM probes](devices.md#startup-probes-for-a-and-b) at $0A00. The 1551 and IEC paths upload their respective drive code before the jump to $100D (SYS4109).
 
@@ -20,11 +20,13 @@ The first SFX unpacks the booter to $0900, startup payload to $0B00, low KERNAL 
 
 The primary target remains a single 32 KiB ROM for one half of the TCBM2SD ROM or the internal 3-PLUS-1 sockets. This image expects both halves to be visible together.
 
-Run `make parobek` or add `PAROBEK=1` to an input or drive profile, for example `make mouse1351-hannes-256k DRIVES=max PAROBEK=1`. Select **1. Normal reset** in Parobek, then press **F2** in BASIC for GEOS. F1 retains 3-PLUS-1 and F3 selects Parobek.
+Run `make parobek` or add `PAROBEK=1` to an input or drive profile, for example `make mouse1351-hannes-256k DRIVES=max PAROBEK=1`. Select **1. Normal reset** in Parobek, then press **F2** and **Return** in BASIC for GEOS. F1 retains 3-PLUS-1 and F3 selects Parobek.
+
+With Parobek in C1 and GEOS in C2, normal reset clears the earlier GEOS greeting. In xplus4 I verified both key definitions and booted DeskTop with F3 followed by Return. Use `KEY` to list the definitions or type `SYS1546` directly.
 
 The pinned xplus4 detaches the first cartridge when given separate `-c1` and `-c2` images. [The CRT builder](../tools/parobek-crt.py) packages the unchanged 32 KiB images as two banks with two CHIP records each. Use `-cartcrt build/parobek.crt -burstcart 1` to enable both ROMs and the VIA. The CRT includes headers and is for VICE only.
 
-`make parobek-test` checks the three BASIC banners and key definitions in PAL xplus4 3.10, launches F2 and checks DeskTop entry and MainLoop on a disposable 1541 D64. This exercises normal reset with the VIA present. Parobek fastload, parallel transfers and physical hardware remain untested.
+`make parobek-test` checks the visible BASIC banners and all three key definitions in both ROM orders in PAL xplus4 3.10, launches GEOS via F2 or F3 and Return and checks DeskTop entry and MainLoop on a disposable 1541 D64. This exercises normal reset with the VIA present. Parobek fastload, parallel transfers and physical hardware remain untested.
 
 ## Magic Cart
 
@@ -33,7 +35,7 @@ The [C264 Magic Cart](https://github.com/msolajic/c264-magic-cart#hardware-descr
 * Run `make magiccart pair` for both ROMs and the shared disks. Verify with `sha256sum -c build/magic.sha256 build/pair.sha256`. Keep the cartridge installed during use.
 * **Magic64** (`build/magic64.bin`) uses four banks. It needs the paired DESK TOP on disk. For xplus4 3.10, `make magic MAGIC=64` selects `magic64-vice.bin`, the same image padded to the emulator's 128 KiB minimum.
 * **Magic128** (`build/magic128.bin`, eight banks for a 27C010) contains DeskTop. It needs a drive and a readable volume. An empty formatted D64 is sufficient. On TCBM2SD and Pi1551, mount the image before starting the ROM.
-* Run `make magic` for Magic128 with joystick and 1541 A. Interactive profiles accept either size, for example `make mouse1351-hannes-256k DRIVES=max MAGIC=128`. The older `MAGIC=1` selects 128. Press **F2** or enter `SYS1578`.
+* Run `make magic` for Magic128 with joystick and 1541 A. Interactive profiles accept either size, for example `make mouse1351-hannes-256k DRIVES=max MAGIC=128`. The older `MAGIC=1` selects 128. Press **F2**, then **Return** or enter `SYS1578`.
 
 ### Bank layout
 

@@ -2,7 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
-from vice_cart import cartridge, symbols
+from vice_cart import launch_key, cartridge, symbols
 from setup_return import setup_return
 
 work = Path("build/warm-test")
@@ -18,7 +18,7 @@ for unit, model in enumerate(("1541", "1551"), 8):
 for name in ("prefs", "state", "name", "basic", "resident", "staged"):
     (work/f"{name}.bin").unlink(missing_ok=True)
 # Change the RAM disk label in the BAM. Formatting would restore RAM1541.
-launch = ["delete", "> $ae 08", "> $055d 08 12"]
+launch = ["delete", "> $ae 08", launch_key()]
 watch = [f'trace exec ${labels[key]:04x}' for key in ("readInput", "installInput", "inputReady")]
 commands = ["break $d90a", "g", *launch, f'break ${labels["setupWait"]:04x}', "g", "delete",
             f'> ${labels["inputChoice"]:04x} 01', setup_return("BSR"),

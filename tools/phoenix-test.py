@@ -37,5 +37,5 @@ for slot, args in enumerate((["-functionlo", lo, "-functionhi", hi],
             builtin = bytes(ord(c) & 63 for c in "3-PLUS-1 ON KEY F1")
             assert screen.index(builtin) % 40 == 1, dump
         offset = 8+sum(data[:slot])
-        assert data[offset:offset+8] == f"SYS{(1525,1578,1546)[slot]}\r".encode(), dump
+        assert data[offset:offset+13] == f"SYS{(1525,1578,1546)[slot]}: GEOS".encode(), dump
     print(f"C{slot} GEOS greeting and F{slot+1} after cold boot and both resets OK")

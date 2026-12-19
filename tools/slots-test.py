@@ -2,7 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
-from vice_cart import cartridge, root
+from vice_cart import launch_key, cartridge, root
 
 vice = sys.argv[1]
 types = sys.argv[2:]
@@ -41,7 +41,7 @@ monitor.write_text(f"""break $d90a
 g
 delete
 > $ae $0b
-> $055d $08 $12
+{launch_key()}
 break $09a9
 g
 delete

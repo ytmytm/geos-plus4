@@ -2,7 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
-from vice_cart import cartridge
+from vice_cart import launch_key, cartridge
 import re
 from setup_return import setup_return
 
@@ -35,7 +35,7 @@ run(["ca65", *defines, "src/tests/shadow-test.s", "-o", work/"test.o"], check=Tr
 run(["ld65", "-C", "src/tests/iec-test.cfg", work/"test.o", "-o", work/"test.bin",
      "-Ln", work/"test.lbl"], check=True)
 symbols = labels(work/"test.lbl")
-commands = ["break $d90a", "g", "delete", "> $055d $08 $12", setup_return("S"),
+commands = ["break $d90a", "g", "delete", launch_key(), setup_return("S"),
             "break $c2f6", "g", "delete"]
 trace = work/"pages.trace"
 trace.write_text("")

@@ -463,16 +463,16 @@ help:
 		'' \
 		'Launch xplus4 with C1. The default drive is a 1541 in A.' \
 		'  magiccart     Build 64 KiB and 128 KiB Magic Cart ROMs' \
-		'  magic         Magic128 with DeskTop in ROM. Press F2.' \
+		'  magic         Magic128 with DeskTop in ROM. Press F2 and Return.' \
 		'  make magic MAGIC=64   Load DeskTop from disk. Both sizes include inputs.' \
 		'  make mouse1351-hannes-256k DRIVES=max MAGIC=128' \
 		'  magic-pc-test Test PC JOY calibration with and without a file' \
 		'  magic-test    Test both sizes, including Magic128 with a blank D64' \
 		'  magic-tcbm-test  Test Magic Cart with the Pi1551 browser' \
-		'  parobek       GEOS C1 + Parobek VIA C2. Press 1, then F2.' \
+		'  parobek       GEOS C1 + Parobek VIA C2. Press 1, then F2 and Return.' \
 		'  parobek-test  Check BASIC keys and boot GEOS with both ROMs' \
 		'  make mouse1351-hannes-256k DRIVES=max PAROBEK=1' \
-		'Press F2, then I to select the matching driver and Return to boot.' \
+		'Press F2 and Return, then I to select the matching driver and Return to boot.' \
 		'  joystick      Joystick on port 2 (numpad, 0 fires)' \
 		'  mouse1351     1351 with mouse capture' \
 		'  amiga         AMIGA with NST counters on the SIDCart port' \
@@ -582,6 +582,8 @@ parobek:
 parobek-test: pair $(XPLUS4)
 	python3 tools/parobek-crt.py
 	python3 tools/parobek-test.py "$(XPLUS4)" $(parobek_flags)
+	python3 tools/parobek-crt.py --reverse
+	python3 tools/parobek-test.py "$(XPLUS4)" -cartcrt build/parobek-reverse.crt -burstcart 1
 
 ifneq ($(filter 1 64 128,$(MAGIC)),)
 ifeq ($(PAROBEK),1)

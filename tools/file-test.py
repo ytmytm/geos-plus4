@@ -2,7 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
-from vice_cart import cartridge
+from vice_cart import launch_key, cartridge
 import re
 from setup_return import setup_return
 
@@ -45,7 +45,7 @@ for number, kind in enumerate((*kinds, "0", "0"), 8):
     flags.extend([f"-drive{number}truedrive", f"-{number}", disk.resolve()])
 commands = ["break $d90a", "g", "delete", f"> $ae ${boot:02x}"]
 keys = ("R", "SR", "SRR", "SRRR")[ram]
-commands += ["> $055d $08 $12", setup_return("" if native else keys)]
+commands += [launch_key(), setup_return("" if native else keys)]
 (work/"boot.bin").unlink(missing_ok=True)
 summary = work/"summary.bin"
 summary.unlink(missing_ok=True)

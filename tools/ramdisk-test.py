@@ -3,7 +3,7 @@ from setup_return import setup_return
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
-from vice_cart import cartridge, symbols
+from vice_cart import launch_key, cartridge, symbols
 
 kind = int(sys.argv[2]) if len(sys.argv)>2 else 1
 model = (1541,1571,1581)[kind-1]
@@ -28,7 +28,7 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
 monitor.write_text(f"""break $d90a
 g
 delete
-> $055d $08 $12
+{launch_key()}
 break ${labels["timerKey"]:04x}
 ignore 1 500
 g

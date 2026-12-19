@@ -2,7 +2,7 @@
 from pathlib import Path
 from subprocess import run, STDOUT
 import sys
-from vice_cart import cartridge, root
+from vice_cart import launch_key, cartridge, root
 from py65.devices.mpu6502 import MPU
 
 unit = int(sys.argv[2])
@@ -22,7 +22,7 @@ if slot == "c0":
     lo.write_bytes(rom[:16384])
     hi.write_bytes(rom[16384:])
     cartridge = ["-functionlo", lo, "-functionhi", hi]
-commands = ["break $d90a", "g", "delete", f"> $055d $08 ${offset:02x}"]
+commands = ["break $d90a", "g", "delete", launch_key(offset)]
 
 
 def stop(pc, name, first, last, go="g"):

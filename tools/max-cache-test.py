@@ -1,6 +1,7 @@
 """Measure physical reads through the DeskTop and GeoWrite event loops."""
 from collections import Counter
 from pathlib import Path
+from vice_cart import launch_key
 import re
 from subprocess import run, STDOUT
 import sys
@@ -16,7 +17,7 @@ for unit, (model, ext) in enumerate((("1551", "D64"), ("1541", "D64"),
     flags += [f"+trapdevice{unit}", f"-drive{unit}type", model,
               f"-drive{unit}truedrive", f"-{unit}", disk.resolve()]
 
-commands = ["break $d90a", "g", "delete", "> $ae 08", "> $055d 08 12",
+commands = ["break $d90a", "g", "delete", "> $ae 08", launch_key(),
             setup_return("S"), "break $c2f6", "g", "delete"]
 # Two Shift + Commodore + B rotations bring the original D into B.
 for _ in range(2):
