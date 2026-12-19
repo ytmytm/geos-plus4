@@ -186,6 +186,8 @@ done:
 
 .segment "START"
 copySystem:
+    lda #PROFILE_T71A
+    jsr ROM_SWITCH          ; stage the U0 probe under ROM
     copy __MENU_LOAD__, __MENU_RUN__, __MENU_SIZE__
     copy __PROBE_LOAD__, probe, __PROBE_SIZE__
     .assert systemEnd-system <= $4b06-$1001, error, "startup SFX overlaps staged 1571 code"
@@ -305,8 +307,12 @@ copyDialog:
     inx
     rts
 :
-    cmp #IEC_START
+    cmp #PROFILE_T71A
     bcc :+
+    cmp #PROFILE_T81B+1     ; IEC commands begin at $15 (C0)
+    bcs startSerialFar
+    jmp installTCBM
+startSerialFar:
     jmp startSerial
 :
     cmp #PROFILE_SD2IEC
@@ -440,7 +446,14 @@ nextProfile:
     beq skipTurbo
     inc NUMDRV
     inc driveType,x
-    cmp #PROFILE_SD2IEC
+    cmp #PROFILE_T71A
+    bcc :+
+    lsr
+    sec
+    sbc #PROFILE_T71A/2-DRV_1571
+    sta driveType,x
+    bne skipTurbo
+:   cmp #PROFILE_SD2IEC
     bcc :+
     sbc #PROFILE_SD2IEC-DRV_1541
     sta driveType,x
@@ -486,6 +499,7 @@ cacheBank: .byte 0
 firstFreePage: .byte 0
 cacheSize: .res 4,0
 summaryMemory: .byte 0
+piName: .byte 0,0
 saveCalibration: .byte 0
 calibration: .res 8,0
 rememberedInput: .byte 0
@@ -503,11 +517,11 @@ selectScreen:
     sta $ff14
     ldx #$30
     ldy #8
-    jsr probe
+    jsr probeImage
     sta profiles
     ldx #0
     ldy #9
-    jsr probe
+    jsr probeImage
     sta profiles+1
     ; Allow a cold 1541 to finish its reset before the first ATN.
     lda #8
@@ -687,6 +701,7 @@ unknownImage:
     lda #0
     rts
 partition: .byte "G-P"
+    .include "tcbm-image.inc"
     .include "setup.s"
     .include "preferences.s"
     .include "../input/calibrate.s"
@@ -724,6 +739,8 @@ nextUpload:
     sta $7b06+3
     sta $5306+3
     lda profiles-8,y
+    cmp #PROFILE_T71A
+    bcs skipUpload
     cmp #PROFILE_SD2IEC
     bcc :+
     lda #uploadFailed-sdSignature
@@ -809,6 +826,34 @@ kernelEnd:
 .assert kernelEnd-kernelSFX <= $8000-$2001, error, "resident SFX exceeds low RAM"
 
 .segment "DRIVERS"
+parallel: .incbin "build/tcbm-native.bin", $a4
+parallelEnd:
+    .assert parallelEnd-parallel >= 256, error, "U0 copy size"
+
+installTCBM:
+    pha
+    cmp #PROFILE_T81A
+    bcs :+
+    jsr install1571
+    jmp patchTCBM
+:   jsr install1581
+patchTCBM:
+    ; Keep the native directory and BAM entry points. ChangeDiskDevice
+    ; must be a no-op on a fixed TPI, just like EnterTurbo.
+    LoadB $900a, $b4
+    ldx #$58
+:   lda tcbm+$4b,x
+    sta $904b,x
+    dex
+    bne :-
+:   overlaySpan parallel, $a4, (parallelEnd-parallel)
+    inx
+    bne :-
+    pla
+    lsr
+    bcc :+
+    stx $90a2
+:   rts
 installReal:
     ldx #0
 :   overlaySpan real, 0, $104

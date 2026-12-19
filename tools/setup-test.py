@@ -59,7 +59,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
         if cpu.pc == labels["stageSystem"]:
             assert not m[0xff06] & 16
             cpu.pc = labels["selectScreen"]
-        if cpu.pc == labels["probe"]:
+        if cpu.pc == labels["probeImage"]:
             cpu.stPopWord()
             assert not m[0xff06] & 16
             line = 0x6400+40*11

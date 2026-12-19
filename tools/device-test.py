@@ -112,6 +112,15 @@ def test(selector, masked):
                     if kind in (11, 12):
                         transport = (out/"ram-native.bin").read_bytes()
                         expected = expected[:76]+transport[76:]+expected[len(transport):]
+                if 16 <= kind <= 19:
+                    model = 1571 if kind < 18 else 1581
+                    expected = bytearray((out/f"iec{model}.overlay").read_bytes())
+                    expected[10] = 0xb4
+                    expected[76:164] = drivers[8][76:164]
+                    if kind & 1:
+                        expected[0xa2] = 0
+                    transport = (out/"tcbm-native.bin").read_bytes()
+                    expected[164:len(transport)] = transport[164:]
                 if kind == 4:
                     expected = (out/"ramdisk.overlay").read_bytes()
                 if kind in (5, 6):
@@ -155,7 +164,7 @@ def test(selector, masked):
         m[0xcede:0xcee0] = bytes([kind, kind])
         select(10, 13)
         select(11, 13)
-    for kind in (5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
+    for kind in (5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19):
         m[0xcede] = kind
         select(10)
         select(8)
@@ -190,7 +199,7 @@ if magic:
         payload = (out/name).read_bytes()[2 if name.endswith(".prg") else 0:]
         assert mem.ram[addr:addr+len(payload)] == payload, name
 
-    stage("copySystem", [3, 0]*4)
+    stage("copySystem", [2, 0]+[3, 0]*4)
     check_payload(0x1001, "compact/system.prg")
     check_payload(0x4b06, "drive1571.bin")
     check_payload(0x7b06, "drive1581.bin")

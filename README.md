@@ -49,7 +49,7 @@ Press **F2**, then **Return** at the BASIC prompt, then **Return** in setup. Use
 
 1. Install the [ROM](docs/rom.md#starting-from-basic) and insert a working copy of the disk. Use D64 for a 1541 or 1551, D71 for a double-sided 1571 and D81 for a 1581. For [SD2IEC](docs/drivers.md#sd2iec-compatibility), mount the image before starting GEOS.
 2. Reset to BASIC. Save any BASIC program before starting GEOS. The startup message identifies the function key.
-3. For **TCBM2SD or Pi1551**, mount the D64 on the device before pressing the GEOS key. The image can have any name. Leaving it in the browser directory is insufficient because GEOS never sends a `CD` command.
+3. For **TCBM2SD or Pi1551**, mount a D64, D71 or D81 on the device before pressing the GEOS key. The image can have any name. Leaving it in the browser directory is insufficient because GEOS never sends a `CD` command.
 4. Press the key for your ROM, then **Return** to execute the displayed command. The default input is a joystick in **port 2**.
 
 | ROM position | Key | BASIC command |
@@ -58,7 +58,7 @@ Press **F2**, then **Return** at the BASIC prompt, then **Return** in setup. Use
 | C1 or Magic Cart | **F2** | `SYS1578` |
 | C2 | **F3** | `SYS1546` |
 
-**Changing disks during use.** Wait for disk activity to stop. Use the TCBM2SD buttons or the Pi1551 interface to select another image **of the same type** (D64 for these drives), then reopen the disk in DeskTop. GEOS assigns a driver to each device number at boot. An external image change leaves that assignment in place.
+**Changing disks during use.** Wait for disk activity to stop. Use the TCBM2SD buttons or the Pi1551 interface to select another image **of the same type**, then reopen the disk in DeskTop. GEOS assigns a driver to each device number at boot. An external image change leaves that assignment in place.
 
 ## Using GEOS
 
@@ -86,7 +86,7 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 | Symptom | What to check |
 |---|---|
 | BASIC appears after reset | This is normal. Look for the GEOS function key announcement. If missing, check the ROM slot and that both halves of the 32 KiB image are mapped. |
-| TCBM2SD or Pi1551 is detected but the disk cannot be opened | Check that a D64 is mounted on the selected device. GEOS treats an empty browser as a drive without a disk. |
+| TCBM2SD or Pi1551 is detected but the disk cannot be opened | Check that a D64, D71 or D81 is mounted on the selected device. GEOS treats an empty browser as a drive without a disk. |
 | A drive is missing | Enable true drive emulation in VICE. For JiffyDOS, check the [tested drive ROMs](docs/drivers.md#jiffydos-drive-roms). Check the [drive and image combinations](docs/release.md#drives-and-desktop). A responding TCBM port takes priority over IEC at the same number. |
 | VICE exits when enabling Hannes | I reproduced this in console mode with xplus4 3.8 SVN r44935. Use the [project launcher](#vice-drive-profiles) for Hannes or try the 64 KiB setup above. |
 | No RAM disk slot | With all four drives occupied, use Hannes for caching. The RAM disk needs a free B, C or D. |

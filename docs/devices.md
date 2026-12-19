@@ -160,7 +160,7 @@ The ROM uses D64 for U0 and bypasses the shared cache. The protocol provides no 
 
 ## Geometry and BAM
 
-The TCBM drivers use D64. The IEC and RAM drivers use the geometry of the selected model. SD2IEC reports the mounted image type during detection.
+Real 1551 drives use D64. U0 browsers can also use D71 or D81. The IEC and RAM drivers use the geometry of the selected model. SD2IEC reports the mounted image type during detection.
 
 | Format | 256-byte sectors | Checkpoints |
 |---|---:|---|
@@ -176,8 +176,8 @@ The [BAM map and TED conflict test](bam.md) explain why the native drivers keep 
 
 ## Changing media on TCBM2SD and Pi1551
 
-Mount a D64 on each device you plan to use before starting GEOS. The ROM leaves the selection alone and never issues `CD`, even on the boot drive. The browser banner establishes the protocol. An empty browser on a secondary drive behaves like [a drive without media](drivers.md#empty-image-slot-on-tcbm2sd) and can accept a disk later.
+Mount a D64, D71 or D81 on each device you plan to use before starting GEOS. The ROM leaves the selection alone and never issues `CD`, even on the boot drive. The browser banner establishes the protocol. An empty browser on a secondary drive behaves like [a drive without media](drivers.md#empty-image-slot-on-tcbm2sd) and can accept a disk later.
 
-GEOS binds the driver to the device number during startup. When using the TCBM2SD buttons or Pi1551 interface, wait for the drive to become idle, switch to another image of the same type (D64) and reopen it in DeskTop. The driver keeps its original disk geometry.
+GEOS binds the driver to the device number during startup. When using the TCBM2SD buttons or Pi1551 interface, wait for the drive to become idle, switch to another image of the same type and reopen it in DeskTop. The driver keeps its original disk geometry.
 
 `make probe-test` checks that accepting setup with two browser drives reaches RAM initialization without KERNAL I/O for either boot choice. In the VICE integration tests the monitor selects BOOT.D64 from BASIC before invoking the ROM. This simulates the initial media selection without testing the physical controls.

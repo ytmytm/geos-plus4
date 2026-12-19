@@ -31,6 +31,7 @@ inputNames:  .byte "JOYSTICK    ","1351 MOUSE  ","KOALAPAD    "
              .byte "PC JOY      ","AMIGA MOUSE ","SERIAL MOUSE"
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
     .byte " RAM1541"," RAM1571"," RAM1581"," SD2/D64"," SD2/D71"," SD2/D81"
+    .byte "TCBM D71","TCBM D81"," PI1551 "," PI/D71 "," PI/D81 "
 .repeat 26,i
     .charmap $41+i,$41+i
 .endrepeat
@@ -123,7 +124,23 @@ slot:
     bne model
 showPhysical:
     lda profiles,x
-    cmp #PROFILE_SD2IEC
+    cmp #PROFILE_SD
+    bne :+
+    ldy piName,x
+    beq model
+    lda #14
+    bne model
+:   cmp #PROFILE_T71A
+    bcc :+
+    lsr
+    and #1
+    ora #12
+    ldy piName,x
+    beq model
+    clc
+    adc #3
+    bne model
+:   cmp #PROFILE_SD2IEC
     bcc :+
     sbc #PROFILE_SD2IEC-9
     bne model
@@ -441,6 +458,8 @@ checkServers:
     ldy #3
 :   lda profiles,y
     beq nextServer
+    cmp #PROFILE_T71A
+    bcs nextServer
     cmp #PROFILE_SD
     bne supportedCache
 nextServer:

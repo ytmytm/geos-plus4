@@ -69,7 +69,7 @@ The selector is saved during boot while the high RAM is writable under ROM. The 
 | Resident bytes in build/desktop.map | Offset in build/high.prg including header | Purpose |
 |---|---|---|
 | $CEDB | $0F9D | Runtime cartridge selector $05, $0A or $0F |
-| $CEDC–$CEDF | $0F9E–$0FA1 | A–D profiles, 0 absent, 1 IEC 1541, 2 original 1551, 3 TCBM2SD, 4 RAM1541, 5/6 fixed 1551 A/B, 7/8 fixed TCBM2SD A/B, 9 IEC 1571, 10 IEC 1581, 11 RAM1571, 12 RAM1581, 13/14/15 SD2IEC D64/D71/D81 |
+| $CEDC–$CEDF | $0F9E–$0FA1 | A–D profiles, 0 absent, 1 IEC 1541, 2 original 1551, 3 TCBM2SD, 4 RAM1541, 5/6 fixed 1551 A/B, 7/8 fixed TCBM2SD A/B, 9 IEC 1571, 10 IEC 1581, 11 RAM1571, 12 RAM1581, 13/14/15 SD2IEC D64/D71/D81, 16/17 U0 D71 A/B, 18/19 U0 D81 A/B |
 | $CEE0 | $0FA2 | Active driver kind |
 | $CEE1–$CF79 | $0FA3–$103B | Selection, cache entry and two spare bytes |
 | $D51D–$D54B | $15DF–$160D | 29-byte bridge template and non-disk selection |
@@ -98,9 +98,17 @@ Tested with xplus4 3.10, C1, 64 KiB, Pi1551 revision 23354f2 in native browser m
 
 This tests U0 reads and runtime selection on two emulated ports. It leaves boot device selection, writes, DeskTop icon handling, physical Arduino timing and unplugged drives untested.
 
+### Parallel image geometry
+
+After identifying a U0 browser on TCBM #8 or #9, I [probe the mounted image](../src/boot/tcbm-image.inc) before setup. A Commodore BAM at 18/0 with type A and bit 7 of byte 3 set selects D71. Otherwise an A header selects D64. If 18/0 lacks that signature, a type D header on 40/0 selects D81. This is a header heuristic. A D81 with a convincing copy of a BAM at 18/0 can fool it. No first ACK or no matching header leaves the D64 default. Restart GEOS to change formats. The Pi1551 browser advertises TCBM2SD compatibility. I use the PI1551 prefix for display only.
+
+The [native U0 transport](../src/drivers/tcbm-native.s) replaces the IEC part of the 1571/1581 overlays. The fixed profile retains its original TPI across swaps. It shares the D64 command sender and the IEC filesystem, including the second BAM buffer. All U0 images bypass cache. The last read byte needs its own DAV low before the bus returns to idle. Leaving DAV high stranded the Pi1551 backend in FAST BR after a successful probe.
+
+I tested both formats on both ports with the pinned Pi1551 browser backend in xplus4, 32 KiB C1 and disposable boot images mounted from BASIC. The [test](../tools/tcbm-image-test.py) checks DeskTop MainLoop and writes and reads the last sector, then compares the entire image. Run `make tcbm-image-test` for one case per port. Arduino timing and Pi1551 2.02 on hardware still need confirmation.
+
 ### Empty image slot on TCBM2SD
 
-Startup detects a device and the block driver checks for usable media on access. The channel 15 banner identifies the protocol. It does not say whether an image is mounted. [The boot loader](../src/boot/cart.s) never sends `CD`. Mount a D64 before booting from either browser. [External swaps](devices.md#changing-media-on-tcbm2sd-and-pi1551) must preserve the format selected at boot. When booting C, an empty browser on A or B stays configured and can accept an image later. A responding TPI still occupies its port.
+Startup detects a device and the block driver checks for usable media on access. The channel 15 banner identifies the protocol. It does not say whether an image is mounted. [The boot loader](../src/boot/cart.s) never sends `CD`. Mount a D64, D71 or D81 before booting from either browser. [External swaps](devices.md#changing-media-on-tcbm2sd-and-pi1551) must preserve the format selected at boot. When booting C, an empty browser on A or B stays configured and can accept an image later. A responding TPI still occupies its port.
 
 Both Arduino (`tcbm2sd.ino`, revision 19b1cd4) and Pi1551 (23354f2, `ParseU0` and `HandleU0Command`) require an image for block U0. Without one, they set DOS error 30 and skip the fast transfer. I confirmed `30,SYNTAX ERROR,00,00` by reading channel 15 separately after an empty Pi1551 read. Reading the channel after every U0 would conflict with the immediate data handshake on a successful command. Error 30 can also mean a malformed command.
 
@@ -108,7 +116,7 @@ The [U0 driver](../src/drivers/sd.s) therefore bounds the first ACK wait. `NewDi
 
 The read hook replaces the DAV store at $927D. The write hook replaces $92E2–$92E8 after the six command bytes. Carry selects the continuation. On the first write ACK the overlay resumes at $92F9 with Y = 1 to sample STATUS for byte zero. Subsequent pairs use the original loop. Before this change I reproduced an indefinite wait at $92F4. The [smoke test](../tools/smoke.py) holds ACK high on both ports and checks the error code and port restoration.
 
-The ld65 maps `build/tcbm2sd-read.map` and `build/tcbm2sd-9-read.map` put the shared first-ACK code and counter at $957A–$95C0. This leaves 273 bytes at $95C1–$96D1 before the common tail. The overlay still takes 1746 bytes. The standard cartridge has 217 bytes free and the Magic Cart bank sizes are unchanged.
+The ld65 maps `build/tcbm2sd-read.map` and `build/tcbm2sd-9-read.map` put the shared first-ACK code and counter at $957A–$95C0. This leaves 273 bytes at $95C1–$96D1 before the common tail. The overlay still takes 1746 bytes. See the [ROM map](rom.md#memory-map-and-reservations) for current free space.
 
 `make browser-test` runs the [transfer fixture](../src/tests/browser.s) directly against the two assembled overlays in xplus4 3.10 with the Pi1551 browser backend. On both #8 and #9 I got $21 for read, write and another read with no image. After `CD:A.D64` the same session wrote bytes $00–$FF to T1/S0 and read them back. The [test](../tools/browser-test.py) compares the entire disposable image with the expected result. The backend has no physical eject button or working VICE detach hook. This verifies recovery from an empty browser and leaves physical ejection and Arduino timing untested.
 

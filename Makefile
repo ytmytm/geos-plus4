@@ -201,6 +201,11 @@ renumber-test: check tdisk
 device-test: cart
 	python3 tools/device-test.py
 
+.PHONY: tcbm-image-test
+tcbm-image-test: pair vice-build
+	python3 tools/tcbm-image-test.py 8 D71
+	python3 tools/tcbm-image-test.py 9 D81
+
 .PHONY: browser-test
 browser-test: pair vice-build
 	python3 tools/browser-test.py $(PI1551)/build/vice-browser/xplus4
@@ -381,6 +386,8 @@ phoenix-test: cart
 
 .PHONY: native-drivers native-sector-test
 native-drivers: tcbm-drivers
+	ca65 -g src/drivers/tcbm-native.s -o build/tcbm-native.o
+	ld65 -C src/drivers/iec1541.cfg build/tcbm-native.o -o build/tcbm-native.bin -m build/tcbm-native.map
 	ca65 -g -D NATIVE src/drivers/iec1541.s -o build/iec1571.o
 	ld65 -C src/drivers/iec1541.cfg build/iec1571.o -o build/iec1571.overlay -m build/iec1571.map -Ln build/iec1571.lbl
 	ca65 -g -D NATIVE -D D81 src/drivers/iec1541.s -o build/iec1581.o

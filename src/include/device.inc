@@ -21,6 +21,11 @@ PROFILE_RAM81 = 12
 PROFILE_SD2IEC = 13
 PROFILE_SD71 = 14
 PROFILE_SD81 = 15
+; Native U0 media retain their physical TPI even after a DeskTop swap.
+PROFILE_T71A = 16
+PROFILE_T71B = 17
+PROFILE_T81A = 18
+PROFILE_T81B = 19
 CACHE_OWNER = $88bf            ; indexed by GEOS unit, swapped by DeskTop
 ACTIVE_KIND = BANK_SAVE+5
 CALL_SERVICE = $cf48

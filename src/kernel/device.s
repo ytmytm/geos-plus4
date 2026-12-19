@@ -24,7 +24,7 @@ setDevice:
     cmp #PROFILE_1541
     bcc missing
     beq supported
-    cmp #PROFILE_SD81+1
+    cmp #PROFILE_T81B+1
     bcs missing
     cmp #PROFILE_RAM
     bcs supported
