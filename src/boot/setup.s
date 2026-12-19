@@ -45,7 +45,49 @@ models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581 
     bpl :-
 .endmacro
 
+; Check for changing OSC3 samples with a silent sawtooth. A fixed
+; POT reading cannot establish the presence of a SID at $FD40.
+.export detectSID, sidPresent
+sidPresent: .byte 0
+detectSID:
+    LoadB $fd52, $28        ; sawtooth, TEST, gate off
+    lda #$ff
+    sta $fd4e
+    sta $fd4f
+    LoadB $fd52, $20
+    ; Unmapped Plus/4 reads can alternate between $00 and $FF.
+    ldy #12
+sampleSID:
+    ldx #97
+:   dex
+    bne :-
+    lda $fd5b
+    beq :+
+    cmp #$ff
+    beq :+
+    cmp sidPresent
+    beq :+
+    ldx sidPresent
+    sta sidPresent
+    cpx #0
+    bne changedSID
+:   dey
+    bne sampleSID
+    sty sidPresent
+changedSID:
+    LoadB $fd52, 0
+    sta $fd4e
+    sta $fd4f
+    lda sidPresent
+    bne sidReady
+    lda inputChoice
+    cmp #4
+    bcs sidReady
+    LoadB inputChoice, 0
+sidReady:
+    rts
 setup:
+    jsr detectSID
     setupText timerLine+1, timerText
     setupText screen+40*23+creditCol, credit
     lda #titleColor
@@ -295,6 +337,13 @@ calInputKey:
     bne checkCal
     jsr waitRelease
     inc inputChoice
+    lda sidPresent
+    bne nextInput
+    lda inputChoice
+    cmp #1
+    bne nextInput
+    LoadB inputChoice, 4
+nextInput:
     lda inputChoice
     cmp #inputCount
     bcc :+

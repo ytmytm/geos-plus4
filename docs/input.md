@@ -85,6 +85,8 @@ The Plus/4 drivers use the SID cartridge mapping described [below](#sid-cartridg
 
 ## Keyboard-only startup
 
+I probe SID voice 3 at $FD40 before displaying the menu. The probe resets its oscillator, runs an ungated sawtooth and looks for two distinct OSC3 values excluding $00 and $FF. Without a SID, xplus4 can alternate between those two values. The probe leaves voice 3 stopped. If it fails, **I** skips 1351, KoalaPad and PC JOY and setup replaces a saved analog selection with the joystick. Amiga uses separate NST counters and serial uses the ACIA. This is a hardware heuristic. DeskTop still lists all installed disk drivers.
+
 The ROM contains the joystick and [calibrator](#plus4-calibration). Press **I** to select a device. The [builder](../tools/input-files.py) exports GEOS sequential USR files with a type-10 directory entry and info block under `build/input/`. It imports them into each paired D64, D71 and D81 and compares the exported files after accounting for relocated sector pointers.
 
 | File | Code and state before padding | Icon | Use |

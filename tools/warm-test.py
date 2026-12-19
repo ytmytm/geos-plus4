@@ -45,7 +45,7 @@ trace = work/"warm.trace"
 trace.write_text("")
 with (work/"vice.log").open("w") as log:
     run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console", "+sound",
-         "-warp", *cartridge, "-ramsize", "1024", "-memoryexphack", "3",
+         "-warp", "-sidcart", *cartridge, "-ramsize", "1024", "-memoryexphack", "3",
          *flags, "-initbreak", "reset", "-moncommands", monitor.resolve(),
          "-monlogname", trace.resolve(), "-monlog", "-limitcycles", "260000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=120)
