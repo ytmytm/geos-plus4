@@ -528,7 +528,7 @@ help:
 	@printf '%s\n' \
 		'GEOS Plus/4   make <target>' \
 		'  pair          Build all three 32 KiB ROMs and D64, D71 and D81 boot images' \
-		'  release       Package four ROMs and the boot disks in build/release/assets' \
+		'  release       Package five ROMs and the boot disks in build/release/assets' \
 		'  release-test  Run local CPU, VICE and Magic Cart suites' \
 		'  cart          Build build/geos.bin only' \
 		'  fetch         Cache verified optional emulator downloads for offline use' \
