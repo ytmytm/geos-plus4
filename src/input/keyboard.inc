@@ -1,5 +1,6 @@
-; ROM-only keyboard pointer. GEOS samples the matrix at $F859 before
+; Shared ROM and disk keyboard pointer. GEOS samples the matrix at $F859 before
 ; calling the input vector. Keep pointer chords out of its debounce rows.
+.export keyboardImage, keyboardEnd
 keyboardImage:
     .org ::inputBase
     jmp keyInit

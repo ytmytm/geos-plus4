@@ -91,7 +91,7 @@ I check for a 6551 ACIA by writing two values to its control register at $FD03 a
 
 I built the [keyboard pointer](../src/input/keyboard.inc) into the startup image. Select KEYBOARD with **I**. Hold **Ctrl** and use the cursor keys for motion, including diagonals. After 12 moving samples the step increases from one pixel to four. **Ctrl + Space** acts as fire. Release Space before Ctrl to end a drag. The driver reads the matrix through $F8AD and resets the first debounce samples for rows 5–7 while Ctrl is down. This also suppresses other keys on those rows. The py65 test runs the original $F859 scanner before each pointer sample. I checked the installed vectors in xplus4 with and without a SID. I still need to check simultaneous key combinations on a physical keyboard.
 
-KEYBOARD is available only in startup. The ROM also contains the joystick and [calibrator](#plus4-calibration). Press **I** to select a device. The [builder](../tools/input-files.py) exports GEOS sequential USR files with a type-10 directory entry and info block under `build/input/`. It imports them into each paired D64, D71 and D81 and compares the exported files after accounting for relocated sector pointers.
+KEYBOARD is also a disk driver. I export its 207 bytes directly from the linked startup payload and pad the disk copy to 368 bytes. All seven input files carry my name, Maciej Witkowiak, and the GEOS timestamp 2026-12-19 13:00. The ROM also contains the joystick and [calibrator](#plus4-calibration). Press **I** to select a device. The [builder](../tools/input-files.py) exports GEOS sequential USR files with a type-10 directory entry and info block under `build/input/`. It imports them into each paired D64, D71 and D81 and compares the exported files after accounting for relocated sector pointers.
 
 | File | Code and state before padding | Icon | Use |
 |---|---:|---|---|
@@ -101,6 +101,7 @@ KEYBOARD is available only in startup. The ROM also contains the joystick and [c
 | PC JOY | 247 | PC-Joy | Analog joystick with boot calibration |
 | AMIGA | 195 | 128 COMM 1351 | Native NST counters in Amiga mode |
 | SERIAL | 351 | 128 COMM 1351 | Microsoft serial mouse on the ACIA |
+| KEYBOARD | 207 | New keyboard bitmap | Ctrl with arrows and Space |
 
 Setup displays ROM choices in cyan and disk choices in green. On both Magic Carts all seven choices use ROM. The three mouse labels include MOUSE in setup and, on the standard ROM and Magic64, in the graphical summary. Their short filenames are unchanged. The shared 128 COMM 1351 bitmap retains the original mouse and border with the lower-right P removed. The other five [builds](../src/input/input.s) occupy $FB80–$FCEF including padding. The boot code first initializes the joystick, opens the selected volume and calls [the loader](../src/input/load.s) before enabling TED. For a disk load it checks the directory entry, info block, address range and successful read of all 368 bytes. The device ID at $FB89 must match the selection and the three entry points at $FB80, $FB83 and $FB86 must start with JMP absolute. Installation runs with interrupts masked. If the disk load fails, the built-in joystick stays active.
 

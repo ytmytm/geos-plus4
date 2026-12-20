@@ -175,8 +175,8 @@ def priority(file):
         return 0
     if file.name == "GeoWrite":
         return 1
-    # Stable within applications, desk accessories and the remaining files.
-    return {6: 2, 5: 3}.get(file.entry[22], 4)
+    # Applications, accessories, fonts, documents, data, other files, input, printers.
+    return {6: 2, 5: 3, 8: 4, 7: 5, 4: 6, 10: 8, 9: 9}.get(file.entry[22], 7)
 
 
 library = {}
@@ -214,19 +214,19 @@ for ext in ("D64", "D71", "D81"):
     disk = Disk(path)
     files = disk.read()
     assert [f.name for f in files] == [
-        "DESK TOP", "JOYSTICK", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL"]
-    if ext != "D64":
-        (out/"fixtures"/path.name).write_bytes(disk.data)
+        "DESK TOP", "JOYSTICK", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL", "KEYBOARD"]
     free = disk.pool()
     rows = ["Source\tBlocks\tName"] + [f"ROM set\t{f.blocks}\t{f.name}" for f in files]
     for name, (source, file) in library.items():
         if name in skip or len(free) < file.blocks:
             continue
-        if ext == "D64" and (source > "2A" or file.entry[22] == 9):
+        if ext != "D81" and name == "GEOS DEMO":
+            continue
+        if ext == "D64" and file.entry[22] == 9:
             continue  # Install the selected printers together on page three.
         # DeskTop can display only 18 directory sectors. Keep the printer
         # selection from the first two disks, plus all other file types.
-        if ext == "D81" and source > "2B" and file.entry[22] == 9:
+        if source > "2B" and file.entry[22] == 9:
             continue
         if name in preferences:
             replacement = defaults[preferences[name]]
@@ -263,7 +263,13 @@ for ext in ("D64", "D71", "D81"):
     remaining = list(check.free())
     assert len(remaining) == expected_free
     assert len(files) == len({f.name for f in files}) <= 18*8
-    assert (len(files), len(remaining)) == {"D64": (19, 51), "D71": (38, 64), "D81": (72, 1014)}[ext]
+    assert (len(files), len(remaining)) == {"D64": (20, 48), "D71": (55, 64), "D81": (73, 1011)}[ext]
+    inputs = [f for f in restored if f.entry[22] == 10]
+    assert len(inputs) == 7
+    for driver in inputs:
+        assert driver.entry[23:28] == bytes([26, 12, 19, 13, 0])
+        assert driver.info[95:115].rstrip(b"\0") == b"Maciej Witkowiak"
+    assert ("GEOS DEMO" in {f.name for f in restored}) == (ext == "D81")
     assert sum(f.blocks for f in files) + len(remaining) == {"D64": 664, "D71": 1328, "D81": 3160}[ext]
     (out/f"{path.name}.tsv").write_text("\n".join(rows)+"\n")
     print(f"{path.name}: {len(files)} files, {len(remaining)} blocks free")

@@ -7,7 +7,7 @@ from setup_return import setup_return
 
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in symbols.read_text().splitlines())}
-names = ("JOYSTICK", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL")
+names = ("JOYSTICK", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL", "KEYBOARD")
 work = Path("build/input-disk")
 work.mkdir(exist_ok=True)
 
@@ -78,5 +78,5 @@ def exercise(model, choice, switches):
 
 
 exercise(1541, 1, [])
-exercise(1581, 4, [1, 2, 3, 5, 0])
+exercise(1581, 4, [1, 2, 3, 5, 6, 0])
 exercise(1571, 5, [4])

@@ -10,7 +10,7 @@ Plus/4 enhancements by **Maciej 'YTM/Elysium' Witkowiak**
 
 * **Boot from any drive.** Choose A–D (#8–11). A single IEC drive at #11 works. A 1551, Pi1551 or TCBM2SD can occupy either TCBM port (#8 or #9).
 * **Compatible with [JiffyDOS drive ROMs](docs/drivers.md#jiffydos-drive-roms).** I tested JiffyDOS 5.0 on the 1541 and 1541-II and 6.0 on the 1571 and 1581 in VICE with the 32 KiB cartridge in C0, C1 and C2.
-* **Pick your input device.** Use the keyboard, joystick, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. Choose KEYBOARD at startup or switch between the six disk drivers in DeskTop.
+* **Pick your input device.** Use the keyboard, joystick, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. Choose a device at startup or switch between all seven drivers in DeskTop.
 * **Put extra RAM to work.** With Hannes, create a RAM disk or share a cache across drives. The cache keeps recently used sectors even when a whole disk won't fit.
 * **Load DeskTop from ROM.** Magic128 includes all six DeskTop records. You can boot with a blank formatted disk and return from applications without looking for a system disk.
 
@@ -22,7 +22,7 @@ For a packaged release, download `geos-plus4-bootdisks.zip` and one ROM archive 
 
 For the source, use **Code → Download ZIP** on GitHub or clone the repository. The [build instructions](#build-from-source) produce the ROM and disk images locally. If you already have matching images, skip to [first boot](#first-boot).
 
-For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4** try **`geos-6502plus4-512.bin`** first. The same ZIP includes a 256 KiB fallback. The ROMs share the same boot disks. Install only one GEOS ROM. All three [boot images](docs/boot-disks.md) open with DeskTop, GeoWrite and GeoPaint in the first three slots. Each includes six input drivers and the original 3.53 color settings. D64 includes MPS-803 SD, MPS-803 DD and MPS-801 on page 3 and leaves 51 blocks free. D71 adds GEOS DEMO and desk accessories. D81 includes files from all eight original sides, with 17 printer drivers and 1014 blocks free.
+For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4** try **`geos-6502plus4-512.bin`** first. The same ZIP includes a 256 KiB fallback. The ROMs share the same boot disks. Install only one GEOS ROM. All three [boot images](docs/boot-disks.md) open with DeskTop, GeoWrite and GeoPaint in the first three slots. Each includes seven input drivers and the original 3.53 color settings. D64 includes MPS-803 SD, MPS-803 DD and MPS-801 on page 3 and leaves 48 blocks free. D71 adds fonts, documents and desk accessories. D81 includes GEOS DEMO and files from all eight original sides, with 17 printer drivers and 1011 blocks free.
 
 | ROM image | Where it goes | What the boot disk supplies |
 |---|---|---|
@@ -81,7 +81,7 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 
 **Finding drive D.** DeskTop has three drive icons. With A, B and C present, drag C onto A or B, or press **Shift + Commodore + A** or **B**. With four drives, D takes C's place. Repeat the same swap to bring D into the working pair. Keep IEC #16 free for swaps. [TCBM drives retain their physical ports](docs/devices.md#mapping-geos-numbers-to-hardware). If A, B or C is missing, **Shift + Commodore + A–D** directly selects a populated slot.
 
-**Keyboard pointer.** Press **I** until KEYBOARD appears, then start GEOS. Hold **Ctrl** and use the cursor keys to move. Press **Ctrl + Space** to click. Keep Space down while moving to drag.
+**Keyboard pointer.** Select KEYBOARD with **I** at startup or load it from DeskTop’s input menu. Hold **Ctrl** and use the cursor keys to move. Press **Ctrl + Space** to click. Keep Space down while moving to drag.
 
 Input labels show the required interface. **ROM** marks the built-in joystick and keyboard, **SID** marks the three analog devices, **NST** the Amiga mouse counters and **ACIA** the serial mouse port.
 

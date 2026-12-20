@@ -115,8 +115,8 @@ for unit in units:
         for block in sectors:
             i = block*256
             assert original[i:i+256] == after[i:i+256], (unit, block)
-        # D81 track 41 starts with the six three-block input files.
-        first = 0 if boot == 8 else (683 if unit == 8 else 1618)
+        # D81 track 41 starts with the seven three-block input files.
+        first = 0 if boot == 8 else (683 if unit == 8 else 1621)
         if boot == 9 and unit == 9:
             assert original[1600*256:first*256] == after[1600*256:first*256]
         assert original[first*256:first*256+256] != after[first*256:first*256+256]

@@ -12,6 +12,7 @@ drivers = [
     ("PC JOY", "Analog PC joystick on the SID cartridge. Calibrate at startup."),
     ("AMIGA", "Amiga mouse on the native NST Audio Extension"),
     ("SERIAL", "Microsoft 1200 baud serial mouse via the Plus/4 ACIA"),
+    ("KEYBOARD", "Hold CTRL and use the cursor keys to move. CTRL + SPACE clicks."),
 ]
 
 
@@ -34,7 +35,7 @@ def convert(name, description, picture, code):
     cvt = bytearray(508)
     cvt[0] = 0x83
     cvt[3:19] = name.encode().ljust(16, b"\xa0")
-    cvt[22:30] = bytes([10, 26, 1, 1, 0, 0, 3, 0])
+    cvt[22:30] = bytes([10, 26, 12, 19, 13, 0, 3, 0])
     tag = b"SEQ formatted GEOS file V1.0"
     cvt[30:30+len(tag)] = tag
     # The info block in a CVT omits the two sector link bytes.
@@ -44,14 +45,31 @@ def convert(name, description, picture, code):
     info[71:73] = (0xfb80+len(code)).to_bytes(2, "little")
     info[73:75] = b"\x80\xfb"
     info[75:91] = b"Input Drvr  V2.0"
-    author = b"GEOS Plus/4"
+    author = b"Maciej Witkowiak"
     info[95:95+len(author)] = author
     info[158:158+len(description)] = description.encode()
     (out/(name+".cvt")).write_bytes(cvt+code)
 
 
+def keyboard():
+    # Use the same relocated $FB80 code that startup copies from the boot payload.
+    labels = {name.lstrip("."): int(value, 16) for _, value, name in
+              (line.split() for line in Path("build/cart.lbl").read_text().splitlines())}
+    prg = Path("build/geos.bin.boot.prg").read_bytes()
+    base = int.from_bytes(prg[:2], "little") - 2
+    code = prg[labels["keyboardImage"]-base:labels["keyboardEnd"]-base]
+    assert 10 < len(code) <= 255 and code[:9:3] == b"LLL" and code[9] == 6
+    return code.ljust(368, b"\0")
+
+
 def install(path):
     for name, _ in drivers:
+        if name == "KEYBOARD":
+            # Keep the six-driver fixtures used by fixed-position drag tests.
+            if path.parent.name == "fixtures":
+                break
+            if path.suffix != ".D64":
+                (Path("build/fixtures")/path.name).write_bytes(path.read_bytes())
         src = out/(name+".cvt")
         check = out/"readback.cvt"
         expected = src.read_bytes()
@@ -76,7 +94,7 @@ def install(path):
 
 if sys.argv[1] == "compile":
     rows = []
-    for index, (name, _) in enumerate(drivers[1:], 1):
+    for index, (name, _) in enumerate(drivers[1:-1], 1):
         compile_driver(index)
         rows.append(f'    .byte "{name}",0')
     (out/"names.inc").write_text("\n".join(rows)+"\n")
@@ -86,9 +104,14 @@ else:
     pad = bytes.fromhex("03 15 bf")+b"".join(bytes.fromhex(line) for line in
         ["ffffff", "800001", "800001", "9ffff9", "a00005", "a3c3c5", "a00005", "affff5"] +
         ["a80015"]*8 + ["affff5", "a00005", "9ffff9", "800001", "ffffff"])
-    pictures = [joy, mouse, pad, pc, mouse, mouse]
+    pictures = [joy, mouse, pad, pc, mouse, mouse, icon("keyboard")]
     for index, (name, description) in enumerate(drivers):
-        code = (out/f"{index}.bin").read_bytes() if index else Path("build/high.prg").read_bytes()[-384:-3]
+        if name == "KEYBOARD":
+            code = keyboard()
+        elif name == "JOYSTICK":
+            code = Path("build/high.prg").read_bytes()[-384:-3]
+        else:
+            code = (out/f"{index}.bin").read_bytes()
         convert(name, description, pictures[index], code)
     for pathname in sys.argv[1:]:
         install(Path(pathname))
