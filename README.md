@@ -28,7 +28,7 @@ For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4** try **
 |---|---|---|
 | `geos.bin` · 32 KiB | C0 in place of 3-PLUS-1, C1 or C2, including one half of a TCBM2SD ROM | Patched `DESK TOP` and any input driver beyond joystick and keyboard |
 | `geos-6502plus4-512.bin` · 32 KiB | C0, C1 or C2 on [6502plus4 with 512 KiB](docs/hannes.md#6502plus4-512-kib-rom). I verified RAM1571 on hardware. | Same files as `geos.bin` |
-| `geos-6502plus4.bin` · 32 KiB | C0, C1 or C2 on [6502plus4 with a 256 KiB limit](docs/hannes.md#6502plus4-rom). I verified RAM1541 on hardware. | Same files as `geos.bin` |
+| `geos-6502plus4-256.bin` · 32 KiB | C0, C1 or C2 on [6502plus4 with a 256 KiB limit](docs/hannes.md#6502plus4-rom). I verified RAM1541 on hardware. | Same files as `geos.bin` |
 | `magic64.bin` · 64 KiB | Four-bank Magic Cart | Patched `DESK TOP` |
 | `magic128.bin` · 128 KiB | Eight-bank Magic Cart | A readable volume. Applications and documents can stay on disk. |
 
@@ -113,7 +113,7 @@ make pair
 sha256sum -c build/pair.sha256
 ```
 
-This builds `build/geos.bin`, `build/geos-6502plus4.bin`, `build/geos-6502plus4-512.bin` and `build/GEOS.D64`, `build/GEOS.D71` and `build/GEOS.D81` offline. Run `make magiccart` for both Magic Cart ROMs and verify with `sha256sum -c build/magic.sha256`. For Magic64 in xplus4 use the padded `build/magic64-vice.bin`.
+This builds `build/geos.bin`, `build/geos-6502plus4-256.bin`, `build/geos-6502plus4-512.bin` and `build/GEOS.D64`, `build/GEOS.D71` and `build/GEOS.D81` offline. Run `make magiccart` for both Magic Cart ROMs and verify with `sha256sum -c build/magic.sha256`. For Magic64 in xplus4 use the padded `build/magic64-vice.bin`.
 
 Run `make release` to [package all seven images locally](docs/publishing.md) with ZIP checksums.
 

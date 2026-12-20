@@ -34,7 +34,7 @@ I now write markers in ascending selector order in the ROM too. I wait 2047 cycl
 
 `make hannes-stress` builds **build/STRESS.D64** and **build/STRESS.PRG**. **Save your work first. This overwrites home RAM and all 683 RAM1541 sectors.** Start cold outside GEOS, mount STRESS.D64 on #8, type `DLOAD"STRESS"` and then `RUN`. Wait for **DONE** on the third line and photograph the whole screen. A red border or an error on the second line does not stop the remaining tests. The BLANK row briefly turns the display off. Power off before the next GEOS test.
 
-I use the driver's [read and write loops](../src/hannes/ram-gates.inc) at $0100 with a home buffer at $F400. The full test now selects $7C–$7E and returns through $7F, matching [geos-6502plus4.bin](#6502plus4-rom). I write all 683 pages before reading any back, then repeat with inverted data. Even and odd bytes encode the page and selector respectively. The second line retains the first failure or OK. D means a data mismatch and H means the home guard changed. EX and RD give the expected and observed bytes.
+I use the driver's [read and write loops](../src/hannes/ram-gates.inc) at $0100 with a home buffer at $F400. The full test now selects $7C–$7E and returns through $7F, matching [geos-6502plus4-256.bin](#6502plus4-rom). I write all 683 pages before reading any back, then repeat with inverted data. Even and odd bytes encode the page and selector respectively. The second line retains the first failure or OK. D means a data mismatch and H means the home guard changed. EX and RD give the expected and observed bytes.
 
 In the previous version using $3C–$3E on a physical 6502plus4 I saw `3C1000 H A5 10` before either pass completed. This reproduces a failure outside GEOS and TCBM. All three selectors use $10 at offset zero of their $1000 page in pass one. The result identifies the first check that failed. It cannot identify which write changed home RAM or prove a latch delay.
 
@@ -63,7 +63,7 @@ The [standalone program](../src/tests/ram1541-stress.s) loads at $1001 and reloc
 
 #### 6502plus4 ROM
 
-On 6502plus4 I verified RAM1541 with **build/geos-6502plus4.bin** and RAM1571 with [the 512 KiB version](#6502plus4-512-kib-rom). I build both alongside geos.bin with `make pair`. All three images share boot disks and function keys. The alternate title reads **GEOS 6502PLUS4 SETUP**. Power off between ROMs to discard retained RAM disk state. The standard image and both Magic Cart builds use the original Hannes mapping.
+On 6502plus4 I verified RAM1541 with **build/geos-6502plus4-256.bin** and RAM1571 with [the 512 KiB version](#6502plus4-512-kib-rom). I build both alongside geos.bin with `make pair`. All three images share boot disks and function keys. The alternate title reads **GEOS 6502PLUS4 SETUP**. Power off between ROMs to discard retained RAM disk state. The standard image and both Magic Cart builds use the original Hannes mapping.
 
 **Hardware results.** On one 6502plus4 my RAM1541 stress test passed both full transfers with $7C–$7E and $7F as home. In the 18-row matrix I saw H only for the first three rows and 3PAGE. All four used $3C–$3E. Changing the return selector alone made no difference. Slow switching and a single selection per page also failed with P6 low. The test establishes a change in home RAM. The exact electrical cause is unknown.
 
@@ -120,7 +120,7 @@ The code and tables occupy $0200–$0440 (959 bytes free below $0800, build/stre
 
 #### 6502plus4 512 KiB ROM
 
-I verified RAM1571 on a physical 6502plus4 using **build/geos-6502plus4-512.bin**. This 32 KiB C0/C1/C2 image ships in the same archive as the 256 KiB version. Use `make cart-6502plus4-512` to build it separately. The title GEOS 6502PLUS4 512K identifies the build. Check the HANNES row for the actual probe result. If any bank fails or $77 and $FF disagree at $9100, I disable expansion memory. Power off and use geos-6502plus4.bin to return to the 256 KiB mapping.
+I verified RAM1571 on a physical 6502plus4 using **build/geos-6502plus4-512.bin**. This 32 KiB C0/C1/C2 image ships in the same archive as the 256 KiB version. Use `make cart-6502plus4-512` to build it separately. The title GEOS 6502PLUS4 512K identifies the build. Check the HANNES row for the actual probe result. If any bank fails or $77 and $FF disagree at $9100, I disable expansion memory. Power off and use geos-6502plus4-256.bin to return to the 256 KiB mapping.
 
 I use $70–$76 for data and $77 for home during transfers. The cache service returns through $FF. P6 stays high, so brief bitmap noise remains possible. With no RAM disk I have 1596 cache sectors. RAM1541 starts at $74 and leaves 913 sectors. RAM1571 starts at $70 and leaves 230 sectors starting at $75:$F200. For a first hardware check, select RAM1571 with cache off, copy a file to it and read it back. Then repeat with cache enabled.
 

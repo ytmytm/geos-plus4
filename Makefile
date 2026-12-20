@@ -155,7 +155,7 @@ pair: cart-6502plus4 cart-6502plus4-512 build/desktop-sparse.cvt
 	python3 tools/input-files.py build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 build/fixtures/GEOS.D64
 	sha256sum -c reference/plus4/4disks/SHA256SUMS
 	python3 tools/disk-library.py
-	sha256sum build/geos.bin build/geos-6502plus4.bin build/geos-6502plus4-512.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
+	sha256sum build/geos.bin build/geos-6502plus4-256.bin build/geos-6502plus4-512.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
 
 cart-test: pair
 	python3 tools/cart-test.py
@@ -424,7 +424,7 @@ cart-6502plus4: cart
 	ca65 -D HANNES_P6 src/hannes/ramdisk.s -o build/p6/ramdisk.o
 	ld65 -C src/drivers/iec1541.cfg build/p6/ramdisk.o -o build/p6/ramdisk.overlay -m build/p6/ramdisk.map
 	$(call build_kernel,build/p6,-D HANNES_P6)
-	$(call build_rom,build/p6,-D HANNES_P6,cart,build/p6,build/p6/cart,build/geos-6502plus4.bin)
+	$(call build_rom,build/p6,-D HANNES_P6,cart,build/p6,build/p6/cart,build/geos-6502plus4-256.bin)
 
 .PHONY: cart-6502plus4-512 test-6502plus4-512
 cart-6502plus4-512: cart

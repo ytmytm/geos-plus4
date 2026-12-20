@@ -6,7 +6,7 @@ from py65.devices.mpu6502 import MPU
 p6 = "--6502plus4" in sys.argv
 p70 = "--6502plus4-512" in sys.argv
 out = Path("build/p70" if p70 else "build/p6" if p6 else "build")
-rom = Path("build/geos-6502plus4-512.bin" if p70 else "build/geos-6502plus4.bin" if p6 else "build/geos.bin").read_bytes()
+rom = Path("build/geos-6502plus4-512.bin" if p70 else "build/geos-6502plus4-256.bin" if p6 else "build/geos.bin").read_bytes()
 home_selector = 0x77 if p70 else 0x7f if p6 else 0xff
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in (out/"cart.lbl").read_text().splitlines())}

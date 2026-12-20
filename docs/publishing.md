@@ -15,7 +15,7 @@ The [packager](../tools/release.py) checks file names, byte counts and extracted
 
 | Asset | Contents | Use |
 |---|---|---|
-| `geos-plus4-rom32.zip` | `geos.bin`, `geos-6502plus4.bin`, `geos-6502plus4-512.bin` | Install one 32 KiB image for C0, C1 or C2. The 6502plus4 variants use the 256 and 512 KiB mappings respectively. |
+| `geos-plus4-rom32.zip` | `geos.bin`, `geos-6502plus4-256.bin`, `geos-6502plus4-512.bin` | Install one 32 KiB image for C0, C1 or C2. The 6502plus4 variants use the 256 and 512 KiB mappings respectively. |
 | `geos-plus4-magic64.zip` | `magic64.bin` | Four 16 KiB banks |
 | `geos-plus4-magic128.zip` | `magic128.bin` | Eight banks including DeskTop |
 | `geos-plus4-bootdisks.zip` | `GEOS.D64`, `GEOS.D71`, `GEOS.D81` | Boot disks for all five ROMs |
