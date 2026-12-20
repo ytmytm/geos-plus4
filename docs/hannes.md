@@ -86,7 +86,7 @@ I booted GEOS with the preliminary $7F build and confirmed that RAM1541 worked w
 
 I keep this mapping limited to four verified banks and report 256 KiB. The 512 KiB build clears bit 3 and avoids $7B entirely. I choose the mapping at build time because the bank count alone cannot identify how writes behave with P6 low.
 
-**Implementation and tests.** I use $7C–$7F for detection, formatting and RAM1541 transfers. Without a RAM disk the cache uses $7C–$7E. SYS selects $FF at entry and the cache service returns $FF so the caller's INX gives zero. I removed the diagnostic border colors from this build. In build/p6/cart.map PROBE runs at $0A00–$0FB7 and SHADOW ends at $FBEF, leaving 16 bytes.
+**Implementation and tests.** I use $7C–$7F for detection, formatting and RAM1541 transfers. Without a RAM disk the cache uses $7C–$7E. SYS selects $FF at entry and the cache service returns $FF so the caller's INX gives zero. I removed the diagnostic border colors from this build. In build/p6/cart.map PROBE runs at $0A00–$0FB7 and SHADOW ends at $FBE8, leaving 23 bytes.
 
 In PAL xplus4 with 256 KiB and the Pi1551 browser backend I checked the two destination directory entries after dragging from both D71 and D81. With py65 I checked all 683 RAM1541 addresses, the 684-page cache and accessory storage on the alternate mapping. Neither emulator reproduces the physical failure by default.
 
@@ -126,7 +126,7 @@ I use $70–$76 for data and $77 for home during transfers. The cache service re
 
 I also booted geos.bin with RAM1571 in the eight-bank xplus4 model described below. I checked the probe, both BAM locations, all 683 and 1366 sector addresses, all three cache layouts and accessory transfers with `make test-6502plus4-512`. For a separate PAL xplus4 test I forced bit 3 high on writes to the 1 MiB Hannes model before decoding the bank. This simulates eight banks with $77 and $FF sharing home. STRESS512 showed six clean rows and three 73 pairs. With C1, a true-drive 1541 on A and a temporary GEOS.D64 I checked RAM1541 and RAM1571 on B with cache enabled, including write verification, B/A/B readback and EnterDeskTop. This model cannot establish physical timing or TED behavior.
 
-In build/p70/cart.map PROBE runs at $0A00–$0FC6 with 57 bytes left below $1000. SHADOW ends at $FBF6 with 9 usable ROM bytes left before $FC00.
+In build/p70/cart.map PROBE runs at $0A00–$0FC6 with 57 bytes left below $1000. SHADOW ends at $FBEF with 16 usable ROM bytes left before $FC00.
 
 #### Cold boot diagnostic
 
@@ -139,7 +139,7 @@ In build/p70/cart.map PROBE runs at $0A00–$0FC6 with 57 bytes left below $1000
 | Green | About to launch the first SFX at $100D |
 | Yellow | Reached the bridge at $0700 after kernel preparation, before cache installation and driver selection |
 
-The diagnostic keeps the published bridge offsets. In build/limited/cart.map PROBE runs at $0A00–$0FBE and SHADOW ends at $FBF6, leaving 9 ROM bytes. I exclude this image from release packages. In PAL xplus4 3.10 with 1 MiB and the Pi1551 browser backend I mounted the paired D81 before launch. The diagnostic reached DeskTop with three expansion banks in the saved preferences. I checked the green border at $100D and yellow at $0900.
+The diagnostic keeps the published bridge offsets. In build/limited/cart.map PROBE runs at $0A00–$0FBE and SHADOW ends at $FBEF, leaving 16 ROM bytes. I exclude this image from release packages. In PAL xplus4 3.10 with 1 MiB and the Pi1551 browser backend I mounted the paired D81 before launch. The diagnostic reached DeskTop with three expansion banks in the saved preferences. I checked the green border at $100D and yellow at $0900.
 
 ## Shared shadow
 

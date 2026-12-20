@@ -37,7 +37,7 @@ def boot(name, motions, unit=8, protected=False, missing=False):
 
     cmds = ["break $d90a", "g", "delete", launch_key(),
             *stop("timerKey"), "r a=$fe"]
-    for _ in range(3):
+    for _ in range(4):  # Keyboard, 1351, KoalaPad, PC Joy
         cmds += stop("calInputKey")+["r a=$fd"]
     if motions:
         cmds += stop("calibrateKey")+["r a=$df"]

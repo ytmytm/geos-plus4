@@ -121,16 +121,16 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 | $8000–$83F8 | 1017 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
 | $83F9–$84BA | 194 | BRIDGE, runs at $0700–$07C1 |
 | $84BB–$8A7F | 1477 | PROBE, runs at $0A00–$0FC4 |
-| $8A80–$9714 | 3221 | MENU, runs at $6800–$7494 |
-| $9715–$A558 | 3652 | Startup SFX excluding the PRG header |
-| $A559–$D23F | 11495 | Resident kernel SFX excluding the PRG header |
-| $D240–$DFF4 | 3509 | Shared TCBM fragments, native U0 transport, installers and 500 bytes of TDISK |
-| $DFF5–$E75A | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
-| $E75B–$F037 | 2269 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
-| $F038–$F723 | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
-| $F724–$FAF8 | 981 | RAM disk installers, D64 and shared D71/D81 transport |
-| $FAF9–$FBFC | 260 | SHADOW, bank installer and index initialization |
-| $FBFD–$FBFF | **3** | Unallocated |
+| $8A80–$970D | 3214 | MENU, runs at $6800–$748D |
+| $970E–$A551 | 3652 | Startup SFX excluding the PRG header |
+| $A552–$D238 | 11495 | Resident kernel SFX excluding the PRG header |
+| $D239–$DFED | 3509 | Shared TCBM fragments, native U0 transport, installers and 500 bytes of TDISK |
+| $DFEE–$E753 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
+| $E754–$F030 | 2269 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
+| $F031–$F71C | 1772 | IEC 1581 installer, 1121 host bytes and 575 drive bytes |
+| $F71D–$FAF1 | 981 | RAM disk installers, D64 and shared D71/D81 transport |
+| $FAF2–$FBF5 | 260 | SHADOW, bank installer and index initialization |
+| $FBF6–$FBFF | **10** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -154,7 +154,7 @@ The first ld65 pass omits the startup SFX and emits build/prelink.bin.boot.prg w
 | $0797–$0861 | $1295–$135F | Padding to RESUME |
 | $0862–$0B2C | $1360–$162A | RESUME verifies the resident kernel and restores the input area |
 
-The booter ends at $0A24. BOOTCFG has 469 bytes free through $17FF. The startup SFX stages at $1001–$1E44. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 875 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
+The booter ends at $0A24. BOOTCFG has 469 bytes free through $17FF. The startup SFX stages at $1001–$1E44. The resident SFX stages at $2001–$4CE7 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 882 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
 
 The sprite collision fix costs 48 ROM bytes compared with 637442b. Run `make vlir` to check the stored fragments and unused ROM tail. See build/cart.map and build/desktop.map for ROM and resident addresses.
 

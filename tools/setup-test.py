@@ -152,7 +152,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
     else:
         assert manual
     assert not acia or m[0xfd03] == 0x55
-    devices = [0] + ([1, 2, 3] if sid else []) + [4] + ([5] if acia else []) + [6]
+    devices = [0, 6] + ([1, 2, 3] if sid else []) + [4] + ([5] if acia else [])
     assert m[labels["inputChoice"]] == devices[(keys or "").count("I") % len(devices)]
     assert m[labels["ramChoice"]] == int(ram)
     assert m[labels["ramUnit"]] == unit_ram
@@ -212,7 +212,8 @@ exercise([3, 2, 1, 1], 3, 11, "IIBARS", 8, cache=684)
 exercise([3, 0, 0, 0], 3, 8, "S", 8, cache="N/A")
 exercise([0, 0, 1, 0], 0, 10, "IIIABDR", 10, cache="N/A")
 exercise([0, 2, 1, 0], 3, 9, "SRRB", 9, cache=684)
-exercise([1, 0, 0, 1], 0, 8, "IIIIII", 8, cache="N/A")
+for n in range(8):
+    exercise([1, 0, 0, 1], 0, 8, "I"*n, 8, cache="N/A")
 exercise([1, 0, 0, 1], 0, 8, " D", 11, cache="N/A")
 exercise([1, 0, 0, 1], 0, 8, "", 8, cache="N/A")
 for sid in (False, True):

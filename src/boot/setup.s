@@ -391,25 +391,26 @@ calInputKey:
     and #2
     bne checkCal
     jsr waitRelease
+    ldx inputChoice
 cycleInput:
-    inc inputChoice
-    lda inputChoice
+    lda nextInput,x
+    tax
     cmp #serialMode
     bne :+
-    ldx aciaPresent
+    ldy aciaPresent
     beq cycleInput
-:   lda sidPresent
-    bne nextInput
-    lda inputChoice
-    cmp #1
-    bne nextInput
-    LoadB inputChoice, 4
+:   cmp #1
+    bne :+
+    ldy sidPresent
+    bne :+
+    ldx #4                  ; skip all three SID devices
+:   stx inputChoice
+    jmp redraw
+
+; Index by persistent driver ID. Offer both built-in drivers first.
 nextInput:
-    lda inputChoice
-    cmp #inputCount
-    bcc :+
-    LoadB inputChoice, 0
-:   jmp redraw
+    .byte keyboardMode, 2, 3, 4, serialMode, 0, 1
+.assert *-nextInput = inputCount, error, "input cycle size"
 checkCal:
     lda inputChoice
     cmp #3
