@@ -1,5 +1,5 @@
 ; DeskTop P/4 V2.0, VLIR record 0. See docs/desktop.md for C64 parallels.
-; Keep the original CVT metadata, padding and other records verbatim.
+; The paired builds also extend GEOS-Info in VLIR record 4.
 .setcpu "6502"
 .include "../include/geos.inc"
 .include "../include/device.inc"
@@ -7,7 +7,15 @@
 .include "../input/layout.inc"
 profiles = BANK_SAVE+1
 .segment "CVT"
+.ifdef SPARSE
+infoOffset = $6534          ; CVT file offset of record 4
+infoLast = 508+2*4+1        ; last-sector byte count, including the link byte
+    .incbin "desktop.cvt", 0, infoLast
+    .byte infoEnd-overlayBase-10*254+1
+    .incbin "desktop.cvt", infoLast+1, recordOffset-infoLast-1
+.else
     .incbin "desktop.cvt", 0, recordOffset
+.endif
 
 .code
 main:
@@ -612,4 +620,11 @@ original partnerCheck, recordEnd
 .endif
 
 .segment "OTHER"
-    .incbin "desktop.cvt", recordOffset+(recordEnd-recordStart)
+afterMain = recordOffset+(recordEnd-recordStart)
+.ifdef SPARSE
+    .incbin "desktop.cvt", afterMain, infoOffset-afterMain
+    .include "geos-info.inc"
+    .incbin "desktop.cvt", infoOffset+infoEnd-overlayBase
+.else
+    .incbin "desktop.cvt", afterMain
+.endif

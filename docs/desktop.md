@@ -8,6 +8,16 @@ For the history behind these changes, see [The disk inside DeskTop](archaeology.
 
 In my GEOS 2000 +60K build I kept DeskTop records in expanded RAM. See also the [GEOS RAM expansion routines](https://github.com/mist64/geos/blob/617efdc7191eda14eaf699d317e66d5bda68c039/kernal/ramexp/ramexp1.s#L131). [Magic128](rom.md#magic-cart) keeps the six records in ROM. Only the embedded copy changes the record loader at $542F. It uses the active record number at $7E and rejoins the existing bookkeeping at $5477. Applications still use the standard VLIR routines. The disk CVT retains the disk loader.
 
+## GEOS-Info
+
+![GEOS-Info with the original credits and the new line](screenshots/geos-info.png)
+
+I added my credit below the original copyright in **GEOS → GEOS-Info**. The disk and Magic128 versions share [the same dialog](../src/desktop/geos-info.inc). DeskTop-Info still uses the original layout and strings.
+
+Record 4 starts at CVT offset $6534 and loads at $5B46. I retargeted the jump at $5B5B to $65CF and used the old entry space for a seventh DBTXTSTR. The extra 44 bytes fit in the original last sector. This brings the record from 2697 to 2741 bytes, ending at $65FA with five bytes free. The next record stays at the same file offset. The [fixture builder](../tools/bootdisk.py) updates the last sector length to match the CVT.
+
+In PAL xplus4 I entered the first menu handler at $5567 just after DoPreviousMenu. I compared the dialog pixels on D64, D71, D81 and Magic128. The new line spans x=98–269 in the 384 × 288 screenshot, leaving 15 pixels on each side inside the frame and four clear rows below. I also checked the adjacent DeskTop-Info handler at $5570.
+
 ## Local workflow
 
 Run `make desktop-rebuild` with c1541, ca65, ld65 and cmp. The target extracts `build/desktop.cvt` from the clean image, assembles [record 0 regions](../src/desktop/desktop-record0.s), links with [desktop-record0.cfg](../src/desktop/desktop-record0.cfg) and compares `build/desktop-rebuilt.cvt` with the entire extracted file. No network access or C64 files are required. The local 30727-byte CVT has SHA-256 `f77eb8ed8e27489ebe792a38c86c40e151c6157c19da1db356ffcab3daca3a4e`. Keep private binaries under build/.

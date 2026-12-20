@@ -1,4 +1,4 @@
-"""Install fixed-size patches in the private boot image and verify the CVT."""
+"""Install patches without reallocating sectors in the private boot image and verify the CVT."""
 from pathlib import Path
 from subprocess import run
 import sys
@@ -8,7 +8,7 @@ original = (out/"desktop.cvt").read_bytes()
 patched = (out/"desktop-sparse.cvt").read_bytes()
 disk = bytearray(Path(sys.argv[1]).read_bytes())
 # Some instruction sequences occur in two places on the clean disk.
-# Follow the directory entry exported by c1541 to VLIR record zero.
+# Follow the directory entry exported by c1541 to the affected VLIR records.
 geometry = [21]*17+[19]*7+[18]*6+[17]*5
 
 
@@ -19,18 +19,25 @@ def offset(ts):
 
 
 index = offset(original[1:3])
-block = offset(disk[index+2:index+4])
 assert len(original) == len(patched)
-for i in range(original[508]):
-    start = 0x2fa + i*254
-    for j in range(254):
-        if patched[start+j] != original[start+j]:
-            assert disk[block+2+j] == original[start+j]
-            disk[block+2+j] = patched[start+j]
-    if disk[block] == 0:
-        assert i+1 == original[508]
-        break
-    block = offset(disk[block:block+2])
+for record in (0, 4):
+    link = index+2+record*2
+    block = offset(disk[link:link+2])
+    entry = 508+record*2
+    blocks, last = original[entry:entry+2]
+    assert patched[entry] == blocks
+    start = 762 + 254*sum(original[508:entry:2])
+    for i in range(blocks):
+        size = 254 if i+1 < blocks else last-1
+        assert disk[block+2:block+2+size] == original[start:start+size]
+        if i+1 == blocks:
+            assert disk[block:block+2] == bytes([0, last])
+            disk[block+1] = patched[entry+1]
+            size = disk[block+1]-1
+        disk[block+2:block+2+size] = patched[start:start+size]
+        start += 254
+        if i+1 < blocks:
+            block = offset(disk[block:block+2])
 (out/"fixtures").mkdir(exist_ok=True)
 image = out/"fixtures/GEOS.D64"
 image.write_bytes(disk)
