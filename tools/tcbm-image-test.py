@@ -68,16 +68,21 @@ profile = 3 if kind == 1 else 16+(kind-2)*2+unit-8
 assert (work/"loop.bin").read_bytes()[5] == profile
 if ram:
     assert 0x81 in state[5:9], state
-# PAL xplus4 captures a 384x288 frame. The first page starts with DESK TOP,
-# then six input drivers. GEOS stores black pixels as set bits in the CVT.
+# Compare each first-page icon with its own info block. The 3.53
+# palette draws set bits in white on a colored background.
 frame = Image.open(screen).convert("L")
 assert frame.size == (384, 288)
-for i, name in enumerate(("JOYSTICK", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL"), 1):
-    x, y = 72 + 56*(i % 4), 88 + 40*(i // 4)
-    pixels = frame.crop((x, y, x+24, y+21)).convert("1").tobytes()
-    icon = Path(f"build/input/{name}.cvt").read_bytes()[257:320]
-    assert pixels == bytes(v ^ 255 for v in icon), (screen, name)
 pages = directory.read_bytes()
+side = [21]*17 + [19]*7 + [18]*6 + [17]*5
+geometry = [40]*80 if suffix == "D81" else side*2
+image = disk.read_bytes()
+for i in range(8):
+    x, y = 72 + 56*(i % 4), 88 + 40*(i // 4)
+    patch = frame.crop((x, y, x+24, y+21))
+    pixels = patch.point(lambda level: 255 if level > 220 else 0, "1").tobytes()
+    track, sector = pages[21+32*i:23+32*i]
+    start = (sum(geometry[:track-1])+sector)*256 + 5
+    assert pixels == image[start:start+63], (screen, i)
 visible = []
 for offset in range(0, len(pages), 256):
     page = pages[offset:offset+256]
@@ -87,7 +92,7 @@ for offset in range(0, len(pages), 256):
         break
 manifest = Path(f"build/GEOS.{suffix}.tsv").read_text().splitlines()[1:]
 assert visible == [line.split("\t")[2] for line in manifest], visible
-print(f"{len(visible)} DeskTop directory entries and six icons OK, screenshot at {screen}")
+print(f"{len(visible)} DeskTop directory entries and eight icons OK, screenshot at {screen}")
 assert result.read_bytes() == pattern + bytes(2)
 assert disk.read_bytes() == Path(f"build/GEOS.{suffix}").read_bytes()[:-256] + pattern
 print(f"Pi1551 #{unit} {suffix}, OpenDisk, DeskTop, MainLoop and last-sector write/read OK")

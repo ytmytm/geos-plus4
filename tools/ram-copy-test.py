@@ -20,12 +20,18 @@ directory = work/"directory.bin"
 directory.unlink(missing_ok=True)
 prefs = work/"prefs.bin"
 prefs.unlink(missing_ok=True)
-steps = [("select", 50, 58), ("drag", 50, 58), ("drop", 291, 70),
-         ("select2", 220, 58), ("drag2", 220, 58), ("drop2", 291, 70),
-         ("open", 291, 70)]
+manifest = Path(f"build/GEOS.{suffix}.tsv").read_text().splitlines()[1:]
+index = [row.split("\t")[2] for row in manifest].index("KOALAPAD")
+x, y = 50+56*(index%4), 58+40*((index//4)%2)
+steps = pointer_steps(work, [("select", 50, 58), ("drag", 50, 58), ("drop", 291, 70)])
+# Invoke the page key handler from MainLoop, then resume at the same PC.
+steps += [f"> $8504 ${ord('1')+index//8:02x}", "> $0700 20 74 52",
+          "break $0703", "g $0700", "delete", "r pc=$c2f6"]
+steps += pointer_steps(work, [("select2", x, y), ("drag2", x, y), ("drop2", 291, 70),
+                             ("open", 291, 70)])
 commands = ["break $ffe4", "g", "delete", 'keybuf "1"', "break $d90a", "g", "delete",
             premount(8, suffix), launch_key(), f'break ${labels["setupWait"]:04x}', "g", "delete",
-            f'> ${labels["inputChoice"]:04x} 06', setup_return("R"), *pointer_steps(work, steps),
+            f'> ${labels["inputChoice"]:04x} 06', setup_return("R"), *steps,
             "bank ram", f'bsave "{prefs}" 0 $ffed $fff4',
             f'bsave "{directory}" 0 $6d00 $6dff', "quit"]
 monitor = work/"copy.mon"

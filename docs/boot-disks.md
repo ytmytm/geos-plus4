@@ -8,9 +8,19 @@ All three images contain the patched DeskTop, six input drivers, GeoPaint and Ge
 | GEOS.D71 | 38 | 1264 | 64 | Also GEOS DEMO, Rechner, Foto-Manager, Notizblock and printer drivers |
 | GEOS.D81 | 72 | 2146 | 1014 | Fonts, artwork, 17 printer drivers and source files |
 
+## DeskTop pages
+
+I put DESK TOP, GeoWrite and GEOPAINT first on all three disks. The remaining applications come next, followed by desk accessories, input drivers and the other files. I reorder the directory after selecting files so the order on screen does not affect what fits.
+
+| Image | Rest of page 1 | More desk accessories on page 2 |
+|---|---|---|
+| D64 | Voreinstellung, PAD COLOR MGR, DRUCKERWAHL, JOYSTICK, 1351 | None |
+| D71 | GEOS DEMO, PAINT DRIVERS, Voreinstellung, PAD COLOR MGR, DRUCKERWAHL | Rechner, Foto-Manager, Notizblock |
+| D81 | GEOS DEMO, PAINT DRIVERS, GeoBitMap, Printer Edit, Printer Creator | Voreinstellung, PAD COLOR MGR, DRUCKERWAHL, Rechner, Foto-Manager, Notizblock, SELECT PRINTER |
+
 ## Selection and verification
 
-I use the [eight original disk sides](../reference/plus4/4disks) in order from 1A, 1B through 4A, 4B. These are GEOS 3.52 disks. I keep the patched 3.53 DeskTop and the six current input files first. I exclude the original `DESK TOP`, `GEOS 3.52`, `GEOS BOOT`, `GEOS KERNAL` and `TDISK 1551`. The ROM supplies the boot and drive code.
+I use the [eight original disk sides](../reference/plus4/4disks) in order from 1A, 1B through 4A, 4B. These are GEOS 3.52 disks. I reserve space for the patched 3.53 DeskTop and the six current input files before selecting the rest. I exclude the original `DESK TOP`, `GEOS 3.52`, `GEOS BOOT`, `GEOS KERNAL` and `TDISK 1551`. The ROM supplies the boot and drive code.
 
 I take `Preferences` and `Pad Color Pref` from the [clean 3.53 disk](../reference/plus4/geos_3_53-clean.d64) in place of the two suffixed files on 1A. DeskTop, Voreinstellung and PAD COLOR MGR use the short names. With `Preferences.+/4` and `Pad Color Pref+4` I saw the default monochrome pad. I check the Preferences load at $3510 and all 18 pad colors at $FB6E–$FB7F after startup on each format.
 
@@ -24,7 +34,7 @@ The [builder](../tools/disk-library.py) keeps the first file with each name in d
 
 I count actual sectors, including the info block and VLIR index. The 2A directory reports six blocks for DRUCKERWAHL, which uses seven. The first copy on 1A has the correct count. On 3B the Roma_GE entry says 32803 blocks ($8023). Its chains occupy 35 blocks ($0023), the count written to D81. The originals stay unchanged.
 
-The builder reads every output file back, compares the directory metadata, info block and logical contents of every record, checks for cross-linked sectors and verifies BAM counts and the free-space reserve. I tested saving, finding, reading and deleting a 509-byte file in xplus4 on all three formats. On D81 the new entry follows the 72 supplied files. The VICE input disk test compares the names in DeskTop RAM with the D71 and D81 manifests. I also tested loading GeoWrite from each image under JiffyDOS. I have not run every application or tested the printer drivers on hardware.
+The builder reads every output file back, compares the directory metadata, info block and logical contents of every record, checks for cross-linked sectors and verifies BAM counts and the free-space reserve. I tested saving, finding, reading and deleting a 509-byte file in xplus4 on all three formats. On D81 the new entry follows the 72 supplied files. The VICE input disk test compares the names in DeskTop RAM with all three manifests. I also tested loading GeoWrite from each image under JiffyDOS. I have not run every application or tested the printer drivers on hardware.
 
 ## Differences between copies
 

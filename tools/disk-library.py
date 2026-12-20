@@ -1,4 +1,4 @@
-"""Populate the paired volumes in original disk and directory order."""
+"""Select in source order, then arrange the directory for DeskTop."""
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -77,6 +77,18 @@ class Disk:
             ts = tuple(self.directory[:2])
         assert not any(take(self.border)[2::32])
         return files
+
+    def reorder(self, order):
+        # Move only the 30-byte entries. Keep directory links and file chains intact.
+        slots = []
+        ts = tuple(self.header[:2])
+        while ts[0]:
+            page = self.page(*ts)
+            slots.extend(page[i:i+30] for i in range(2, 256, 32) if page[i])
+            ts = tuple(page[:2])
+        entries = list(map(bytes, slots))
+        for slot, i in zip(slots, order, strict=True):
+            slot[:] = entries[i]
 
     def bam(self, t, s):
         # The second 1571 side keeps counts in the first BAM and bits in 53/0.
@@ -158,6 +170,15 @@ class Disk:
         return [ts for group in groups for ts in group[margin:-margin]]
 
 
+def priority(file):
+    if file.name == "DESK TOP":
+        return 0
+    if file.name == "GeoWrite":
+        return 1
+    # Stable within applications, desk accessories and the remaining files.
+    return {6: 2, 5: 3}.get(file.entry[22], 4)
+
+
 library = {}
 report = []
 for number in "1234":
@@ -228,10 +249,15 @@ for ext in ("D64", "D71", "D81"):
             expected_free -= file.blocks
     if len(files) % 8 == 0:
         disk.extend_directory()  # First save can use a slot without growing the directory.
+    order = sorted(range(len(files)), key=lambda i: priority(files[i]))
+    disk.reorder(order)
+    files = [files[i] for i in order]
+    rows = [rows[0]] + [rows[i+1] for i in order]
     path.write_bytes(disk.data)
     check = Disk(path)
     restored = check.read()
     assert restored == files
+    assert [f.name for f in restored[:3]] == ["DESK TOP", "GeoWrite", "GEOPAINT"]
     if ext == "D64":
         assert [f.name for f in restored if f.entry[22] == 9] == d64_printers
     remaining = list(check.free())
