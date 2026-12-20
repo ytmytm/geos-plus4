@@ -63,7 +63,7 @@ The [standalone program](../src/tests/ram1541-stress.s) loads at $1001 and reloc
 
 #### 6502plus4 ROM
 
-Use **build/geos-6502plus4.bin** on 6502plus4. I build this 32 KiB ROM alongside geos.bin with `make pair`. The two images share boot disks and function keys. The alternate title reads **GEOS 6502PLUS4 SETUP**. Power off between ROMs to discard retained RAM disk state. The standard image and both Magic Cart builds use the original Hannes mapping.
+On 6502plus4 I verified RAM1541 with **build/geos-6502plus4.bin** and RAM1571 with [the 512 KiB version](#6502plus4-512-kib-rom). I build both alongside geos.bin with `make pair`. All three images share boot disks and function keys. The alternate title reads **GEOS 6502PLUS4 SETUP**. Power off between ROMs to discard retained RAM disk state. The standard image and both Magic Cart builds use the original Hannes mapping.
 
 **Hardware results.** On one 6502plus4 my RAM1541 stress test passed both full transfers with $7C–$7E and $7F as home. In the 18-row matrix I saw H only for the first three rows and 3PAGE. All four used $3C–$3E. Changing the return selector alone made no difference. Slow switching and a single selection per page also failed with P6 low. The test establishes a change in home RAM. The exact electrical cause is unknown.
 
@@ -78,7 +78,7 @@ I booted GEOS with the preliminary $7F build and confirmed that RAM1541 worked w
 | $7C–$7E | 456 | Three tested expansion banks |
 | $7F | 7 | Home |
 
-The first signature suggests seven distinct banks including home. The later samples leave the behavior of $7B unresolved. Counting them as eight would risk overwriting the running system. I use the four verified banks and report 256 KiB. I choose the mapping at build time because the bank count alone cannot identify how writes behave with P6 low.
+I keep this mapping limited to four verified banks and report 256 KiB. The 512 KiB build clears bit 3 and avoids $7B entirely. I choose the mapping at build time because the bank count alone cannot identify how writes behave with P6 low.
 
 **Implementation and tests.** I use $7C–$7F for detection, formatting and RAM1541 transfers. Without a RAM disk the cache uses $7C–$7E. SYS selects $FF at entry and the cache service returns $FF so the caller's INX gives zero. I removed the diagnostic border colors from this build. In build/p6/cart.map PROBE runs at $0A00–$0FB7 and SHADOW ends at $FBEF, leaving 16 bytes.
 
@@ -108,13 +108,13 @@ On the physical 6502plus4 I saw `45674567 / ?1230123` on $78–$7F and `01?-4567
 
 **Save everything first. This destroys home RAM and RAM disks.** Run `make stress512`, mount build/STRESS512.D64 on #8 at cold power-on, then enter `DLOAD"STRESS512"` and `RUN`. Photograph the entire screen after DONE and power off. I test $70, $78, $30, $78, $70 and $30 in that order. The second half inverts the patterns. Each round uses the GEOS page movers to write all 1366 RAM1571 pages and the 230 remaining cache pages before reading back. I check the memory used by the cache here, not the LRU algorithm.
 
-W and R show progress. Read the dots only after DONE. H means the home guard changed, D means the retrieved data differed. Each row keeps the first failing selector, address, error, expected and actual bytes. The last three pairs compare home selectors with $FF at $9100. A shared location gives 73 and distinct locations give 37. For the experimental mapping I need seven dots on both 70–77 rows and 73 under 77/FF.
+W and R show progress. Read the dots only after DONE. H means the home guard changed, D means the retrieved data differed. Each row keeps the first failing selector, address, error, expected and actual bytes. The last three pairs compare home selectors with $FF at $9100. A shared location gives 73 and distinct locations give 37. For the 512 KiB mapping I need seven dots on both 70–77 rows and 73 under 77/FF.
 
 The code and tables occupy $0200–$0440 (959 bytes free below $0800, build/stress512.map). In PAL xplus4 with a true-drive 1551 I loaded the D64 on 256 KiB and saw H in all rows. On 1 MiB I saw all dots and 37, 73, 37. That model decodes bit 3, so $77 is a separate bank there.
 
-#### Experimental 6502plus4 ROM
+#### 6502plus4 512 KiB ROM
 
-After [STRESS512](#stress512) passes on $70–$77, power off and try **build/geos-6502plus4-512.bin** with a disposable copy of a GEOS boot disk. I build this 32 KiB C0/C1/C2 image separately with `make cart-6502plus4-512`. It stays outside the release. The title GEOS 6502PLUS4 512K identifies the build. Check the HANNES row for the actual probe result. If any bank fails or $77 and $FF disagree at $9100, I disable expansion memory. Power off and use geos-6502plus4.bin to return to the 256 KiB mapping.
+I verified RAM1571 on a physical 6502plus4 using **build/geos-6502plus4-512.bin**. This 32 KiB C0/C1/C2 image ships in the same archive as the 256 KiB version. Use `make cart-6502plus4-512` to build it separately. The title GEOS 6502PLUS4 512K identifies the build. Check the HANNES row for the actual probe result. If any bank fails or $77 and $FF disagree at $9100, I disable expansion memory. Power off and use geos-6502plus4.bin to return to the 256 KiB mapping.
 
 I use $70–$76 for data and $77 for home during transfers. The cache service returns through $FF. P6 stays high, so brief bitmap noise remains possible. With no RAM disk I have 1596 cache sectors. RAM1541 starts at $74 and leaves 913 sectors. RAM1571 starts at $70 and leaves 230 sectors starting at $75:$F200. For a first hardware check, select RAM1571 with cache off, copy a file to it and read it back. Then repeat with cache enabled.
 

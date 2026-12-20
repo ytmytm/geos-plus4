@@ -10,10 +10,10 @@
 * **Magic Cart, 64 or 128 KiB.** Both sizes include every startup input driver. **Magic128 also embeds DeskTop** for even faster startup and return from applications. In [one PAL xplus4 test](rom.md#magic-cart-tests), DeskTop loaded about 64 times faster from ROM than from a 1541. You can start with a blank formatted disk.
 * **Switch input drivers in DeskTop.** The original Plus/4 release shipped with only the built-in joystick. GEOS now includes six drivers for the joystick, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse and serial mouse. Choose one at startup or switch without restarting GEOS by selecting a driver from the open disk in DeskTop’s input menu. A soft restart can reuse the selected driver in RAM.
 * **Hannes RAM expansion.** Use verified expansion memory for a RAM disk, a disk cache or both. Desk accessories can also use spare expansion memory for temporary storage.
-* **Separate 6502plus4 ROM.** Use `geos-6502plus4.bin` from the 32 KiB ZIP on this board. I verified RAM1541 on hardware with this bank mapping. Expansion access can cause temporary bitmap noise. I limit the build to 256 KiB because banks 3 and 7 appear to share storage.
+* **Two 6502plus4 ROMs.** I verified RAM1571 with `geos-6502plus4-512.bin` on hardware. The 32 KiB ZIP also includes `geos-6502plus4.bin`, a 256 KiB fallback I tested with RAM1541. Expansion access can cause temporary bitmap noise.
 * **Shared LRU disk cache.** Even when a disk image is larger than the available RAM, GEOS caches the sectors you actually read. When the pool fills, it replaces the least recently used sector across eligible drives. For example, a 256 KiB Plus/4 can cache 684 of a D81’s 3200 sectors.
 
-Keep the ROM installed. All versions require a recognized drive and a readable volume. Both 32 KiB ROMs load extra input drivers from the boot disk. These ROMs and Magic64 load the paired `DESK TOP` from the boot disk. After a disk swap, GEOS searches active drives for it, starting with RAM disks. Magic128 always uses the built-in copy, including Help and the other DeskTop overlays.
+Keep the ROM installed. All versions require a recognized drive and a readable volume. All three 32 KiB ROMs load extra input drivers from the boot disk. These ROMs and Magic64 load the paired `DESK TOP` from the boot disk. After a disk swap, GEOS searches active drives for it, starting with RAM disks. Magic128 always uses the built-in copy, including Help and the other DeskTop overlays.
 
 ### Starting GEOS
 
@@ -55,7 +55,7 @@ GEOS has four slots, A–D (#8–11). DeskTop has three icons. With A, B and C p
 **R** cycles through the RAM disk types that fit in memory and assigns the first free slot from B through D. **S** toggles a shared LRU sector cache. Both controls disappear without suitable expansion memory.
 
 * With 256 KiB, choose RAM1541 or up to 684 cache sectors.
-* With eight independent 64 KiB banks on a standard 512 KiB expansion, the experimental eight-bank layout provides 1596 sectors, 913 with RAM1541 or 230 with RAM1571.
+* With eight independent 64 KiB banks on a standard 512 KiB expansion, the eight-bank layout provides 1596 sectors, 913 with RAM1541 or 230 with RAM1571.
 * With 1 MiB, choose RAM1541, RAM1571 or RAM1581. Even RAM1581 leaves 220 cache sectors. With no RAM disk, 3420 sectors are available.
 * A soft reset can retain a matching RAM disk. Changing its type or starting with it disabled can destroy its contents. Save important files elsewhere.
 * Desk accessories can save application memory in the expansion even with caching off. Without a usable pool GEOS uses its disk swap file.
@@ -78,7 +78,7 @@ See the [release checklist](publishing.md) for all four ZIPs and their checksums
 
 Build the ROM and disks together with `make pair` using the [local source files](sources.md). Verify with `sha256sum -c build/pair.sha256`. Keep working copies separate from the generated files.
 
-* `build/geos.bin` and `build/geos-6502plus4.bin` each contain both 16 KiB halves. See the [linker map and space budget](rom.md#memory-map-and-reservations).
+* `build/geos.bin`, `build/geos-6502plus4.bin` and `build/geos-6502plus4-512.bin` each contain both 16 KiB halves. See the [linker map and space budget](rom.md#memory-map-and-reservations).
 * For [Magic Cart](rom.md#magic-cart), run `make magiccart`. Use `build/magic128.bin` for a 27C010 or `build/magic64.bin` for a compatible four-bank implementation. Select the default $FDFE register. Launch xplus4 with `make magic` or `make magic MAGIC=64`.
 * The [boot disks](boot-disks.md) all include the patched DeskTop, GeoPaint, GeoWrite and six input drivers. D64 has 19 files, including MPS-803 SD, MPS-803 DD and MPS-801, with 51 blocks free. D71 has 38 files and 64 blocks free. D81 has 72 files and 1014 blocks free. I put DeskTop, GeoWrite and GeoPaint first, followed by the other applications and desk accessories. I restored the original 3.53 colors with the matching Preferences and Pad Color Pref files. To keep every file [visible in DeskTop](desktop.md#why-desktop-showed-only-144-files-on-d81), I included only the 17 printer drivers from the first two disks on D81. See the [comparison of copies](boot-disks.md#differences-between-copies).
 * `build/input/*.cvt` contains the six Plus/4 input files. The [builder](../tools/input-files.py) reads back all six on each format and checks the directory entry, info block and code.
@@ -98,6 +98,6 @@ This is a private test build. The following results describe emulator tests. Kee
 | [Pi1551 backend tests](drivers.md#mixed-tcbm-pair) | Separate browser and emulated 1551 paths, including mixed ports and A → B → A reads |
 | [Input tests](input.md#plus4-calibration) and [DeskTop copy](desktop.md#why-an-empty-d81-was-full-on-the-second-batch) | Injected input and file operations on disposable images |
 
-Before publication, verify physical 1551, Pi1551 and Arduino firmware separately. Record the firmware, media, mounting method and drive configuration. Test drive-only resets, bus errors and interrupted swaps. Check SID input and Hannes bank aliases on real hardware. The current probe recognizes 256 KiB and 1 MiB layouts. No 128 or 512 KiB support is claimed.
+Before publication, verify physical 1551, Pi1551 and Arduino firmware separately. Record the firmware, media, mounting method and drive configuration. Test drive-only resets, bus errors and interrupted swaps. Check SID input and Hannes bank aliases on real hardware. The standard ROM recognizes 256 KiB, 512 KiB and 1 MiB layouts. I tested 256 KiB and 1 MiB in stock xplus4 and the standard eight-bank layout in py65. The physical RAM1571 result covers the separate 6502plus4 mapping.
 
 Use disposable disks for testing. Avoid whole-disk copy, erase and format on native volumes. The 1571 tests use double-sided media only. Brief TED color flashes can still occur during ROM access despite [lower-border synchronization](hannes.md#lower-border-start-for-rom-access).

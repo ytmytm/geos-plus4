@@ -9,7 +9,7 @@ Run `make` followed by a target from the repository root. Plain `make` runs `che
 | Target | Result |
 |---|---|
 | `release` | [Four ZIPs and SHA256SUMS](publishing.md) in `build/release/assets/`. Runs locally without GitHub access. |
-| `pair` | Both 32 KiB ROMs, [D64/D71/D81 boot disks and file reports](boot-disks.md), six input CVTs and `build/pair.sha256` |
+| `pair` | All three 32 KiB ROMs, [D64/D71/D81 boot disks and file reports](boot-disks.md), six input CVTs and `build/pair.sha256` |
 | `cart` | Standard 32 KiB ROM in `build/geos.bin` and [linker maps](rom.md#memory-map-and-reservations) |
 | `cart-6502plus4` | Standard ROM plus [geos-6502plus4.bin](hannes.md#6502plus4-rom) with a 256 KiB limit |
 | `magic64` | Four-bank Magic Cart image and a padded copy for VICE |
@@ -82,7 +82,7 @@ Run `make release-test` locally to run `stage-check` and `stage-vice` together, 
 | `hannes-diagnostic` | Build [geos256.bin](hannes.md#cold-boot-diagnostic) with a 256 KiB limit and boot progress colors |
 | `hannes-stress` | Build the [standalone RAM1541 transfer test](hannes.md#ram1541-transfer-stress-test). Overwrites home RAM and the RAM disk |
 | `hannes-stress-test` | Exercise the transfer matrix with simulated aliases and latch delays in py65 |
-| `cart-6502plus4-512` | Build [experimental 6502plus4 ROM](hannes.md#experimental-6502plus4-rom) with selectors $70–$77 |
+| `cart-6502plus4-512` | Build [512 KiB 6502plus4 ROM](hannes.md#6502plus4-512-kib-rom) with selectors $70–$77 |
 | `test-6502plus4-512` | Check detection, formatting, RAM disk sector addresses, cache allocation and accessory transfers in py65 |
 | `stress512` | Build [STRESS512.D64 and STRESS512.PRG](hannes.md#stress512). Overwrites home and expansion RAM |
 | `hack37` | Build [HACK37.D64 and HACK37.PRG](hannes.md#hack37-bank-test) to distinguish independent banks, aliases and read errors. Overwrites RAM |

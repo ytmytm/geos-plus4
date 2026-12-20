@@ -149,13 +149,13 @@ desktop-test: pair
 	python3 tools/desktop-test.py
 
 .PHONY: pair
-pair: cart-6502plus4 build/desktop-sparse.cvt
+pair: cart-6502plus4 cart-6502plus4-512 build/desktop-sparse.cvt
 	python3 tools/bootdisk.py "$(GEOS_BIN)/geos_3_53-clean.d64"
 	python3 tools/native-disks.py
 	python3 tools/input-files.py build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 build/fixtures/GEOS.D64
 	sha256sum -c reference/plus4/4disks/SHA256SUMS
 	python3 tools/disk-library.py
-	sha256sum build/geos.bin build/geos-6502plus4.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
+	sha256sum build/geos.bin build/geos-6502plus4.bin build/geos-6502plus4-512.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
 
 cart-test: pair
 	python3 tools/cart-test.py
@@ -527,7 +527,7 @@ pc-input-test: input-cart-test pair
 help:
 	@printf '%s\n' \
 		'GEOS Plus/4   make <target>' \
-		'  pair          Build both 32 KiB ROMs and D64, D71 and D81 boot images' \
+		'  pair          Build all three 32 KiB ROMs and D64, D71 and D81 boot images' \
 		'  release       Package four ROMs and the boot disks in build/release/assets' \
 		'  release-test  Run local CPU, VICE and Magic Cart suites' \
 		'  cart          Build build/geos.bin only' \
@@ -536,9 +536,9 @@ help:
 		'  input-vice    Rebuild patched GTK3 xplus4' \
 		'  check         Check the reference build (default)' \
 		'  hannes-diagnostic  Build geos256.bin with bank limit and boot progress colors' \
-		'  cart-6502plus4  Build both 32 KiB ROMs including geos-6502plus4.bin' \
-		'  cart-6502plus4-512  Build experimental 32 KiB ROM for selectors $$70-$$77' \
-		'  test-6502plus4-512  Check the experimental probe, RAM disks and cache' \
+		'  cart-6502plus4  Build standard and 256 KiB 6502plus4 ROMs' \
+		'  cart-6502plus4-512  Build 512 KiB 6502plus4 ROM for selectors $$70-$$77' \
+		'  test-6502plus4-512  Check the 512 KiB probe, RAM disks and cache' \
 		'  stress512      Build destructive RAM1571 + cache test for 6502plus4' \
 		'  hannes-stress  Run the RAM1541 transfer matrix outside GEOS (destructive)' \
 		'  hack37        Test eight Hannes selectors and the bank 3/7 alias (destructive)' \

@@ -2,7 +2,7 @@
 
 ## Starting from BASIC
 
-`make cart` builds one 32768-byte `build/geos.bin` image from the [ca65 loader](../src/boot/cart.s) using the [ld65 layout](../src/boot/cart.cfg). `make pair` also builds [geos-6502plus4.bin](hannes.md#6502plus4-rom) for the same slots. The build requires Exomizer and the local files in the [source inventory](sources.md). The private ROM contains GEOS code. Insert the paired boot disk in an IEC 1541/1571/1581 #8–11 or 1551 #8–9 or mount a D64, D71 or D81 containing DeskTop on TCBM2SD or Pi1551 #8–9. The test uses a copy of geos_3_53-clean.d64 without GEOS KERNAL, GEOS BOOT or TDISK.
+`make cart` builds one 32768-byte `build/geos.bin` image from the [ca65 loader](../src/boot/cart.s) using the [ld65 layout](../src/boot/cart.cfg). `make pair` also builds [geos-6502plus4.bin](hannes.md#6502plus4-rom) and [geos-6502plus4-512.bin](hannes.md#6502plus4-512-kib-rom) for the same slots. The build requires Exomizer and the local files in the [source inventory](sources.md). The private ROM contains GEOS code. Insert the paired boot disk in an IEC 1541/1571/1581 #8–11 or 1551 #8–9 or mount a D64, D71 or D81 containing DeskTop on TCBM2SD or Pi1551 #8–9. The test uses a copy of geos_3_53-clean.d64 without GEOS KERNAL, GEOS BOOT or TDISK.
 
 | ROM location | Key | BASIC command | Selector |
 |---|---|---|---|
