@@ -26,7 +26,7 @@ With Parobek in C1 and GEOS in C2, normal reset clears the earlier GEOS greeting
 
 The pinned xplus4 detaches the first cartridge when given separate `-c1` and `-c2` images. [The CRT builder](../tools/parobek-crt.py) packages the unchanged 32 KiB images as two banks with two CHIP records each. Use `-cartcrt build/parobek.crt -burstcart 1` to enable both ROMs and the VIA. The CRT includes headers and is for VICE only.
 
-`make parobek-test` checks the visible BASIC banners and all three key definitions in both ROM orders in PAL xplus4 3.10, calls the KERNAL function key handler at $DC2C for F2 or F3 and verifies the typed SYS command while BASIC waits for input. It then queues Return and checks DeskTop entry and MainLoop on a disposable 1541 D64. This exercises normal reset with the VIA present. Parobek fastload, parallel transfers and physical hardware remain untested.
+`make parobek-test` checks the visible BASIC banners and all eight KEY definitions in both ROM orders in PAL xplus4 3.10, calls the KERNAL function key handler at $DC2C for F2 or F3 and verifies the typed SYS command while BASIC waits for input. It then queues Return and checks DeskTop entry and MainLoop on a disposable 1541 D64. With 3-PLUS-1, GEOS and Parobek installed, the eight lengths at $055F–$0566 total 74 bytes. The strings occupy $0567–$05B0. I check the original SCNCLR, DSAVE", RUN, LIST and HELP definitions byte for byte, including Return where present. This exercises normal reset with the VIA present. Parobek fastload, parallel transfers and physical hardware remain untested.
 
 ## Magic Cart
 

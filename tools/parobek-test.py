@@ -40,8 +40,14 @@ for slot, title in enumerate(titles):
         assert bytes(ord(c) & 63 for c in f"{title} ON KEY F{slot+1}") in data[0xc00-0x55f:]
     offset = 8+sum(data[:slot])
     assert data[offset:offset+data[slot]] == key
+# KEY stores eight lengths at $055F and concatenated PETSCII at $0567.
+offset = 8+sum(data[:3])
+for slot, key in enumerate((b'SCNCLR\r', b'DSAVE"', b'RUN\r', b'LIST\r', b'HELP\r'), 3):
+    actual = data[offset:offset+data[slot]]
+    assert actual == key, (slot+1, actual, key)
+    offset += data[slot]
 command = "SYS1546: GEOS" if reverse else "SYS1578: GEOS"
 assert bytes(ord(c) & 63 for c in command) in typed.read_bytes()
 assert desktop.read_bytes() == b"\xa8\x51DeskTop P/4 V2.0"
 assert loop.read_bytes() == b"\x08"
-print("F1/F2/F3", titles, "and DeskTop from 1541 A OK")
+print("KEY 1-8", titles, "and DeskTop from 1541 A OK")
