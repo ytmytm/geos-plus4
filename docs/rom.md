@@ -28,6 +28,19 @@ The pinned xplus4 detaches the first cartridge when given separate `-c1` and `-c
 
 `make parobek-test` checks the visible BASIC banners and all eight KEY definitions in both ROM orders in PAL xplus4 3.10, calls the KERNAL function key handler at $DC2C for F2 or F3 and verifies the typed SYS command while BASIC waits for input. It then queues Return and checks DeskTop entry and MainLoop on a disposable 1541 D64. With 3-PLUS-1, GEOS and Parobek installed, the eight lengths at $055F–$0566 total 74 bytes. The strings occupy $0567–$05B0. I check the original SCNCLR, DSAVE", RUN, LIST and HELP definitions byte for byte, including Return where present. This exercises normal reset with the VIA present. Parobek fastload, parallel transfers and physical hardware remain untested.
 
+### Tracking a damaged KEY table
+
+With 3-PLUS-1 in C0, Parobek in C1 and GEOS in C2 I saw only the initial D of DSAVE" intact on hardware. Keys 6 and 7 also looked damaged. HELP survived. This happened after both normal reset and fastload installation. I could not reproduce it in PAL xplus4. With the stock BASIC and KERNAL, I captured these locations for the 14 bytes between D and HELP during a normal reset.
+
+| Snapshot | KEY 1–3 lengths in hex | S of DSAVE through Return after LIST |
+|---|---|---|
+| Before GEOS, first entry to BASIC $B7C2 | 07 06 0A | $0586–$0593 |
+| Before Parobek, second entry to $B7C2 | 07 06 0D | $0589–$0596 |
+| Before 3-PLUS-1, C0 entry at $8000 | 07 10 0D | $0593–$05A0 |
+| BASIC ready at $D90A | 12 10 0D | $059E–$05AB |
+
+GEOS and Parobek both call $FF49 through $FCFA. In the VICE 317053-01 ROM I traced 3-PLUS-1 shifting the table one byte at a time with STA $0568,Y at $8082. It makes eleven passes to grow F1 from 7 to 18 bytes. In the final table I expect `12 10 0D 07 06 04 05 05` at $055F and `53 41 56 45 22 52 55 4E 0D 4C 49 53 54 0D` at $059E. Check the lengths before interpreting these addresses. A damaged string can move with the table.
+
 ## Magic Cart
 
 The [C264 Magic Cart](https://github.com/msolajic/c264-magic-cart#hardware-description) exposes a single 16 KiB C1LO window at $8000–$BFFF. This build requires four consecutive banks starting at bank 0, reset to bank 0 and the default bank register at $FDFE. Other jumper settings require a different build. It uses the same boot disks and needs no Hannes memory.
