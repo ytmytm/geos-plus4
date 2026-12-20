@@ -184,6 +184,10 @@ for number in "1234":
             library[file.name] = source, file
 (out/"disk-duplicates.tsv").write_text("Name\tFirst\tCopy\tDifferences\n"+"\n".join(report)+"\n")
 
+# DeskTop and the two managers look up these exact 3.53 names.
+defaults = {f.name: f for f in Disk(sources.parent/"geos_3_53-clean.d64").read()}
+preferences = {"Preferences.+/4": "Preferences", "Pad Color Pref+4": "Pad Color Pref"}
+
 for ext in ("D64", "D71", "D81"):
     path = out/f"GEOS.{ext}"
     disk = Disk(path)
@@ -203,11 +207,15 @@ for ext in ("D64", "D71", "D81"):
         # selection from the first two disks, plus all other file types.
         if ext == "D81" and source > "2B" and file.entry[22] == 9:
             continue
+        if name in preferences:
+            replacement = defaults[preferences[name]]
+            assert replacement.blocks == file.blocks
+            source, file = "3.53", replacement
         # Recount instead of trusting damaged block counts on the originals.
         file.entry = file.entry[:28] + file.blocks.to_bytes(2, "little")
         disk.append(len(files), file, free)
         files.append(file)
-        rows.append(f"{source}\t{file.blocks}\t{name}")
+        rows.append(f"{source}\t{file.blocks}\t{file.name}")
     expected_free = reserve + len(free)
     if ext == "D64":
         # Only these drivers may use part of the working space.

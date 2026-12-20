@@ -12,6 +12,8 @@ All three images contain the patched DeskTop, six input drivers, GeoPaint and Ge
 
 I use the [eight original disk sides](../reference/plus4/4disks) in order from 1A, 1B through 4A, 4B. These are GEOS 3.52 disks. I keep the patched 3.53 DeskTop and the six current input files first. I exclude the original `DESK TOP`, `GEOS 3.52`, `GEOS BOOT`, `GEOS KERNAL` and `TDISK 1551`. The ROM supplies the boot and drive code.
 
+I take `Preferences` and `Pad Color Pref` from the [clean 3.53 disk](../reference/plus4/geos_3_53-clean.d64) in place of the two suffixed files on 1A. DeskTop, Voreinstellung and PAD COLOR MGR use the short names. With `Preferences.+/4` and `Pad Color Pref+4` I saw the default monochrome pad. I check the Preferences load at $3510 and all 18 pad colors at $FB6E–$FB7F after startup on each format.
+
 On D64 I select applications and data through side 2A, then use part of the 64-block reserve for the three printer drivers from 2A. Page 3 lists `MPS-803 SD`, `MPS-803 DD` and `MPS-801` in that order. They occupy 16 blocks together.
 
 On D81 I keep printer drivers (GEOS type 9) from 1A–2B only. All 17 come from 2A. I omit 96 from 3A and 72 from 4B while retaining the other file types, including Printer Creator, Printer Edit and printer source files. The 72 entries occupy nine pages in DeskTop. A tenth page is empty and ready for the first save. [DeskTop can display at most 18 pages](desktop.md#why-desktop-showed-only-144-files-on-d81).

@@ -13,8 +13,9 @@ work.mkdir(exist_ok=True)
 
 
 def exercise(model, choice, switches):
-    disk = work/f"boot.d{model%100}"
-    data = bytearray(Path(f"build/GEOS.D{model%100}").read_bytes())
+    suffix = "D64" if model == 1541 else f"D{model%100}"
+    disk = work/f"boot.{suffix}"
+    data = bytearray(Path(f"build/GEOS.{suffix}").read_bytes())
     if choice == 5:
         # A compatible SERIAL revision with different final padding.
         tail = Path("build/input/SERIAL.cvt").read_bytes()[508+254:]
@@ -24,11 +25,17 @@ def exercise(model, choice, switches):
     commands = ["break $d90a", "g", "delete", "> $ae 08", launch_key(),
                 f'break ${labels["setupWait"]:04x}', "g", "delete",
                 f'> ${labels["inputChoice"]:04x} {choice:02x}', setup_return(),
-                "break $c2f6", "g", "delete"]
+                # DeskTop reaches $3510 only after locating Preferences.
+                "break $3510", "g", "delete", "break $c2f6", "g", "delete"]
     # DeskTop reads at most 18 directory pages, even on a 1581.
     directory = work/f"{model}-directory.bin"
     directory.unlink(missing_ok=True)
-    commands += ["bank ram", f'bsave "{directory}" 0 $6d00 $7eff', "bank default"]
+    palette = work/f"{model}-pad.bin"
+    palette.unlink(missing_ok=True)
+    commands += ["break $c2f6", "ignore 1 120", "g", "delete",
+                 f'screenshot "{work}/{model}.png" 2', "bank ram",
+                 f'bsave "{directory}" 0 $6d00 $7eff',
+                 f'bsave "{palette}" 0 $fb6e $fb7f', "bank default"]
     checks = []
     for i, index in enumerate([choice]+switches):
         if i:
@@ -47,6 +54,8 @@ def exercise(model, choice, switches):
              "-drive8type", str(model), "-drive8truedrive", "-8", disk.resolve(), "-drive9type", "0",
              "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "200000000"],
             stdout=log, stderr=STDOUT, check=True, timeout=120)
+    # DeskTop copies the 18 pad colors from Pad Color Pref into RAM.
+    assert palette.read_bytes() == bytes.fromhex("7d2721314138323536383844342432323224")
     pages = directory.read_bytes()
     visible = []
     for offset in range(0, len(pages), 256):
@@ -55,7 +64,7 @@ def exercise(model, choice, switches):
                        for i in range(2, 256, 32) if page[i])
         if not page[0]:
             break
-    manifest = Path(f"build/GEOS.D{model%100}.tsv").read_text().splitlines()[1:]
+    manifest = Path(f"build/GEOS.{suffix}.tsv").read_text().splitlines()[1:]
     assert visible == [line.split("\t")[2] for line in manifest], (model, visible)
     print(model, len(visible), "files in DeskTop directory OK")
     for path, index in checks:
@@ -68,5 +77,6 @@ def exercise(model, choice, switches):
         print(model, names[index], "DeskTop" if path != checks[0][0] else "startup", "OK")
 
 
+exercise(1541, 1, [])
 exercise(1581, 4, [1, 2, 3, 5, 0])
 exercise(1571, 5, [4])
