@@ -60,6 +60,16 @@ I tested counter wraparound and left-button transitions in py65 and the installe
 
 **Serial.** The driver uses $FD00–$FD03 with control $38 and command $01, as observed in the [Mouse Extension](https://plus4world.com/software/Mouse_Extension) 1.0p PRG at file offsets $0423–$0431. At 1200 baud with 7N1 a byte takes 7.5 ms. An IRQ handler accumulates signed deltas from three-byte Microsoft packets between GEOS samples. It chains other interrupts to $F7E2. DeskTop disables ACIA reception before replacing the driver. Synthetic py65 tests delivered individual bytes, injected an overrun and checked resynchronization, signed motion and button state.
 
+### YAPE and the 1351
+
+I reproduced a Windows access violation in YAPE 1.3.0 with `EnableSidCardMouse=1` and **1351 MOUSE** selected in GEOS. The emulator also exited with both RAM disk and cache disabled. Starting with the checkbox enabled and capturing the mouse early still triggered the crash.
+
+1. Before booting, open **Settings → Input setup** (**Alt+I**) and clear **Enable SID-card mouse grab**. For a launcher that generates `yape.ini`, use `EnableSidCardMouse=0`.
+2. Select **1351 MOUSE** in GEOS and boot. Wait for the disk icons.
+3. Reopen **Input setup**, enable the checkbox and click **OK**. Middle-click to capture the mouse. Clear the checkbox before restarting GEOS.
+
+I tested this sequence with a 1581 on A (D81), a 1551 on B (D64), 512 KiB Hannes, RAM1541 on C and 913 cache sectors. YAPE reached DeskTop and remained open after reporting mouse capture. I did not verify pointer movement. The [Plus/4 World notes for Ponk Reload 2026](https://plus4world.com/software/Ponk_Reload_2026) describe a similar workaround for YAPE 1.4.0.
+
 ## Three uses of POTX and POTY
 
 The Commodore [KoalaPad manual](https://www.atarimania.com/documents/Koala_Pad_Touch_Tablet_Owners_Manual.pdf#page=7) describes reading coordinates through the two SID potentiometer registers. The [GEnie archive](https://cbmfiles.com/genie/GEOSDriversListing.php) lists several GEOS versions. Its [KOALA PAD 1](https://cbmfiles.com/genie/geniefiles/GEOSDrivers/KOALAPAD-1.CVT) is a useful compatibility test. This 896-byte CVT is type 10 but targets $FE80. Its initial jumps differ from the local source build. Reject it on Plus/4 even though DeskTop recognizes the file type.

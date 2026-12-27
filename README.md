@@ -185,6 +185,7 @@ On Magic Cart, a fresh start without a usable `PC JOY` file assumes center (128,
 | No RAM disk slot | With all four drives occupied, use Hannes for caching. The RAM disk needs a free B, C or D. |
 | The mouse does not move | Select the matching GEOS driver with **I**. The [patched emulator](docs/input.md#launching-input-drivers) supplies the corresponding interface. |
 | An application asks for DeskTop | Insert the matching disk on any active drive. Use the patched DeskTop for four-drive support and a reliable exit to BASIC. |
+| YAPE closes when GEOS starts with the 1351 | In **Settings → Input setup** (**Alt+I**), leave **Enable SID-card mouse grab** off during boot. Select **1351 MOUSE** in GEOS. Once the DeskTop icons appear, enable the checkbox, click **OK** and middle-click to capture the mouse. [YAPE test details](docs/input.md#yape-and-the-1351) |
 | YAPE shows old files after a D81 swap | Disable the cache before using cloned images. In YAPE 1.3.0 I read stale data after replacing a D81 with an identical header. The same test passed in VICE 3.10. |
 | A disk still spins with caching on | GEOS checks disk headers. TCBM2SD and RAM disks bypass the cache. Disable caching when switching between images with identical headers that can change undetected. |
 
