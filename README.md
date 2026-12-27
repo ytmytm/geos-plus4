@@ -180,7 +180,7 @@ Run `make release-test` locally for the CPU, VICE and Magic Cart suites. Run `ma
 
 ## How four drives fit in 64 KiB
 
-The cartridge stores the disk drivers as shared parts. GEOS keeps four drive profiles and rebuilds just one 1746-byte driver in RAM when you switch drives. For example, the 1581 borrows 625 bytes of IEC code from the 1571. The drive itself already has its turbo program from startup.
+The cartridge stores the disk drivers as shared parts. GEOS keeps four drive profiles and rebuilds just one 1746-byte driver in RAM when you switch drives. For example, the 1581 shares 625 identical bytes with the 1571 and reuses two more pages with small corrections. The drive itself already has its turbo program from startup.
 
 [Four drives, one active disk driver](docs/architecture.md) compares this design with GEOS 64 and its REU, maps the parts in each ROM and follows a switch from a 1541 on B to a 1581 on D.
 

@@ -141,7 +141,7 @@ ROM capacity leaves the active $9000 code limit at 1746 bytes. Startup and SetDe
 
 ### Sharing transport and packing startup code
 
-The 1581 installer copies $904C–$92BC from the 1571 image. The build compares all 625 bytes of that range in the independently assembled overlays. The split copy costs 21 extra bytes, saving 604. SetDevice still restores the full overlay directly from ROM.
+The 1581 installer copies $904C–$92BC from the 1571 image. The build compares all 625 bytes of that range in the independently assembled overlays. I also copy $92DA–$94D9 from the 1571 to $92BD–$94BC and generate corrections for 36 differing bytes. That saves another 332 bytes. SetDevice still restores the full overlay directly from ROM.
 
 The first ld65 pass omits the startup SFX and emits build/prelink.bin.boot.prg with a two-byte $0B00 load address for Exomizer. The final link includes both SFX images and must produce an identical build/geos.bin.boot.prg. These PRGs are build intermediates. The cartridge contains the compressed data. The keyboard menu and hardware probes run before unpacking.
 

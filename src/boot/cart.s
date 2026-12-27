@@ -950,15 +950,17 @@ end1571:
 .segment "IEC1581"
 install1581:
     ; Share the native IEC transport ($904C..$92BC) with the 1571.
-    ; Each destination byte is still written exactly once under ROM.
+    ; Relocate two more pages and correct the differing bytes below.
     ldx #0
 :   .repeat 2, page
         lda native71+$4c+page*$100,x
         sta $904c+page*$100,x
     .endrepeat
-    .repeat 4, page
-        lda fs81+page*$100,x
+    .repeat 2, page
+        lda native71+$2da+page*$100,x
         sta $92bd+page*$100,x
+        lda fs81+page*$100,x
+        sta $94bd+page*$100,x
     .endrepeat
     inx
     bne :-
@@ -973,14 +975,15 @@ install1581:
     dex
     bpl :-
     ldx #$15-1
-:   lda fs81+$400,x
+:   lda fs81+$200,x
     sta $96bd,x
     dex
     bpl :-
+    .include "../../build/native-fixups.inc"
     inx
     rts
 vectors81: .incbin "build/iec1581.overlay", 0, $4c
-fs81: .incbin "build/iec1581.overlay", $2bd
+fs81: .incbin "build/iec1581.overlay", $4bd
 .ifdef MAGIC
     .segment "UPLOAD"
 .endif

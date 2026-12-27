@@ -77,7 +77,7 @@ for model in ("1571", "1581"):
     start, size = segment("IEC"+model)
     packed = Path(f"build/iec{model}.overlay").read_bytes()
     if model == "1581":
-        packed = packed[:0x4c]+packed[0x2bd:]
+        packed = packed[:0x4c]+packed[0x4bd:]
     packed += Path(f"build/drive{model}.bin").read_bytes()
     assert rom[start:start+size].endswith(packed)
 start, shadow = segment("SHADOW")
