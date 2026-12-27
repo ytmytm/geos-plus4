@@ -19,7 +19,7 @@ The original release supported one or two 1551 drives and a joystick. These feat
 * **Keyboard setup and warm restart.** Setup detects drives, remembers your choices in RAM and starts after ten seconds. Press any key to take control. After a soft reset, GEOS can reuse the kernel and input driver in RAM.
 * **Seven input drivers.** Choose a joystick, keyboard, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. Calibrate the PC joystick in setup and switch drivers in DeskTop.
 * **[AUTO_EXEC](docs/rom.md#auto_exec) on the boot disk.** GEOS runs startup programs in directory order before DeskTop, including on Magic128. Use only trusted boot disks.
-* **Standard cartridge or [C264 Magic Cart](docs/rom.md#magic-cart).** Use a 32 KiB ROM in C0, C1 or C2. Magic64 and Magic128 include every startup input driver. Magic128 also loads DeskTop directly from ROM, even with a blank formatted disk.
+* **Cartridge options.** Use a 32 KiB ROM in C0, C1 or C2, or a [C264 Magic Cart](docs/rom.md#magic-cart) with 64 or 128 KiB of ROM.
 
 ### With a Hannes RAM expansion
 
@@ -28,6 +28,13 @@ The original release supported one or two 1551 drives and a joystick. These feat
 * **RAM disk and cache together.** On a 1 MiB machine, a RAM1581 leaves 220 cache sectors. With all four slots occupied by drives, the cache can use all 3420 sectors.
 * **Temporary storage for desk accessories.** GEOS can save application memory in the expansion while you use an accessory, avoiding a temporary swap file on disk.
 * **6502plus4 hardware.** I built separate [256 and 512 KiB ROMs](docs/hannes.md#6502plus4-512-kib-rom) for this board’s bank switching.
+
+### With Magic64 or Magic128
+
+Both cartridges include all seven input drivers in ROM, so you can select any of them at startup without loading a driver from disk. Neither requires a Hannes expansion.
+
+* **Magic64** loads `DESK TOP` from disk. Use the patched copy supplied on the boot disks.
+* **Magic128** also includes **DeskTop in ROM**. It loads directly from the cartridge at startup and when you exit an application. You still need a drive, but even a blank formatted disk is enough to start GEOS.
 
 ## Setup in pictures
 
