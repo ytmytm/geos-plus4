@@ -136,6 +136,9 @@ m[0x96d2:0x9800] = Path("build/common.bin").read_bytes()
 m[0x100:0x120] = bytes(range(32))
 buf = 0x80e7  # cross a page in the switched region
 m[10:12] = buf.to_bytes(2, "little")
+# Page 684 lies just beyond T35 S16 in the last RAM1541 bank.
+last_bank = mem.pages[6 if p6 or p70 else 2]
+spare = last_bank[0xf300:0xf400]
 sector = 0
 for track, count in enumerate([21]*17+[19]*7+[18]*6+[17]*5, 1):
     for index in range(count):
@@ -160,7 +163,9 @@ for track, count in enumerate([21]*17+[19]*7+[18]*6+[17]*5, 1):
 for track in (0, 36, 255):
     m[4:6] = bytes([track, 0])
     assert call(mem, 0xc21a, 0) == 2
+    assert call(mem, 0xc220, 0) == 2
 assert sector == 683
+assert last_bank[0xf300:0xf400] == spare
 print("RAM1541 all 683 addresses, boundary readback, verify and invalid sectors OK")
 
 if p6:
