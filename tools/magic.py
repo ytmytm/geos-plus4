@@ -17,7 +17,9 @@ if sys.argv[1] == "records":
     sys.exit()
 
 size = int(sys.argv[1])
-directory = embedded if size == 128 else build
+board = Path(sys.argv[2]) if len(sys.argv) > 2 else build
+suffix = f"-6502plus4-{sys.argv[3]}" if board != build else ""
+directory = board/"embedded" if size == 128 else board
 raw = (directory/"magic.raw").read_bytes()
 window, prefix = 0x4000, 0x500
 payload = window-prefix
@@ -29,7 +31,7 @@ labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in (directory/"magic.lbl").read_text().splitlines())}
 common = raw[:labels["__START_SIZE__"]].ljust(prefix, b"\xff")
 image = raw[:window]+b"".join(common+raw[i:i+payload] for i in range(window, len(raw), payload))
-(build/f"magic{size}.bin").write_bytes(image.ljust(size*1024, b"\xff"))
-if size == 64:
+(build/f"magic{size}{suffix}.bin").write_bytes(image.ljust(size*1024, b"\xff"))
+if size == 64 and not suffix:
     # VICE requires at least a 128 KiB raw image.
     (build/"magic64-vice.bin").write_bytes(image.ljust(131072, b"\xff"))

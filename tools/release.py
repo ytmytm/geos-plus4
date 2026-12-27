@@ -6,11 +6,14 @@ from shutil import copyfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 packages = {
-    "geos-plus4-rom32": {"geos.bin": 32768, "geos-6502plus4-256.bin": 32768, "geos-6502plus4-512.bin": 32768},
-    "geos-plus4-magic64": {"magic64.bin": 65536},
-    "geos-plus4-magic128": {"magic128.bin": 131072},
-    "geos-plus4-bootdisks": {"GEOS.D64": 174848, "GEOS.D71": 349696, "GEOS.D81": 819200},
+    f"geos-plus4-{package}": {
+        f"{stem}{suffix}.bin": size * 1024
+        for suffix in ("", "-6502plus4-256", "-6502plus4-512")
+    }
+    for package, stem, size in (("rom32", "geos", 32), ("magic64", "magic64", 64),
+                                ("magic128", "magic128", 128))
 }
+packages["geos-plus4-bootdisks"] = {"GEOS.D64": 174848, "GEOS.D71": 349696, "GEOS.D81": 819200}
 
 parser = ArgumentParser(description=__doc__)
 parser.add_argument("--stage", type=Path, help="release directory containing ci-artifacts/")

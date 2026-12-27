@@ -48,7 +48,7 @@ For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4** try **
 | `magic64.bin` · 64 KiB | Four-bank Magic Cart | Patched `DESK TOP` |
 | `magic128.bin` · 128 KiB | Eight-bank Magic Cart | A readable volume. Applications and documents can stay on disk. |
 
-If the 512 KiB build shows HANNES NONE or transfers fail, power off and try the 256 KiB version. I saw brief bitmap noise during RAM transfers on this board. With the standard mapping I saw memory corruption. Both Magic Cart builds use the standard Hannes mapping.
+If the 512 KiB build shows HANNES NONE or transfers fail, power off and try the 256 KiB version. I saw brief bitmap noise during RAM transfers on this board. With the standard mapping I saw memory corruption. Every ROM archive includes all three mappings. On a stock Plus/4 or standard Hannes, use the unsuffixed file. For Magic Cart on a 6502plus4, choose the matching suffix, for example `magic128-6502plus4-512.bin`. I tested the new Magic Cart variants in VICE only.
 
 All versions need a drive and the ROM must stay installed. [Magic Cart](docs/rom.md#magic-cart) uses the default bank register at `$FDFE`. Both sizes include every startup input driver.
 

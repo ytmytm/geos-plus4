@@ -63,7 +63,7 @@ The [standalone program](../src/tests/ram1541-stress.s) loads at $1001 and reloc
 
 #### 6502plus4 ROM
 
-On 6502plus4 I verified RAM1541 with **build/geos-6502plus4-256.bin** and RAM1571 with [the 512 KiB version](#6502plus4-512-kib-rom). I build both alongside geos.bin with `make pair`. All three images share boot disks and function keys. The alternate title reads **GEOS 6502PLUS4 SETUP**. Power off between ROMs to discard retained RAM disk state. The standard image and both Magic Cart builds use the original Hannes mapping.
+On 6502plus4 I verified RAM1541 with **build/geos-6502plus4-256.bin** and RAM1571 with [the 512 KiB version](#6502plus4-512-kib-rom). I build both alongside geos.bin with `make pair`. All three images share boot disks and function keys. The alternate title reads **GEOS 6502PLUS4 SETUP**. Power off between ROMs to discard retained RAM disk state. For all cartridge sizes I use the original Hannes mapping in unsuffixed images. On a 6502plus4, use the matching `-6502plus4-256` or `-6502plus4-512` image.
 
 **Hardware results.** On one 6502plus4 my RAM1541 stress test passed both full transfers with $7C–$7E and $7F as home. In the 18-row matrix I saw H only for the first three rows and 3PAGE. All four used $3C–$3E. Changing the return selector alone made no difference. Slow switching and a single selection per page also failed with P6 low. The test establishes a change in home RAM. The exact electrical cause is unknown.
 

@@ -95,12 +95,12 @@ endef
 
 # Link the startup payload at its execution addresses before compressing it.
 define build_rom
-	ca65 $(2) --bin-include-dir $(1) --bin-include-dir build --bin-include-dir "$(GEOS_BIN)" -D PRELINK src/boot/cart.s -o $(1)/prelink.o
+	ca65 $(2) --bin-include-dir $(1) $(if $(7),--bin-include-dir $(7)) --bin-include-dir build --bin-include-dir "$(GEOS_BIN)" -D PRELINK src/boot/cart.s -o $(1)/prelink.o
 	ld65 -C src/boot/$(3).cfg $(1)/prelink.o -o $(1)/prelink.bin
 	exomizer sfx 0x1360 -t4 -n -q -s "lda #0 sta 65286" -o $(1)/system.prg \
 		$(4)/cart-boot.bin "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
 		build/common.prg $(1)/prelink.bin.boot.prg
-	ca65 $(2) --bin-include-dir $(1) --bin-include-dir build --bin-include-dir "$(GEOS_BIN)" src/boot/cart.s -o $(5).o
+	ca65 $(2) --bin-include-dir $(1) $(if $(7),--bin-include-dir $(7)) --bin-include-dir build --bin-include-dir "$(GEOS_BIN)" src/boot/cart.s -o $(5).o
 	ld65 -C src/boot/$(3).cfg $(5).o -o $(6) -m $(5).map -Ln $(5).lbl
 	cmp $(1)/prelink.bin.boot.prg $(6).boot.prg
 endef
@@ -126,8 +126,20 @@ magic128: cart desktop-rebuild
 	$(call build_rom,build/embedded,-D MAGIC -D EMBEDDED,magic,build/embedded,build/embedded/magic,build/embedded/magic.raw)
 	python3 tools/magic.py 128
 
-magiccart: magic64 magic128
-	sha256sum build/magic64.bin build/magic128.bin > build/magic.sha256
+# Keep each board's RAM overlays and kernel ahead of the stock build in ca65's search path.
+define magic_board
+	mkdir -p $(1)/compact $(1)/embedded
+	$(call build_rom,$(1)/compact,-D MAGIC $(2),magic,$(1),$(1)/magic,$(1)/magic.raw,$(1))
+	python3 tools/magic.py 64 $(1) $(3)
+	$(call build_kernel,$(1)/embedded,-D EMBEDDED $(2))
+	$(call build_rom,$(1)/embedded,-D MAGIC -D EMBEDDED $(2),magic,$(1)/embedded,$(1)/embedded/magic,$(1)/embedded/magic.raw,$(1))
+	python3 tools/magic.py 128 $(1) $(3)
+endef
+
+magiccart: magic64 magic128 cart-6502plus4 cart-6502plus4-512
+	$(call magic_board,build/p6,-D HANNES_P6,256)
+	$(call magic_board,build/p70,-D HANNES_70,512)
+	sha256sum $(foreach size,64 128,build/magic$(size).bin build/magic$(size)-6502plus4-256.bin build/magic$(size)-6502plus4-512.bin) > build/magic.sha256
 
 .PHONY: release
 release: pair magiccart
@@ -528,7 +540,7 @@ help:
 	@printf '%s\n' \
 		'GEOS Plus/4   make <target>' \
 		'  pair          Build all three 32 KiB ROMs and D64, D71 and D81 boot images' \
-		'  release       Package five ROMs and the boot disks in build/release/assets' \
+		'  release       Package nine ROMs and the boot disks in build/release/assets' \
 		'  release-test  Run local CPU, VICE and Magic Cart suites' \
 		'  cart          Build build/geos.bin only' \
 		'  fetch         Cache verified optional emulator downloads for offline use' \

@@ -45,7 +45,7 @@ GEOS and Parobek both call $FF49 through $FCFA. In the VICE 317053-01 ROM I trac
 
 The [C264 Magic Cart](https://github.com/msolajic/c264-magic-cart#hardware-description) exposes a single 16 KiB C1LO window at $8000–$BFFF. This build requires four consecutive banks starting at bank 0, reset to bank 0 and the default bank register at $FDFE. Other jumper settings require a different build. It uses the same boot disks and needs no Hannes memory.
 
-* Run `make magiccart pair` for both ROMs and the shared disks. Verify with `sha256sum -c build/magic.sha256 build/pair.sha256`. Keep the cartridge installed during use.
+* Run `make magiccart pair` for both Magic Cart sizes, all three memory mappings and the shared disks. Each size has an unsuffixed Hannes image and two variants ending in `-6502plus4-256.bin` or `-6502plus4-512.bin`. Verify with `sha256sum -c build/magic.sha256 build/pair.sha256`. Keep the cartridge installed during use.
 * **Magic64** (`build/magic64.bin`) uses four banks. It needs the paired DESK TOP on disk. For xplus4 3.10, `make magic MAGIC=64` selects `magic64-vice.bin`, the same image padded to the emulator's 128 KiB minimum.
 * **Magic128** (`build/magic128.bin`, eight banks for a 27C010) contains DeskTop. It needs a drive and a readable volume. An empty formatted D64 is sufficient. On TCBM2SD and Pi1551, mount the image before starting the ROM.
 * Run `make magic` for Magic128 with joystick and 1541 A. Interactive profiles accept either size, for example `make mouse1351-hannes-256k DRIVES=max MAGIC=128`. The older `MAGIC=1` selects 128. Press **F2**, then **Return** or enter `SYS1578`.
