@@ -30,7 +30,7 @@ cacheOption:  .byte "S    CACHE"
 sectorsText:  .byte " SECTORS "
 inputOption:  .byte "I    INPUT"
 calLabel:     .byte "K    CALIBRATE"
-ramNames: .byte "OFF       ","RAM1541 ","RAM1571 ","RAM1581 "
+ramOff: .byte "OFF       "
 memoryNames: .byte "NONE    ","256 KB  ","1024 KB ","512 KB  "
 capacities: .byte "3420","2737","2054","220 ","684 ","1596","913 ","230 ","OFF ","N/A "
 models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581  "
@@ -273,28 +273,34 @@ model:
     beq commonOptions
     ; OFF occupies the full field. Active drives start with the slot letter.
     ldx #0
-    ldy #0
     lda ramUnit
-    beq copyRamName
+    bne activeRam
+:   lda ramOff,x
+    sta screen+40*13+20,x
+    inx
+    cpx #10
+    bne :-
+    beq showCache
+activeRam:
     sec
     sbc #7
     sta screen+40*13+20
-    lda #' '
-    sta screen+40*13+21
-    ldx #2
+    ldx #1
     lda ramChoice
     asl
     asl
     asl
-    ora #2
     tay
 copyRamName:
-    lda ramNames,y
+    lda models+5*8,y
     sta screen+40*13+20,x
     iny
     inx
-    cpx #10
+    cpx #9
     bne copyRamName
+    lda #32
+    sta screen+40*13+29
+showCache:
     ldx #3
 :   lda cacheSize,x
     sta screen+40*11+20,x

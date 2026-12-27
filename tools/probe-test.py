@@ -117,7 +117,7 @@ def identify(status, profile):
     cpu.pc = labels["matchIEC"]
     cpu.memory[0x800:0x800+len(status)] = status
     cpu.stPushWord(0x3fff)
-    for _ in range(500):
+    for _ in range(1500):  # Scan the entire packed DOS banner table.
         if cpu.pc == 0x4000:
             assert cpu.a == profile, (status, cpu.a)
             return

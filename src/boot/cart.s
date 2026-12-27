@@ -654,52 +654,69 @@ serialOnly:
     jsr readStatus
 .export matchIEC
 matchIEC:
-.macro match signature, length, kind
-    .local loop, next
-    ldx #length-1
-loop:
-    lda $0800,x
-    cmp signature,x
-    bne next
+    ; SD2IEC has a version suffix. Physical DOS banners must match
+    ; the complete reply, including the final status and terminator.
+    ldx #doubleSide-sdBanner-1
+:   lda $0800,x
+    cmp sdBanner,x
+    bne physicalBanner
     dex
-    bpl loop
-.if kind = PROFILE_SD2IEC
+    bpl :-
     jmp mountedImage
-.else
-    lda #kind
-    rts
-.endif
-next:
-.endmacro
-    match sdBanner, banner-sdBanner, PROFILE_SD2IEC
-    match banner, banner71-banner, PROFILE_1541
-    match banner71, banner81-banner71, PROFILE_1571
-    match banner81, doubleSide-banner81, PROFILE_1581
-    jmp matchJiffy
+physicalBanner:
+    ldy #0
+nextBanner:
+    ldx #0
+compareBanner:
+    lda banners,y
+    iny
+    cmp #$10
+    bcc checkSuffix
+    cmp $0800,x
+    bne skipBanner
+    inx
+    bne compareBanner
+skipBanner:
+    lda banners,y
+    iny
+    cmp #$10
+    bcs skipBanner
+    lda banners,y
+    bne nextBanner
 noMatch:
     lda #0
     rts
+checkSuffix:
+    pha
+    ldy #0
+:   lda suffix,y
+    cmp $0800,x
+    bne badSuffix
+    inx
+    iny
+    cpy #7
+    bne :-
+    pla
+    rts
+badSuffix:
+    pla
+    bne noMatch
+suffix: .byte ",00,00",0
 sdBanner: .byte "73,SD2IEC V"
-banner: .byte "73,CBM DOS V2.6 1541,00,00",0
-banner71: .byte "73,CBM DOS V3.0 1571,00,00",0
-banner81: .byte "73,COPYRIGHT CBM DOS V10 1581,00,00",0
 doubleSide: .byte "U0>M1"
     .include "../hannes/hannes-probe.s"
     .include "../hannes/ram-init.s"
     .segment "MENU"
-; Match complete channel 15 replies before allowing drive RAM uploads.
-; MENU is already staged here and has more room than the low probe area.
-matchJiffy:
-    match jiffy41, jiffy71-jiffy41, PROFILE_1541
-    match jiffy71, jiffy81-jiffy71, PROFILE_1571
-    match jiffy81, jiffyEnd-jiffy81, PROFILE_1581
-    lda #0
-    rts
-jiffy41: .byte "73,JIFFYDOS 5.0 1541,00,00",0
-jiffy71: .byte "73,JIFFYDOS 6.0 1571,00,00",0
-jiffy81: .byte "73,(C) 1989 JIFFYDOS 6.0 1581,00,00",0
-jiffyEnd:
-
+    ; A profile below $10 terminates each printable DOS banner.
+banners:
+    .byte "73,CBM DOS V2.6 1541", PROFILE_1541
+    .byte "73,CBM DOS V3.0 1571", PROFILE_1571
+    .byte "73,COPYRIGHT CBM DOS V10 1581", PROFILE_1581
+    .byte "73,JIFFYDOS 5.0 1541", PROFILE_1541
+    .byte "73,JIFFYDOS 6.0 1571", PROFILE_1571
+    .byte "73,(C) 1989 JIFFYDOS 6.0 1581", PROFILE_1581
+    .byte 0
+    .assert *-banners <= 256, error, "DOS banner index"
 ; SD2IEC G-P with no argument returns the current partition. The first
 ; two bytes distinguish mounted images from DOS status text and FAT/DNP.
     .export mountedImage, openStatus
