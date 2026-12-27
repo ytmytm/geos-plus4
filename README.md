@@ -17,7 +17,7 @@ The original release supported one or two 1551 drives and a joystick. These feat
 * **1551, Pi1551 and TCBM2SD.** Use either parallel port (#8 or #9) and mix devices. Mount the image before starting GEOS.
 * **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with the [GEOS fastloader](docs/drivers.md#sd2iec-compatibility) in stock firmware. I tested this in simulation.
 * **Keyboard setup and warm restart.** Setup detects drives, remembers your choices in RAM and starts after ten seconds. Press any key to take control. After a soft reset, GEOS can reuse the kernel and input driver in RAM.
-* **Seven input drivers.** Choose a joystick, keyboard, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. Calibrate the PC joystick in setup and switch drivers in DeskTop.
+* **Seven input drivers.** Choose a joystick, keyboard, 1351 mouse, KoalaPad, analog PC joystick, [Amiga mouse](#what-does-nst-mean) or serial mouse. Calibrate the PC joystick in setup and switch drivers in DeskTop.
 * **[AUTO_EXEC](docs/rom.md#auto_exec) on the boot disk.** GEOS runs startup programs in directory order before DeskTop, including on Magic128. Use only trusted boot disks.
 * **Cartridge options.** Use a 32 KiB ROM in C0, C1 or C2, or a [C264 Magic Cart](docs/rom.md#magic-cart) with 64 or 128 KiB of ROM.
 
@@ -140,10 +140,18 @@ To switch while GEOS is running, open a disk containing the driver and choose **
 | **1351 MOUSE** | Commodore 1351 in proportional mode on the SID cartridge | Move the mouse to move the pointer. Click or drag with the left button. |
 | **KOALAPAD** | KoalaPad on the SID cartridge | Touch a point on the pad to jump to the corresponding screen position. Lift the stylus to leave the pointer there. Use the first button to click. |
 | **PC JOY** | Passive analog PC gameport joystick through the [adapter below](#pc-joy-wiring-and-calibration) | Push gently for fine positioning or farther for speed. Center the stick to stop. **FIRE 1** clicks. |
-| **AMIGA MOUSE** | Amiga mouse or compatible adapter in Amiga mode on the NST Audio Extension | The driver reads the NST movement counters. Use the left button to click or drag. No ACIA is needed. |
-| **SERIAL MOUSE** | Microsoft-compatible serial mouse via a [user-port RS-232 level converter](docs/input.md#which-hardware-can-supply-motion) and 6551 ACIA | Use Microsoft mode at 1200 baud, 7N1. The left button clicks and drags. No SID is needed. |
+| **AMIGA MOUSE** | Amiga mouse or adapter in Amiga mode on a [compatible audio card](#what-does-nst-mean) | Plug it into the card’s nine-pin port. Use the left button to click or drag. No ACIA is needed. |
+| **SERIAL MOUSE** | Microsoft-compatible serial mouse via a [user-port RS-232 level converter](https://plus4world.com/dl/forum/20161227_Plus4_RS232mouse_documentation_V2.pdf) and 6551 ACIA | Use Microsoft mode at 1200 baud, 7N1. The left button clicks and drags. No SID is needed. |
 
-The **SID** drivers need a cartridge with a nine-pin port wired for both analog axes and buttons. Setup checks for a SID at `$FD40` and an ACIA at `$FD00`. It cannot tell which device is plugged in. The **NST** driver uses separate registers at `$FD81–$FD83`.
+The **SID** drivers need a cartridge with a nine-pin port wired for both analog axes and buttons. Setup checks for a SID at `$FD40` and an ACIA at `$FD00`. It cannot tell which device is plugged in.
+
+#### What does NST mean?
+
+**AMIGA MOUSE (NST)** refers to the mouse interface on a Plus/4 sound card. NST stands for [New System Technology](https://plus4world.com/groups/NST/1), the group behind the name. BSZ designed both [NST’s Audio Extension V2.0 (NAE)](https://plus4world.com/hardware/NSTs_Audio_Extension_V2_0) and its successor, [C264’s Audio Extension (CAE)](https://plus4world.com/hardware/C264s_Audio_Extension). Both links show the hardware on Plus/4 World.
+
+The two mice use the same socket on these cards. Choose **1351 MOUSE** for a proportional Commodore 1351. Choose **AMIGA MOUSE** for an Amiga mouse or a USB adapter set to Amiga mode. The card counts Amiga mouse movement in hardware. A SID card with only paddle inputs lacks those counters. The [default card settings](docs/input.md#amiga-and-serial-mouse-drivers) support movement and left clicks.
+
+For examples of mice and adapters, see [Mouse Extension](https://plus4world.com/software/Mouse_Extension) and the [Plus/4 World discussion](https://plus4world.com/forum/49321). GEOS includes its own drivers. You can skip installing Mouse Extension.
 
 ### PC Joy wiring and calibration
 

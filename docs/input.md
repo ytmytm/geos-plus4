@@ -40,19 +40,23 @@ The name `inputVector` is easy to misread. At $F792 the event dispatcher checks 
 
 ## Which hardware can supply motion?
 
-[Mouse Extension 1.1](https://plus4world.powweb.com/software/Mouse_Extension) and its [development thread](https://plus4world.powweb.com/forum/49321) document working Plus/4 hardware and discuss GEOS. I found no ready-to-load GEOS Plus/4 driver there. The utility's RAM version occupies $F270–$FADE inside the GEOS kernel. Its serial code also uses $03F7–$0436 and $07CD–$07D8. Use the protocol information without installing its interrupt handler or cursor renderer.
+[Mouse Extension 1.1](https://plus4world.com/software/Mouse_Extension) and its [development thread](https://plus4world.com/forum/49321) document working Plus/4 hardware and discuss GEOS. I found no ready-to-load GEOS Plus/4 driver there. The utility's RAM version occupies $F270–$FADE inside the GEOS kernel. Its serial code also uses $03F7–$0436 and $07CD–$07D8. Use the protocol information without installing its interrupt handler or cursor renderer.
 
-| Device | Interface and evidence | GEOS experiment |
+| Setup choice | Hardware path | What the GEOS driver reads |
 |---|---|---|
-| PC serial mouse | Plus/4 user port, built-in ACIA and [RS-232 level converter](https://plus4world.powweb.com/dl/forum/20161227_Plus4_RS232mouse_documentation_V2.pdf). No SID required. Tested by the Mouse Extension author. | Measure receive overruns and packet recovery during disk transfers with interrupts masked. |
-| Commodore 1351 in proportional mode | A card exposing SID POTX/POTY and button lines, such as NST Audio Extension. The release notes flag right-click uncertainty on other cards. | Start with one known card. Check both axes, wraparound and the actual button mapping. Test with both TCBM addresses active. |
-| Amiga mouse or compatible USB adapter | NST Audio Extension. The author tested a TIKUS adapter in Amiga mode. Atari mode is listed as tentative. | Verify card-specific counters and button reads separately from the 1351 path. |
+| 1351 MOUSE (SID) | A proportional 1351 on a SID cartridge with a wired C64-style control port | Changes in POTX and POTY at $FD59 and $FD5A, plus the button at $FD80 |
+| AMIGA MOUSE (NST) | An Amiga mouse on the audio card’s control port, or a converter that outputs Amiga mouse signals | Two hardware position counters at $FD82 and $FD83, plus the button at $FD81 |
+| SERIAL MOUSE (ACIA) | A Microsoft-compatible serial mouse on the Plus/4 user port through an [RS-232 level converter](https://plus4world.com/dl/forum/20161227_Plus4_RS232mouse_documentation_V2.pdf) | Serial packets received by the 6551 ACIA at $FD00–$FD03 |
 
 ### Amiga and serial mouse drivers
 
 The [input driver builds](#keyboard-only-startup) share the same 368-byte slot. I checked the device interfaces with synthetic input in py65 and then tested the installed drivers in [patched xplus4](#private-xplus4-for-sid-input).
 
-**Amiga.** The [NAE/CAE register manual](https://bsz.amigaspirit.hu/nae/CAE_NAE_SIDcard-20210926-En.pdf#page=12) describes wrapping eight-bit counters at $FD82 and $FD83. The driver assumes Amiga mode, reads the left button at $FD81 bit 4 and subtracts successive samples with Y increasing downwards. In synthetic py65 tests both counters crossed zero and left-button transitions reached mouseData.
+**Identifying the card.** NST stands for [New System Technology](https://plus4world.com/groups/NST/1). The setup label refers to the interface BSZ designed for [NST’s Audio Extension V2.0 (NAE)](https://plus4world.com/hardware/NSTs_Audio_Extension_V2_0). The newer [C264’s Audio Extension (CAE)](https://plus4world.com/hardware/C264s_Audio_Extension) implements the same mouse registers. The links include board photos. Look for the nine-pin C64-style joystick connector on the card. The mouse plugs in there, leaving the Plus/4 joystick sockets free.
+
+**Amiga.** The [NAE/CAE register manual](https://bsz.amigaspirit.hu/nae/CAE_NAE_SIDcard-20210926-En.pdf#page=12) distinguishes the card’s mouse type from its port mode. Leave the card at its default setting ($A0, Amiga type and analog mode). The X and Y counters still run in analog mode, and bit 4 of $FD81 still reports the left button. Digital mode makes the other buttons available and changes what the SID paddle registers return. GEOS only uses the left button. If you have a switchable USB adapter, select Amiga output on the adapter.
+
+I tested counter wraparound and left-button transitions in py65 and the installed driver in patched xplus4. The physical adapter examples on [Plus/4 World](https://plus4world.com/software/Mouse_Extension) come from the separate Mouse Extension project. I have yet to test the GEOS driver on a physical NAE or CAE.
 
 **Serial.** The driver uses $FD00–$FD03 with control $38 and command $01, as observed in the [Mouse Extension](https://plus4world.com/software/Mouse_Extension) 1.0p PRG at file offsets $0423–$0431. At 1200 baud with 7N1 a byte takes 7.5 ms. An IRQ handler accumulates signed deltas from three-byte Microsoft packets between GEOS samples. It chains other interrupts to $F7E2. DeskTop disables ACIA reception before replacing the driver. Synthetic py65 tests delivered individual bytes, injected an overrun and checked resynchronization, signed motion and button state.
 
