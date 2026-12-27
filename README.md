@@ -18,6 +18,7 @@ The original release supported one or two 1551 drives and a joystick. These feat
 * **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with the [GEOS fastloader](docs/drivers.md#sd2iec-compatibility) in stock firmware. I tested this in simulation.
 * **Keyboard setup and warm restart.** Setup detects drives, remembers your choices in RAM and starts after ten seconds. Press any key to take control. After a soft reset, GEOS can reuse the kernel and input driver in RAM.
 * **Seven input drivers.** Choose a joystick, keyboard, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. Calibrate the PC joystick in setup and switch drivers in DeskTop.
+* **[AUTO_EXEC](docs/rom.md#auto_exec) on the boot disk.** GEOS runs startup programs in directory order before DeskTop, including on Magic128. Use only trusted boot disks.
 * **Standard cartridge or [C264 Magic Cart](docs/rom.md#magic-cart).** Use a 32 KiB ROM in C0, C1 or C2. Magic64 and Magic128 include every startup input driver. Magic128 also loads DeskTop directly from ROM, even with a blank formatted disk.
 
 ### With a Hannes RAM expansion

@@ -88,7 +88,7 @@ define build_kernel
 	ca65 $(2) --bin-include-dir "$(GEOS_BIN)" src/kernel/kernel.s -o $(1)/desktop.o
 	ld65 -C src/kernel/kernel.cfg $(1)/desktop.o -o $(1)/high.prg -m $(1)/desktop.map -Ln $(1)/desktop.lbl
 	ca65 $(2) src/boot/cart-boot.s -o $(1)/cart-boot.o
-	ld65 -C reference/geos/geosboot.cfg $(1)/cart-boot.o -o $(1)/cart-boot.bin -m $(1)/cart-boot.map
+	ld65 -C src/boot/cart-boot.cfg $(1)/cart-boot.o -o $(1)/cart-boot.bin -m $(1)/cart-boot.map
 	python3 tools/kernel-image.py $(1)
 	exomizer sfx 0x0700 -t4 -Di_load_addr=8193 -n -q -o $(1)/resident-sfx.prg $(1)/resident.prg
 endef
@@ -98,7 +98,7 @@ define build_rom
 	ca65 $(2) --bin-include-dir $(1) $(if $(7),--bin-include-dir $(7)) --bin-include-dir build --bin-include-dir "$(GEOS_BIN)" -D PRELINK src/boot/cart.s -o $(1)/prelink.o
 	ld65 -C src/boot/$(3).cfg $(1)/prelink.o -o $(1)/prelink.bin
 	exomizer sfx 0x1360 -t4 -n -q -s "lda #0 sta 65286" -o $(1)/system.prg \
-		$(4)/cart-boot.bin "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
+		$(4)/cart-boot.bin $(4)/cart-boot.bin.auto.prg "$(GEOS_BIN)/geoskernal.8c00-8fff.prg" \
 		build/common.prg $(1)/prelink.bin.boot.prg
 	ca65 $(2) --bin-include-dir $(1) $(if $(7),--bin-include-dir $(7)) --bin-include-dir build --bin-include-dir "$(GEOS_BIN)" src/boot/cart.s -o $(5).o
 	ld65 -C src/boot/$(3).cfg $(5).o -o $(6) -m $(5).map -Ln $(5).lbl
@@ -376,6 +376,14 @@ file-test: pair
 	python3 tools/file-test.py "$(XPLUS4)" ram1
 	python3 tools/file-test.py "$(XPLUS4)" ram2
 	python3 tools/file-test.py "$(XPLUS4)" ram3
+
+.PHONY: autoexec-test
+autoexec-test: pair magic64 magic128 $(XPLUS4)
+	python3 tools/autoexec-test.py "$(XPLUS4)" D64
+	python3 tools/autoexec-test.py "$(XPLUS4)" D71
+	python3 tools/autoexec-test.py "$(XPLUS4)" D81
+	GEOS_TEST_MAGIC=64 python3 tools/autoexec-test.py "$(XPLUS4)" D64
+	GEOS_TEST_MAGIC=128 python3 tools/autoexec-test.py "$(XPLUS4)" D64
 
 .PHONY: boot-b-test
 boot-b-test: pair
