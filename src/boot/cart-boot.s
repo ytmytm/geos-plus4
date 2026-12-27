@@ -10,7 +10,10 @@ tedControl = $c31d+6        ; register table used by $C332
     lda #$2b
     sta tedControl
     jmp $0924
-    .incbin "build/boot.bin", 2+8, $b8-8
+    .incbin "build/boot.bin", 2+8, $1f-8
+    .assert * = $091f, lderror, "initial GEOS clock"
+    .byte 26, 12, 27, 19, 1   ; 2026-12-27 19:01, binary YY MM DD hh mm
+    .incbin "build/boot.bin", 2+$24, $b8-$24
     .assert * = $09b8, lderror, "reference i_PutString"
     jsr $0e00              ; validate and install the selected input driver
 .ifdef EMBEDDED

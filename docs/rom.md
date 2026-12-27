@@ -56,8 +56,8 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 
 | Bank and size | BIN payload offsets | Window addresses | Contents | Free tail in bytes |
 |---|---|---|---|---:|
-| 0, 64 | $0000–$26F0 | $8000–$A6F0 | Phoenix entry, bridge, probes, menu, startup SFX and services | 6415 |
-| 0, 128 | $0000–$2602 | $8000–$A602 | Includes DeskTop service | 6653 |
+| 0, 64 | $0000–$26F1 | $8000–$A6F1 | Phoenix entry, bridge, probes, menu, startup SFX and services | 6414 |
+| 0, 128 | $0000–$2603 | $8000–$A603 | Includes DeskTop service | 6652 |
 | 1, 64 | $4500–$71E3 | $8500–$B1E3 | Resident kernel SFX | 3612 |
 | 1, 128 | $4500–$71CA | $8500–$B1CA | Kernel with ROM EnterDeskTop | 3637 |
 | 2, both | $8500–$A342 | $8500–$A342 | ToBASIC, printer service and disk overlays | 7357 |
@@ -66,7 +66,7 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 | 5, 128 | $14500–$17E36 | $8500–$BE36 | Remaining 1742 bytes, file header and records 1–5 | 457 |
 | 6–7, 128 | $18000–$1FFFF | Two full banks | Unused, filled with $FF | 32768 |
 
-Free tails total 28098 bytes on Magic64 and 61586 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1068 or 1083 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
+Free tails total 28097 bytes on Magic64 and 61585 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1068 or 1083 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
 
 The first SFX runs from $100D and enters RESUME at $1360. Cold startup stages the bank 1 SFX at $2001. A verified warm restart skips that copy. The boot bridge and stack-page service call $800A. Bank 2 supplies the selected disk overlay at $9000–$96D1 in RAM beneath the window. The common tail at $96D2 stays intact. The service restores bank 0 and returns X=0 for stack restoration. The Hannes bank register at $FD16 is independent.
 
@@ -110,7 +110,7 @@ The loader blanks TED during staging and detection. Setup uses attributes at $60
 
 The [bridge](../src/boot/cart.s) installs the disk overlay after decompression. The [booter](../reference/geos/geosboot.s) clears $8000–$8BFF, initializes the built-in joystick and sets one default drive. The bridge redirects JSR SetDevice at $0994 to initDrives, which publishes all configured slots and selects the boot unit before OpenDisk at $09A6. The [input loader](input.md#keyboard-only-startup) runs at $0E00 after OpenDisk and before TED is enabled. It uses $1800–$196F for a retained candidate, a ROM copy or a bounded file read. DeskTop can overwrite this buffer once installation finishes.
 
-The [cartridge boot build](../src/boot/cart-boot.s) uses the obsolete disk reload entry at $0900–$0907 to set $C323 to $2B before jumping to $0924. Both screen initializations at $C332 now leave TED blank during the pattern fill and OpenDisk. The input and summary calls replace the credit call and string at $09B8–$09E7. The byte-checked reference build stays unchanged. After OpenDisk succeeds the loader installs the selected driver. On the standard ROM and Magic64 the [summary](../src/boot/summary.s) reads curDrive, displays the selected input and memory settings and lists A–D. The Cache field shows the shared capacity in sectors, OFF or N/A. Below the loading message, “Enhanced by YTM/Elysium in 2026” spans 243 pixels in the GEOS system font with BOLDON and OUTLINEON. PLAINTEXT restores the normal style. Magic128 skips the summary and calls $C3B6 directly to initialize the TED attributes while preserving the full 8000-byte $AA/$55 background. Its CONFIG segment at $1000–$106B holds only calibration code. On all builds the booter restores $3B at $C323, enables TED at $09C3, calls $0E03 to save any pending PC JOY calibration and starts the directory scan. With no startup programs, execution continues at $09E8 for GetFile or the Magic128 ROM loader. The screen fill at $C332 overwrites $6000, so that range cannot hold code needed during GetFile. The summary is disposable once loading starts.
+The [cartridge boot build](../src/boot/cart-boot.s) uses the obsolete disk reload entry at $0900–$0907 to set $C323 to $2B before jumping to $0924. Both screen initializations at $C332 now leave TED blank during the pattern fill and OpenDisk. The input and summary calls replace the credit call and string at $09B8–$09E7. I set the default clock to 2026-12-27 19:01 in the five bytes at $091F–$0923 (PRG offsets $0021–$0025). The booter copies them to $8516–$851A. The byte-checked reference build stays unchanged. After OpenDisk succeeds the loader installs the selected driver. On the standard ROM and Magic64 the [summary](../src/boot/summary.s) reads curDrive, displays the selected input and memory settings and lists A–D. The Cache field shows the shared capacity in sectors, OFF or N/A. Below the loading message, “Enhanced by YTM/Elysium in 2026” spans 243 pixels in the GEOS system font with BOLDON and OUTLINEON. PLAINTEXT restores the normal style. Magic128 skips the summary and calls $C3B6 directly to initialize the TED attributes while preserving the full 8000-byte $AA/$55 background. Its CONFIG segment at $1000–$106B holds only calibration code. On all builds the booter restores $3B at $C323, enables TED at $09C3, calls $0E03 to save any pending PC JOY calibration and starts the directory scan. With no startup programs, execution continues at $09E8 for GetFile or the Magic128 ROM loader. The screen fill at $C332 overwrites $6000, so that range cannot hold code needed during GetFile. The summary is disposable once loading starts.
 
 ### AUTO_EXEC
 
@@ -132,16 +132,16 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 | $8405–$84C6 | 194 | BRIDGE, runs at $0700–$07C1 |
 | $84C7–$8A3C | 1398 | PROBE, runs at $0A00–$0F75 |
 | $8A3D–$96C6 | 3210 | MENU, runs at $6800–$7489 |
-| $96C7–$A5C9 | 3843 | Startup SFX excluding the PRG header |
-| $A5CA–$D2AD | 11492 | Resident kernel SFX excluding the PRG header |
-| $D2AE–$D376 | 201 | ToBASIC and printer transfers |
-| $D377–$E12B | 3509 | Shared TCBM fragments, native U0 transport, installers and 500 bytes of TDISK |
-| $E12C–$E891 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
-| $E892–$F16E | 2269 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
-| $F16F–$F70E | 1440 | IEC 1581 installer, 609 host bytes and 575 drive bytes |
-| $F70F–$FAE3 | 981 | RAM disk installers, D64 and shared D71/D81 transport |
-| $FAE4–$FBF7 | 276 | SHADOW, bank installer and index initialization |
-| $FBF8–$FBFF | **8** | Unallocated |
+| $96C7–$A5C7 | 3841 | Startup SFX excluding the PRG header |
+| $A5C8–$D2AB | 11492 | Resident kernel SFX excluding the PRG header |
+| $D2AC–$D374 | 201 | ToBASIC and printer transfers |
+| $D375–$E129 | 3509 | Shared TCBM fragments, native U0 transport, installers and 500 bytes of TDISK |
+| $E12A–$E88F | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
+| $E890–$F16C | 2269 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
+| $F16D–$F70C | 1440 | IEC 1581 installer, 609 host bytes and 575 drive bytes |
+| $F70D–$FAE1 | 981 | RAM disk installers, D64 and shared D71/D81 transport |
+| $FAE2–$FBF5 | 276 | SHADOW, bank installer and index initialization |
+| $FBF6–$FBFF | **10** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -165,7 +165,7 @@ The first ld65 pass omits the startup SFX and emits build/prelink.bin.boot.prg w
 | $0797–$0861 | $1295–$135F | Padding to RESUME |
 | $0862–$0B35 | $1360–$1633 | RESUME verifies the resident kernel and restores the input area |
 
-The booter ends at $0A24. BOOTCFG has 460 bytes free through $17FF. The startup SFX stages at $1001–$1F03. The resident SFX stages at $2001–$4CE4 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 886 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
+The booter ends at $0A24. BOOTCFG has 460 bytes free through $17FF. The startup SFX stages at $1001–$1F01. The resident SFX stages at $2001–$4CE4 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 886 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
 
 The sprite collision fix costs 48 ROM bytes compared with 637442b. Run `make vlir` to check the stored fragments and unused ROM tail. See build/cart.map and build/desktop.map for ROM and resident addresses.
 

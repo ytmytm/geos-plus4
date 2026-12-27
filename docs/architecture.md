@@ -71,18 +71,18 @@ The following table uses **BIN offsets**, including the mirrored prefixes on Mag
 
 | Payload | geos.bin | Magic64 and Magic128 | Destination |
 |---|---|---|---|
-| ToBASIC and printer service | $52AE–$5376 | Bank 2 $8500–$85CB | ROM with temporary code in common RAM |
-| U0 native code and TCBM installers | $5377–$55A9 | Bank 2 $85CC–$87FE | $90A4 for the 265-byte transport. Installers run in ROM. |
-| TCBM2SD template | $55AA–$5B7B | Bank 2 $87FF–$8DD0 | $9000–$95D1 |
-| 1551 fragments | $5B7C–$5F37 | Bank 2 $8DD1–$918C | $9000, $926E and $95D2 |
-| IEC 1541 installer and spans | $612C–$64A9 | Bank 2 $918D–$950A | Three spans over the D64 template |
-| IEC 1571 installer and image | $6892–$6F93 | Bank 2 $950B–$9C0C | $9000–$96D1 |
-| IEC 1581 installer and spans | $716F–$74CF | Bank 2 $9C0D–$9F6D | Vectors and filesystem around the shared transport |
-| RAM disk installers and spans | $770F–$7AE3 | Bank 2 $9F6E–$A342 | D64 or native patches |
-| 1551 TDISK | $5F38–$612B | Bank 3 $C500–$C6F3 | $5C06, then drive $0400 |
-| 1541 server | $64AA–$6891 | Bank 3 $C6F4–$CADB | $5306, then drive $0300 |
-| 1571 server | $6F94–$716E | Bank 3 $CADC–$CCB6 | $4B06, then drive $0300 |
-| 1581 server | $74D0–$770E | Bank 3 $CCB7–$CEF5 | $7B06, then drive $0300 |
+| ToBASIC and printer service | $52AC–$5374 | Bank 2 $8500–$85CB | ROM with temporary code in common RAM |
+| U0 native code and TCBM installers | $5375–$55A7 | Bank 2 $85CC–$87FE | $90A4 for the 265-byte transport. Installers run in ROM. |
+| TCBM2SD template | $55A8–$5B79 | Bank 2 $87FF–$8DD0 | $9000–$95D1 |
+| 1551 fragments | $5B7A–$5F35 | Bank 2 $8DD1–$918C | $9000, $926E and $95D2 |
+| IEC 1541 installer and spans | $612A–$64A7 | Bank 2 $918D–$950A | Three spans over the D64 template |
+| IEC 1571 installer and image | $6890–$6F91 | Bank 2 $950B–$9C0C | $9000–$96D1 |
+| IEC 1581 installer and spans | $716D–$74CD | Bank 2 $9C0D–$9F6D | Vectors and filesystem around the shared transport |
+| RAM disk installers and spans | $770D–$7AE1 | Bank 2 $9F6E–$A342 | D64 or native patches |
+| 1551 TDISK | $5F36–$6129 | Bank 3 $C500–$C6F3 | $5C06, then drive $0400 |
+| 1541 server | $64A8–$688F | Bank 3 $C6F4–$CADB | $5306, then drive $0300 |
+| 1571 server | $6F92–$716C | Bank 3 $CADC–$CCB6 | $4B06, then drive $0300 |
+| 1581 server | $74CE–$770C | Bank 3 $CCB7–$CEF5 | $7B06, then drive $0300 |
 
 For example, the 1581 server starts at Magic file offset $CCB7. In bank 3 the Plus/4 reads it at $8CB7, stages it at $7B06 and uploads it to $0300 in the drive. The staging space can be reused after upload. Selecting that 1581 later only needs bank 2 for its host driver.
 
