@@ -193,25 +193,25 @@ for reply, profile in [(b"00", 0), (b"73", 0), (b"\x02\0", 0),
     assert cpu.pc == 0x4000 and cpu.a == profile, reply
 
 for profile in (13, 14, 15):
-    exercise([profile, 0, 0, 0], 3, 8, "S", 8, cache=684)
-exercise([13, 1, 0, 0], 3, 8, "S", 8, cache=684)
-for choice, size in enumerate((1596, 913, 230, 1596)):
+    exercise([profile, 0, 0, 0], 3, 8, "S", 8, cache=676)
+exercise([13, 1, 0, 0], 3, 8, "S", 8, cache=676)
+for choice, size in enumerate((1588, 905, 230, 1588)):
     exercise([1, 10, 0, 0], 7, 8, "S"+"R"*choice, 8, choice%3,
              10 if choice%3 else 0, size)
-for choice, size in enumerate((3420, 2737, 2054, 220, 3420)):
+for choice, size in enumerate((3412, 2729, 2054, 220, 3412)):
     exercise([1, 10, 0, 0], 15, 8, "S"+"R"*choice, 8, choice%4,
              10 if choice%4 else 0, size)
-exercise([1, 2, 0, 0], 15, 8, "SB", 9, cache=3420)
+exercise([1, 2, 0, 0], 15, 8, "SB", 9, cache=3412)
 exercise([1, 2, 0, 0], 3, 8, "SBSA", 8)
 exercise([1, 2, 0, 0], 3, 8, "SBR", 9, 1, 10, "N/A")
-exercise([1, 2, 0, 0], 3, 8, "STB", 9, cache=684)
-exercise([10, 1, 0, 0], 15, 8, "BSAR", 8, 1, 10, 2737)
+exercise([1, 2, 0, 0], 3, 8, "STB", 9, cache=676)
+exercise([10, 1, 0, 0], 15, 8, "BSAR", 8, 1, 10, 2729)
 exercise([1, 0, 0, 1], 0, 8, "SBR", 8, cache="N/A")
 exercise([1, 0, 0, 1], 3, 8, "IDR", 11, 1, 9, "N/A")
-exercise([3, 2, 1, 1], 3, 11, "IIBARS", 8, cache=684)
+exercise([3, 2, 1, 1], 3, 11, "IIBARS", 8, cache=676)
 exercise([3, 0, 0, 0], 3, 8, "S", 8, cache="N/A")
 exercise([0, 0, 1, 0], 0, 10, "IIIABDR", 10, cache="N/A")
-exercise([0, 2, 1, 0], 3, 9, "SRRB", 9, cache=684)
+exercise([0, 2, 1, 0], 3, 9, "SRRB", 9, cache=676)
 for n in range(8):
     exercise([1, 0, 0, 1], 0, 8, "I"*n, 8, cache="N/A")
 exercise([1, 0, 0, 1], 0, 8, " D", 11, cache="N/A")
@@ -280,7 +280,7 @@ def resume(changes, expect):
         assert bytes(m[0xbf40:0xfd00]) == high
 
 
-resume([0xc3cf, 0xcedb, 0xd617, 0xfb80, 0xfcff], "reuseKernel")
+resume([0xc209, 0xc20a, 0xceb0, 0xc3cf, 0xcedb, 0xd617, 0xfb80, 0xfcff], "reuseKernel")
 for address in (0xbf40, 0xc241, 0xfb3f):
     resume([address], "unpackKernel")
 print("Repaired kernel, input tail and fallback on unexpected RAM changes OK")

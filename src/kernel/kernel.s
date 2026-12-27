@@ -115,28 +115,29 @@ checkMinor:
 toBasic:
     sei
     jsr ExitTurbo
-    ldx #clearEnd-clearCode-1
-:   lda clearCode,x
-    sta APP_RAM,x
-    dex
-    bpl :-
-    jmp APP_RAM
-clearCode:
-    ldx #$c0
+    lda #CLEAR_KERNEL
+    jmp CALL_SERVICE
+
+    .assert * = PRINTER_GET_FILE, lderror, "printer GetFile entry"
+    lda r6L
+    cmp #<PrntFilename
+    bne diskFile
+    lda r6H
+    eor #>PrntFilename
+    ora r0L
+    bne diskFile
+    lda #FETCH_PRINTER
+    .assert *+1 = PRINTER_BANK, lderror, "printer selector"
     ldy #0
-    sty r0L
-    sty $ff06
-    tya
-page:
-    stx r0H
-:   sta (r0),y
-    iny
-    bne :-
-    inx
-    cpx #$fd
-    bcc page
-    jmp $fff6                ; STA $FF3E continues in system ROM at $FFF9
-clearEnd:
+    php
+    sei
+    jsr CALL_SERVICE
+    plp
+    ldx #0
+    rts
+diskFile:
+    jmp DISK_GET_FILE
+    .res $2b-(*-toBasic), $ea
     .assert *-toBasic = $cec1-$ce96, error, "ToBASIC size"
     .incbin "geoskernal.bf40-fcff.prg", 2+$cec1-$bf40, $ced8-$cec1
 

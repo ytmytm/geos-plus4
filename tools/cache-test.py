@@ -20,10 +20,11 @@ class Memory:
         self.home[0xb00:0xb00+len(payload)] = payload
         self.home[0xbf40:0xfd00] = high
         self.home[labels["cacheLayout"]] = layout
-        first = 0x70 if p70 else 0x3c if layout == 4 else 0x38 if layout >= 5 else 0x30
+        first = 0x70 if p70 else 0x3c if layout in (4, 8) else 0x38 if layout >= 5 else 0x30
         self.banks = {b: bytearray([0xcc])*65536 for b in range(first, control+1)}
         self.current = self.home
         self.visible = True
+        self.printer = False
 
     def __getitem__(self, addr):
         if self.visible and 0x8000 <= addr < 0xfc00:
@@ -32,7 +33,10 @@ class Memory:
 
     def __setitem__(self, addr, value):
         # No ROM transitions during cache operations, even for misses.
-        assert addr not in (0xff3e, 0xff3f)
+        if addr in (0xff3e, 0xff3f):
+            assert self.printer
+            self.visible = addr == 0xff3e
+            return
         if addr == 0xfd16:
             self.current = self.home if value == 255 or (p70 and value == 0x77) else self.banks[value]
         else:
@@ -80,6 +84,39 @@ def get(owner, sector, value):
     assert mem.home[0x5000:0x5100] == bytes([value])*256
 
 
+def printer(layout):
+    # Execute STORE_PRINTER through the stack bridge and fetch through
+    # GetFile. Verify every byte of the expansion outside the reservation.
+    mem.printer = True
+    m = mem.home
+    m[0x96d2:0x9800] = Path("build/common.prg").read_bytes()[2:]
+    m[0xff1d] = 0xcc
+    m[0x8100:0x8200] = header = bytes(range(256))
+    m[0x7900:0x7f40] = driver = bytes(i % 251 for i in range(1600))
+    banks = {key: data.copy() for key, data in mem.banks.items()}
+    start = 0xf400 if layout in (2, 3, 7, 8) else 0x1000
+    banks[min(banks)][start:start+1856] = header + driver
+    for pc in (0xcf48, 0xc208):
+        cpu = MPU(memory=mem, pc=pc)
+        cpu.sp = 0x98
+        cpu.stPushWord(0x3fff)
+        cpu.a, cpu.y = 0x3d, m[0xceb0]
+        m[2] = 0
+        m[14:16] = bytes.fromhex("65 84")
+        stack = m[0x100:0x141]
+        for _ in range(40000):
+            if cpu.pc == 0x4000:
+                break
+            cpu.step()
+        assert cpu.pc == 0x4000 and cpu.sp == 0x98
+        assert not mem.visible and mem.current is m and stack == m[0x100:0x141]
+        assert mem.banks == banks
+        if pc == 0xcf48:
+            m[0x7900:0x8200] = bytes(0x900)
+    assert cpu.x == 0 and m[0x8100:0x8200] == header and m[0x7900:0x7f40] == driver
+    mem.printer = False
+
+
 def accessory(layout):
     bank = mem.banks[control-3 if layout in (1, 6) else control]
     data = bytes(range(256))*3
@@ -100,7 +137,13 @@ def accessory(layout):
     access(1, 0, 0x80)
 
 
-for layout, capacity in [(5, 1596), (6, 913), (7, 230), *enumerate((3420, 2737, 2054, 220, 684))]:
+if not p70:
+    mem = Memory(8)
+    call(labels["installCache"])
+    mem.visible = False
+    printer(8)
+
+for layout, capacity in [(5, 1588), (6, 905), (7, 230), *enumerate((3412, 2729, 2054, 220, 676))]:
     if p70 and layout < 5:
         break
     mem = Memory(layout)
@@ -114,7 +157,10 @@ for layout, capacity in [(5, 1596), (6, 913), (7, 230), *enumerate((3420, 2737, 
         pool = pool[:-684] + pool[-1:]
     elif layout in (2, 3, 7):
         pool = pool[-capacity:]
+    if layout not in (2, 3, 7):
+        pool = pool[8:]  # The first eight pages hold the printer and its header.
     assert pages == set(pool) and len(pages) == capacity
+    printer(layout)
     accessory(layout)
     print(capacity, "shared pages, RAM disk excluded")
 
@@ -125,7 +171,7 @@ if p70:
 # B and C have the same T/S as A. A reset on C must spare both A and D.
 for owner in range(4):
     put(owner, 0, owner+1)
-for sector in range(1, 681):
+for sector in range(1, 673):
     put(0, sector, sector % 255 + 1)
 get(0, 0, 1)
 put(3, 1, 23)
@@ -143,7 +189,7 @@ for _ in range(2):
     assert not access(0, 350, 0x98)
     assert mem.home[0x5000:0x5100] == bytes([23])*256
     assert sum(b[0xf8f4] for b in mem.banks.values()) == 1
-    assert sum(sum(b[0xf700:0xf710]) for b in mem.banks.values()) == 683
+    assert sum(sum(b[0xf700:0xf710]) for b in mem.banks.values()) == 675
 get(0, 351, 351 % 255 + 1)
 put(0, 350, 42)
 get(0, 350, 42)
@@ -154,7 +200,7 @@ put(0, 0, 1)
 accessory(4)
 get(0, 0, 1)
 assert not access(0, 0, 0x80)
-assert not access(0, 680)
+assert not access(0, 672)
 get(2, 0, 75)
 get(3, 0, 4)
 print("Shared LRU promotion, cross-bank eviction, scoped invalidation and ROM-free transfers OK")

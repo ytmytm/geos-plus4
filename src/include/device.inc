@@ -63,3 +63,11 @@ SHADOW_ENTRY = $f400
 ; DeskTop saves these four bytes with the destination BAM during VLIR copy.
 NATIVE_STATE = $96ce
 NATIVE_SIZE = 4
+
+; Printer selection arms the GetFile vector after a complete transfer.
+DISK_GET_FILE = $d419
+PRINTER_GET_FILE = $ce9f
+PRINTER_BANK = $ceb0
+FETCH_PRINTER = $3c
+STORE_PRINTER = $3d
+CLEAR_KERNEL = $3e

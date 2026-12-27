@@ -298,9 +298,18 @@ execCommand:
     .word SD2IEC_EXEC
     .assert * <= $c000, lderror, "serial gateway must execute from low ROM"
 
+    .segment "DRIVERS"
+    .include "printer.inc"
+    .segment "START"
 switchDriver:
-    cmp #LOAD_DIALOG
-    bne :+
+    cmp #FETCH_PRINTER
+    bcc profileCommand
+    cmp #CLEAR_KERNEL
+    bcs :+
+    jmp printerTransfer
+:   bne :+
+    jmp clearKernel
+:
     ldx #$4c
 copyDialog:
     lda desktopDialog,x
@@ -310,7 +319,7 @@ copyDialog:
     LoadW r0, APP_RAM
     inx
     rts
-:
+profileCommand:
     cmp #PROFILE_T71A
     bcc :+
     cmp #PROFILE_T81B+1     ; IEC commands begin at $15 (C0)
@@ -1091,6 +1100,8 @@ installCache:
     ; The same code executes across bank switches. Each RAM disk uses
     ; only $1000..$F3FF, leaving code and index pages above the data.
     ldy cacheLayout
+    lda printerBanks,y
+    sta PRINTER_BANK
     cpy #8
     bcc :+
     rts
@@ -1104,10 +1115,12 @@ installBank:
     ldy cacheLayout
     lda #$10
     ldx cacheBank
+    cpx firstCacheBank
+    beq firstExtent
     cpy #1
     beq reserve1541
     cpy #6
-    bne :+
+    bne minPage
 reserve1541:
     cpx #HANNES_512_BASE+4
     bcc minPage
@@ -1116,8 +1129,7 @@ reserve1541:
     bne minPage
     lda #$f3
     bne minPage
-:   cpx firstCacheBank
-    bne minPage
+firstExtent:
     lda startPage,y
 minPage:
     sta Cache::firstPage
@@ -1212,7 +1224,10 @@ restoreEnd:
 ; Only layout 4 can allocate cache on the four-bank 6502plus4 build.
 bankStart: .byte $30,$30,$35,$3e,HANNES_FIRST
     .byte HANNES_512_BASE,HANNES_512_BASE,HANNES_512_BASE+5
-startPage: .byte $10,$10,$f2,$18,$10,$10,$10,$f2
+startPage: .byte $18,$18,$f2,$18,$18,$18,$18,$f2
+printerBanks:
+    .byte $30,$30,$b0,$b0,HANNES_FIRST,HANNES_512_BASE,HANNES_512_BASE
+    .byte HANNES_512_BASE|$80,HANNES_FIRST|$80,0
 .ifdef MAGIC
     .include "embedded.inc"
 .else

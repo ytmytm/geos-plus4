@@ -87,6 +87,8 @@ pointerImage: .incbin "high.prg", 2+$3c00
     .endrepeat
 .endmacro
 fixes:
+    fix (GetFile+1),2
+    fix PRINTER_BANK,1
     fix $c3cf,2
     fix $cc8d,3
     fix $cd5b,3
