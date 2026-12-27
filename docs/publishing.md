@@ -29,7 +29,7 @@ Unsuffixed images support a stock Plus/4 and standard Hannes. The two suffixes s
 
 ## Create the draft on GitHub
 
-First create the GitHub repository, configure `origin` and push the branch containing the workflow. Review distribution rights for the [original files](sources.md) before uploading them. GitHub also supplies source archives with each release. The workflow uses the built-in token with `contents: write` to create the draft.
+Push the release commit to `master` on [GitHub](https://github.com/ytmytm/geos-plus4). GitHub also supplies source archives with each release. The workflow uses the built-in token with `contents: write` to create the draft.
 
 Once the release commit is ready, set the date and push only that tag.
 

@@ -236,7 +236,7 @@ This builds `build/geos.bin`, `build/geos-6502plus4-256.bin`, `build/geos-6502pl
 
 Run `make release` to [package nine ROMs and three boot disks locally](docs/publishing.md) with ZIP checksums.
 
-Keep working disks separate. Rebuilding replaces the generated boot images. The [source inventory](docs/sources.md) lists the included GEOS files and third-party material. Distribution rights for the original GEOS files remain unresolved.
+Keep working disks separate. Rebuilding replaces the generated boot images. The [source inventory](docs/sources.md) lists the included GEOS files and third-party material.
 
 ### VICE drive profiles
 

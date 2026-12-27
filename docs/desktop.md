@@ -73,7 +73,7 @@ for n in 1 2 3 4 5 6; do
 done
 ```
 
-All six comparisons passed with native 64tass 1.56.2625. The local build did not run bundled executables or use createcvt.c to generate Plus/4 metadata. Check redistribution rights before publishing any upstream code or GEOS images.
+All six comparisons passed with native 64tass 1.56.2625. The local build did not run bundled executables or use createcvt.c to generate Plus/4 metadata.
 
 ## Three icons and four drives
 

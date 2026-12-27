@@ -10,8 +10,6 @@ Run commands from the repository root. Paths to other projects below record prov
 
 The [dual ROM test](rom.md#geos-c1-with-parobek-via-c2) uses [Parobek VIA 2.1](../reference/tests/parobek-via.bin), a 32768-byte snapshot of `plus4-burstcart/src/bin/parobek-via.bin` from the local working tree on 2026-12-14. It includes local changes beyond c9f8c38. SHA-256 is `d0e53a7759b532143af61d1ecef8c219daaa72c5470d71baee6eb446a598d64b`.
 
-The private repository includes GEOS binaries, disk images and material from other authors. Review distribution rights before sharing it or its outputs.
-
 ## Optional emulators
 
 [The fetch script](../tools/fetch.py) pins each archive URL and SHA-256. Make requests only the dependencies of the selected target. `make fetch` preloads all archives into `build/downloads/`. Preserve that directory to rebuild offline. Downloads use curl and a temporary file. Only a verified archive replaces the cache entry. Generated sources and objects stay in the ignored build tree.
