@@ -2,19 +2,35 @@
 
 Plus/4 enhancements by **Maciej 'YTM/Elysium' Witkowiak**
 
-**Boot GEOS from a 1541 on a stock 64 KiB Plus/4.** Press a function key in BASIC and open geoWrite or geoPaint. The original Plus/4 release required a 1551. This ROM lets you mix up to four IEC and TCBM drives, even without a RAM expansion.
+**Run GEOS on a 64 KiB Plus/4 with a 1541.** Plug in the cartridge, insert the boot disk and press the GEOS function key followed by **Return** in BASIC. Open geoWrite or geoPaint, or mix up to four drives without adding RAM.
 
-[Get the files](#get-the-files) · [First boot](#first-boot) · [Using GEOS](#using-geos) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Make targets](docs/make.md)
+![GEOS setup selects drive B, creates a RAM1581 on C and enables the disk cache. DeskTop loads from the 1551 and opens GEOS-Info.](docs/screenshots/showcase.gif)
 
-![Startup with a 1551, 1541, 1571 and 1581, 1024 KiB Hannes, a 3420-sector cache and a 1351 mouse](docs/screenshots/startup.png) ![DeskTop with a 1571 on A, a 1551 open on B and RAM1581 on C](docs/screenshots/desktop.png)
+[Get the files](#get-the-files) · [First boot](#first-boot) · [Using GEOS](#using-geos) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Release notes](docs/release.md)
 
-* **Boot from any drive.** Choose A–D (#8–11). A single IEC drive at #11 works. A 1551, Pi1551 or TCBM2SD can occupy either TCBM port (#8 or #9).
-* **Compatible with [JiffyDOS drive ROMs](docs/drivers.md#jiffydos-drive-roms).** I tested JiffyDOS 5.0 on the 1541 and 1541-II and 6.0 on the 1571 and 1581 in VICE with the 32 KiB cartridge in C0, C1 and C2.
-* **Pick your input device.** Use the keyboard, joystick, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. Choose a device at startup or switch between all seven drivers in DeskTop.
-* **Put extra RAM to work.** With Hannes, create a RAM disk or share a cache across drives. The cache keeps recently used sectors even when a whole disk won't fit.
-* **Load DeskTop from ROM.** Magic128 includes all six DeskTop records. You can boot with a blank formatted disk and return from applications without looking for a system disk.
+## What I added to GEOS for Plus/4
 
-I captured both screens in PAL xplus4 3.10 with 1 MiB Hannes and a 1351 mouse. **Startup** shows the four-drive `max` profile with the cache enabled. **DeskTop** shows a 1571 on A, a 1551 on B and a RAM1581 on C. The original DeskTop menus are in German. See [release notes and hardware test status](docs/release.md).
+The original release supported one or two 1551 drives and a joystick. These features work with **64 KiB** and the GEOS ROM.
+
+* **Mix up to four IEC and TCBM drives.** Boot from A–D (#8–11), even with no drive at #8. Rotate drives through the three DeskTop icons.
+* **IEC turbo drivers for 1541, 1571 and 1581.** I also tested [JiffyDOS drive ROMs](docs/drivers.md#jiffydos-drive-roms) in VICE with the cartridge in C0, C1 and C2.
+* **1551, Pi1551 and TCBM2SD.** Use either parallel port (#8 or #9) and mix devices. Mount the image before starting GEOS.
+* **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with the [GEOS fastloader](docs/drivers.md#sd2iec-compatibility) in stock firmware. I tested this in simulation.
+* **Keyboard setup and warm restart.** Setup detects drives, remembers your choices in RAM and starts after ten seconds. Press any key to take control. After a soft reset, GEOS can reuse the kernel and input driver in RAM.
+* **Seven input drivers.** Choose a joystick, keyboard, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse or serial mouse. Calibrate the PC joystick in setup and switch drivers in DeskTop.
+* **Standard cartridge or [C264 Magic Cart](docs/rom.md#magic-cart).** Use a 32 KiB ROM in C0, C1 or C2. Magic64 and Magic128 include every startup input driver. Magic128 also loads DeskTop directly from ROM, even with a blank formatted disk.
+
+### With a Hannes RAM expansion
+
+* **RAM disk.** Give the first free slot from B to D a RAM1541, RAM1571 or RAM1581, depending on available memory. A soft restart can preserve the disk.
+* **Shared disk cache.** Keep recently used sectors across drives. Even 256 KiB can cache 684 sectors of a 3200-sector D81. When the cache fills, GEOS replaces the least recently used sector.
+* **RAM disk and cache together.** On a 1 MiB machine, a RAM1581 leaves 220 cache sectors. With all four slots occupied by drives, the cache can use all 3420 sectors.
+* **Temporary storage for desk accessories.** GEOS can save application memory in the expansion while you use an accessory, avoiding a temporary swap file on disk.
+* **6502plus4 hardware.** I built separate [256 and 512 KiB ROMs](docs/hannes.md#6502plus4-512-kib-rom) for this board’s bank switching.
+
+![Startup with four drives, 1 MiB Hannes, a 3420-sector cache and a 1351 mouse](docs/screenshots/startup.png) ![DeskTop with a 1571 on A, a 1551 open on B and RAM1581 on C](docs/screenshots/desktop.png)
+
+I captured the animation and screenshots in PAL xplus4 3.10 with 1 MiB Hannes. The animation shows a 32 KiB cartridge booting from B with the keyboard driver. I shortened the loading time for the demo. The screenshots show the four-drive setup and a three-drive DeskTop with a 1351 mouse. The original menus are in German.
 
 ## Get the files
 
@@ -100,6 +116,7 @@ Input labels show the required interface. **ROM** marks the built-in joystick an
 | No RAM disk slot | With all four drives occupied, use Hannes for caching. The RAM disk needs a free B, C or D. |
 | The mouse does not move | Select the matching GEOS driver with **I**. The [patched emulator](docs/input.md#launching-input-drivers) supplies the corresponding interface. |
 | An application asks for DeskTop | Insert the matching disk on any active drive. Use the patched DeskTop for four-drive support and a reliable exit to BASIC. |
+| YAPE shows old files after a D81 swap | Disable the cache before using cloned images. In YAPE 1.3.0 I read stale data after replacing a D81 with an identical header. The same test passed in VICE 3.10. |
 | A disk still spins with caching on | GEOS checks disk headers. TCBM2SD and RAM disks bypass the cache. Disable caching when switching between images with identical headers that can change undetected. |
 
 Use copies of valuable disks. Avoid whole-disk copy, erase and format on D71 and D81. SD2IEC support is experimental and needs firmware with the GEOS fastloader. After Next or Previous, reopen the disk. Restart setup if the image format changes.
