@@ -42,7 +42,7 @@ The run passed with the local browser build identified by `build/emulation/pi155
 
 ## Returning to BASIC or DeskTop
 
-* ToBASIC ($C241 → $CE96–$CEC0) occupies 43 bytes. The original first 15 bytes copied a 28-byte routine to $FFDD–$FFF8. The ROM build calls ExitTurbo at $CE97, then copies a 25-byte routine from $CEA8 to $0400–$0418 and jumps there. The application has exited. This leaves the profile at $FFED–$FFF5 intact. The routine blanks the screen, clears $C000–$FCFF and jumps to $FFF6. STA $FF3E returns control to the system ROM at $FFF9.
+* ToBASIC ($C241 → $CE96) calls ExitTurbo at $CE97, then requests cartridge service $3E. I moved the clearing loop into ROM to free $CE9F–$CEC0 for the [printer hook](boot-disks.md#printer-selection). The service blanks the display and clears $C000–$FCFF under ROM, including its own caller. A reset stub at $0400 restores the system mapping and jumps to $FFF6. The profile at $FFED–$FFF5 survives.
 * EnterDeskTop ($C22C → $C05D–$C0D4) spans 120 bytes before StartAppl at $C0D5. The standard ROM and Magic64 stage the missing DeskTop dialog from ROM if the [disk search](devices.md#enterdesktop) fails. Magic128 calls its ROM loader at $C071.
 
 ## Tests and limits

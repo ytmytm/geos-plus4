@@ -24,8 +24,9 @@ The original release supported one or two 1551 drives and a joystick. These feat
 ### With a Hannes RAM expansion
 
 * **RAM disk.** Give the first free slot from B to D a RAM1541, RAM1571 or RAM1581, depending on available memory. A soft restart can preserve the disk.
-* **Shared disk cache.** Keep recently used sectors across drives. Even 256 KiB can cache 684 sectors of a 3200-sector D81. When the cache fills, GEOS replaces the least recently used sector.
-* **RAM disk and cache together.** On a 1 MiB machine, a RAM1581 leaves 220 cache sectors. With all four slots occupied by drives, the cache can use all 3420 sectors.
+* **Shared disk cache.** Keep recently used sectors across drives. Even 256 KiB can cache 676 sectors of a 3200-sector D81. When the cache fills, GEOS replaces the least recently used sector.
+* **RAM disk and cache together.** On a 1 MiB machine, a RAM1581 leaves 220 cache sectors. With all four slots occupied by drives, the cache can use all 3412 sectors.
+* **[Printer driver in RAM](docs/boot-disks.md#printer-selection).** Choose a driver in the supplied SELECT PRINTER accessory, then change disks. GeoWrite and GeoPaint can still load the driver, even with CACHE off or RAM1541 on a 256 KiB machine.
 * **Temporary storage for desk accessories.** GEOS can save application memory in the expansion while you use an accessory, avoiding a temporary swap file on disk.
 * **6502plus4 hardware.** I built separate [256 and 512 KiB ROMs](docs/hannes.md#6502plus4-512-kib-rom) for this board’s bank switching.
 
@@ -45,15 +46,15 @@ Both cartridges include all seven input drivers in ROM, so you can select any of
 
 | Share a cache on 256 KiB | Combine a RAM disk and cache on 1 MiB |
 |---|---|
-| ![A 1581 and a 1551 sharing a 684-sector cache](docs/screenshots/cache.png) | ![RAM1581 in slot C with 220 cache sectors left](docs/screenshots/ram-drive.png) |
-| Press **S** to enable **CACHE** (shadow). These 684 sectors can hold files from both drives. | Press **R** until C shows RAM1581. Press **S** to use the remaining 220 sectors for the cache. |
+| ![A 1581 and a 1551 sharing the disk cache](docs/screenshots/cache.png) | ![RAM1581 in slot C with 220 cache sectors left](docs/screenshots/ram-drive.png) |
+| Press **S** to enable **CACHE** (shadow). These 676 sectors can hold files from both drives. | Press **R** until C shows RAM1581. Press **S** to use the remaining 220 sectors for the cache. |
 
 | Four drives and a 1351 mouse | Three drives in DeskTop |
 |---|---|
-| ![Startup with four drives, 1 MiB Hannes, a 3420-sector cache and a 1351 mouse](docs/screenshots/startup.png) | ![DeskTop with a 1571 on A, a 1551 open on B and RAM1581 on C](docs/screenshots/desktop.png) |
+| ![Startup with four drives, 1 MiB Hannes, a shared cache and a 1351 mouse](docs/screenshots/startup.png) | ![DeskTop with a 1571 on A, a 1551 open on B and RAM1581 on C](docs/screenshots/desktop.png) |
 | With a SID card, press **I** twice from JOYSTICK to select **1351 MOUSE**. All four slots are in use, so the full expansion pool is available for caching. | The black B icon marks the open disk. Select C to open the RAM disk. With four drives, [rotate the icons](#using-geos) to reach D. |
 
-I captured these screens in PAL xplus4 3.10. The animation shows a 32 KiB cartridge booting from B with the keyboard driver and 1 MiB Hannes. I shortened the loading time for the demo. The original DeskTop menus are in German.
+I captured these screens in PAL xplus4 3.10 before reserving eight pages for the printer. The current cache sizes are listed below. The animation shows a 32 KiB cartridge booting from B with the keyboard driver and 1 MiB Hannes. I shortened the loading time for the demo. The original DeskTop menus are in German.
 
 ## Get the files
 
@@ -125,7 +126,7 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 
 **Finding drive D.** DeskTop has three drive icons. With A, B and C present, drag C onto A or B, or press **Shift + Commodore + A** or **B**. With four drives, D takes C's place. Repeat the same swap to bring D into the working pair. Keep IEC #16 free for swaps. [TCBM drives retain their physical ports](docs/devices.md#mapping-geos-numbers-to-hardware). If A, B or C is missing, **Shift + Commodore + A–D** directly selects a populated slot.
 
-**Choosing a RAM disk or cache.** Setup hides **R** and **S** without compatible Hannes memory. With 256 KiB, press **R** for a full RAM1541 (664 free blocks) or leave the RAM disk off and press **S** for up to 684 cache sectors. RAM1541 uses 683 of the 684 available pages, so setup shows **N/A** for cache. With 512 KiB, the eight-bank layout provides 1596 sectors, 913 with RAM1541 or 230 with RAM1571. With 1 MiB, RAM1571 and RAM1581 are also available. RAM1581 leaves 220 cache sectors. Save important files before changing or disabling the RAM disk. [Memory and cache details](docs/hannes.md#shared-shadow)
+**Choosing a RAM disk or cache.** Setup hides **R** and **S** without compatible Hannes memory. With 256 KiB, press **R** for a full RAM1541 (664 free blocks) or leave the RAM disk off and press **S** for up to 676 cache sectors. RAM1541 uses 683 of the 684 available pages, so setup shows **N/A** for cache. With 512 KiB, the eight-bank layout provides 1588 sectors, 905 with RAM1541 or 230 with RAM1571. With 1 MiB, RAM1571 and RAM1581 are also available. RAM1581 leaves 220 cache sectors. Save important files before changing or disabling the RAM disk. [Memory and cache details](docs/hannes.md#shared-shadow)
 
 ### Input drivers
 

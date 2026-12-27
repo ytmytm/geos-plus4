@@ -40,7 +40,13 @@ The builder reads every output file back, compares the directory metadata, info 
 
 I kept `SELECT PRINTER` (3A, five blocks) and dropped `DRUCKERWAHL` (1A, seven blocks) from the boot images. They are different versions of the same accessory by Ciprina & Bonse, with the same GEOS class, `select printer`. Both ask FindFTypes for up to 12 printer drivers. In xplus4 both showed the same 12 choices on D81 and set the same driver name at $8465. The builder checks that each disk has exactly one copy of this class.
 
-I selected `MPS-803 DD` on D64 and `NL-10 OPT (GC)` on D71 and D81. Both accessories copy the disk name from $8290 to $8476. On D81 the name is at $8204, so the disk field was blank after selection. I tested selection only, without sending a print job.
+Use the **SELECT PRINTER from these disks**. DeskTop automatically selects the first printer when none is set. To change it, open SELECT PRINTER on the disk containing your driver and choose its name. With Hannes, you can then remove the disk. Without Hannes, keep the driver available on disk.
+
+I changed [SELECT PRINTER](../src/desktop/select-printer.s) and [DeskTop](../src/desktop/desktop-record0.s) to use GetPtrCurDkNm ($C298). The system supplies the current drive’s name for all three formats. The original selector read $8290 directly, leaving a blank field on D81 where the name starts at $8204. I moved the selector’s twelve 17-byte rows to $6043 within its declared swap range. The new code fits in the original five blocks.
+
+After a successful load I redirect GetFile ($C208) to $CE9F. As in GEOS 128, the fast path requires r6 to point to PrntFilename ($8465) and r0L to be zero. GeoWrite and GeoPaint use this convention. The [Hannes copy](hannes.md#printer-driver-cache) restores $7900–$7F3F and $8100–$81FF. Other requests still enter $D419. DeskTop rereads its directory after automatic selection because the printer workspace overlaps the last six pages and the border. SELECT PRINTER disarms the old hook before replacing a driver. A failed replacement leaves disk loading enabled. Older selectors that only change the filename cannot update the cached bytes.
+
+In PAL xplus4 3.10 I ran `make printer-test` on disposable disks. After selecting MPS-803 DD on D64 or NL-10 OPT (GC) on D71 and D81, I returned through RstrAppl, detached the image and cleared the destination. GetFile restored the complete driver area and header and left $7F40–$7FFF untouched. I also checked D81 with 64 KiB and the disk still mounted. I tested loading only. I have yet to send a physical print job.
 
 ## Differences between copies
 

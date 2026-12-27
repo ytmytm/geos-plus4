@@ -88,7 +88,7 @@ I keep this mapping limited to four verified banks and report 256 KiB. The 512 K
 
 **Implementation and tests.** I use $7C–$7F for detection, formatting and RAM1541 transfers. Without a RAM disk the cache uses $7C–$7E. SYS selects $FF at entry and the cache service returns $FF so the caller's INX gives zero. I removed the diagnostic border colors from this build. In build/p6/cart.map PROBE runs at $0A00–$0FB7 and SHADOW ends at $FBE8, leaving 23 bytes.
 
-In PAL xplus4 with 256 KiB and the Pi1551 browser backend I checked the two destination directory entries after dragging from both D71 and D81. With py65 I checked all 683 RAM1541 addresses, the 684-page cache and accessory storage on the alternate mapping. Neither emulator reproduces the physical failure by default.
+In PAL xplus4 with 256 KiB and the Pi1551 browser backend I checked the two destination directory entries after dragging from both D71 and D81. With py65 I checked all 683 RAM1541 addresses, the 676-page cache and accessory storage on the alternate mapping. Neither emulator reproduces the physical failure by default.
 
 #### HACK37 bank test
 
@@ -124,7 +124,7 @@ I verified RAM1571 on a physical 6502plus4 using **build/geos-6502plus4-512.bin*
 
 **Cold start with Parobek.** On my 6502plus4 I saw HANNES NONE after power-on, Parobek option 3 and F3. After a manual RESET I repeated 3 and F3. The computer reset itself back to Parobek. On the next attempt the same ROM detected 512 KiB. Sometimes I needed another cycle. I had run STRESS before an earlier successful start. I have not established why detection varies or what triggers the reset. The 256 KiB ROM worked on this board.
 
-I use $70–$76 for data and $77 for home during transfers. The cache service returns through $FF. P6 stays high, so brief bitmap noise remains possible. With no RAM disk I have 1596 cache sectors. RAM1541 starts at $74 and leaves 913 sectors. RAM1571 starts at $70 and leaves 230 sectors starting at $75:$F200. For a first hardware check, select RAM1571 with cache off, copy a file to it and read it back. Then repeat with cache enabled.
+I use $70–$76 for data and $77 for home during transfers. The cache service returns through $FF. P6 stays high, so brief bitmap noise remains possible. With no RAM disk I have 1588 cache sectors. RAM1541 starts at $74 and leaves 905 sectors. RAM1571 starts at $70 and leaves 230 sectors starting at $75:$F200. For a first hardware check, select RAM1571 with cache off, copy a file to it and read it back. Then repeat with cache enabled.
 
 I also booted geos.bin with RAM1571 in the eight-bank xplus4 model described below. I checked the probe, both BAM locations, all 683 and 1366 sector addresses, all three cache layouts and accessory transfers with `make test-6502plus4-512`. For a separate PAL xplus4 test I forced bit 3 high on writes to the 1 MiB Hannes model before decoding the bank. This simulates eight banks with $77 and $FF sharing home. STRESS512 showed six clean rows and three 73 pairs. With C1, a true-drive 1541 on A and a temporary GEOS.D64 I checked RAM1541 and RAM1571 on B with cache enabled, including write verification, B/A/B readback and EnterDeskTop. This model cannot establish physical timing or TED behavior.
 
@@ -143,19 +143,28 @@ In build/p70/cart.map PROBE runs at $0A00–$0FC6 with 57 bytes left below $1000
 
 The diagnostic keeps the published bridge offsets. In build/limited/cart.map PROBE runs at $0A00–$0FBE and SHADOW ends at $FBEF, leaving 16 ROM bytes. I exclude this image from release packages. In PAL xplus4 3.10 with 1 MiB and the Pi1551 browser backend I mounted the paired D81 before launch. The diagnostic reached DeskTop with three expansion banks in the saved preferences. I checked the green border at $100D and yellow at $0900.
 
+## Printer driver cache
+
+I reserve eight pages in the first expansion bank at startup. The [printer service](../src/boot/printer.inc) copies a 256-byte GEOS file header and 1600 driver bytes. This leaves 192 unused bytes in the last page. The reservation stays separate from the LRU and the accessory swap area even when CACHE is off.
+
+* With no RAM disk, or RAM1541 on 512 KiB or 1 MiB, the first cache extent starts at $1800. The printer occupies $1000–$173F.
+* With RAM1541 on 256 KiB, RAM1571 or RAM1581, the first expansion bank belongs entirely to the disk. Its data ends at $F3FF and the cache manager never runs there. I use $F400–$FB3F for the printer. All disk sectors remain available.
+
+The installer writes the selector into the LDY operand at $CEB0. Bit 7 in this byte selects the upper reservation. The transfer routine masks it off before writing $FD16. The normal ROM service bridge saves $0100–$011C. A second loop at $011D moves one page at a time with ROM hidden and IRQs masked. The final pass copies just 64 bytes, stopping before $7F40. See [printer selection and the GetFile hook](boot-disks.md#printer-selection).
+
 ## Shared shadow
 
 Press **S** once to enable a single LRU pool for all detected 1541, 1551, 1571 and 1581 drives and mounted SD2IEC images. The Cache row displays the number of available 256-byte slots, OFF or N/A. A single busy drive can use the whole pool. RAM drives bypass it. TCBM2SD lacks a reliable image-change signal in this protocol. Leave caching disabled if an attached turbo server can change media without a sensor transition.
 
 | Verified memory | RAM disk | Cache slots | Data pages in the pool |
 |---|---|---:|---|
-| 256 KiB | None | 684 | $3C–$3E |
+| 256 KiB | None | 676 | $3C–$3E |
 | 256 KiB | RAM1541 | 0 | One spare page is too small to enable shadow |
-| 512 KiB | None | 1596 | $38–$3E |
-| 512 KiB | RAM1541 | 913 | $38–$3B and $3E:$F3 |
+| 512 KiB | None | 1588 | $38–$3E |
+| 512 KiB | RAM1541 | 905 | $38–$3B and $3E:$F3 |
 | 512 KiB | RAM1571 | 230 | $3D:$F2–$F3 and $3E |
-| 1 MiB | None | 3420 | $30–$3E |
-| 1 MiB | RAM1541 | 2737 | $30–$3B and $3E:$F3 |
+| 1 MiB | None | 3412 | $30–$3E |
+| 1 MiB | RAM1541 | 2729 | $30–$3B and $3E:$F3 |
 | 1 MiB | RAM1571 | 2054 | $35:$F2–$F3 and $36–$3E |
 | 1 MiB | RAM1581 | 220 | $3E:$18–$F3 |
 
@@ -280,7 +289,7 @@ In VICE 3.10, C1, Hannes 256 KiB, true-drive 1541 and 1551 with separate disposa
 | 2 | 9 | 1 | 0 |
 | 1 | 9 | 1 | 0 |
 
-`make shadow-test` also attaches a second image with the same ID while turbo is active, then checks that T1 S1 stays cached after writing T1 S0, followed by verification, refill and turbo re-entry on 1541, 1551 (DOS 318008-01), 1571 and 1581. The [capacity check](../src/tests/cache-full-test.s) writes 3200 distinct pages through the ROM bridge on the emulated 1 MiB machine and reads them all back without disk transfers. The py65 test verifies all eight layouts, fills the 684-page pool, tests cross-bank eviction and invalidates one server while retaining other entries at the same track and sector. These results do not establish sensor reliability on physical drives, Pi1551 or Arduino.
+`make shadow-test` also attaches a second image with the same ID while turbo is active, then checks that T1 S1 stays cached after writing T1 S0, followed by verification, refill and turbo re-entry on 1541, 1551 (DOS 318008-01), 1571 and 1581. The [capacity check](../src/tests/cache-full-test.s) writes 3200 distinct pages through the ROM bridge on the emulated 1 MiB machine and reads them all back without disk transfers. The py65 test verifies all eight layouts, fills the 676-page pool, tests cross-bank eviction and invalidates one server while retaining other entries at the same track and sector. These results do not establish sensor reliability on physical drives, Pi1551 or Arduino.
 
 ## RAM1541 sector transfer
 

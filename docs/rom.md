@@ -56,17 +56,17 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 
 | Bank and size | BIN payload offsets | Window addresses | Contents | Free tail in bytes |
 |---|---|---|---|---:|
-| 0, 64 | $0000–$271D | $8000–$A71D | Phoenix entry, bridge, probes, menu, startup SFX and services | 6370 |
-| 0, 128 | $0000–$2631 | $8000–$A631 | Includes DeskTop service | 6606 |
-| 1, 64 | $4500–$71E8 | $8500–$B1E8 | Resident kernel SFX | 3607 |
-| 1, 128 | $4500–$71CE | $8500–$B1CE | Kernel with ROM EnterDeskTop | 3633 |
-| 2, both | $8500–$A276 | $8500–$A276 | TCBM, IEC and RAM disk overlays and installers | 7561 |
+| 0, 64 | $0000–$26F0 | $8000–$A6F0 | Phoenix entry, bridge, probes, menu, startup SFX and services | 6415 |
+| 0, 128 | $0000–$2602 | $8000–$A602 | Includes DeskTop service | 6653 |
+| 1, 64 | $4500–$71E3 | $8500–$B1E3 | Resident kernel SFX | 3612 |
+| 1, 128 | $4500–$71CA | $8500–$B1CA | Kernel with ROM EnterDeskTop | 3637 |
+| 2, both | $8500–$A342 | $8500–$A342 | ToBASIC, printer service and disk overlays | 7357 |
 | 3, both | $C500–$D625 | $8500–$9625 | Drive uploads and five 368-byte input drivers | 10714 |
 | 4, 128 | $10500–$13FFF | $8500–$BFFF | First 15104 bytes of record 0 | 0 |
 | 5, 128 | $14500–$17E36 | $8500–$BE36 | Remaining 1742 bytes, file header and records 1–5 | 457 |
 | 6–7, 128 | $18000–$1FFFF | Two full banks | Unused, filled with $FF | 32768 |
 
-Free tails total 28252 bytes on Magic64 and 61739 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1056 or 1071 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
+Free tails total 28098 bytes on Magic64 and 61586 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1068 or 1083 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
 
 The first SFX runs from $100D and enters RESUME at $1360. Cold startup stages the bank 1 SFX at $2001. A verified warm restart skips that copy. The boot bridge and stack-page service call $800A. Bank 2 supplies the selected disk overlay at $9000–$96D1 in RAM beneath the window. The common tail at $96D2 stays intact. The service restores bank 0 and returns X=0 for stack restoration. The Hannes bank register at $FD16 is independent.
 
@@ -128,19 +128,20 @@ Inclusive ranges from build/cart.map. ROM file offset equals CPU read address mi
 
 | CPU read address | Bytes | Contents |
 |---|---:|---|
-| $8000–$83F8 | 1017 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
-| $83F9–$84BA | 194 | BRIDGE, runs at $0700–$07C1 |
-| $84BB–$8A7F | 1477 | PROBE, runs at $0A00–$0FC4 |
-| $8A80–$970D | 3214 | MENU, runs at $6800–$748D |
-| $970E–$A603 | 3830 | Startup SFX excluding the PRG header |
-| $A604–$D2EC | 11497 | Resident kernel SFX excluding the PRG header |
-| $D2ED–$E0A1 | 3509 | Shared TCBM fragments, native U0 transport, installers and 500 bytes of TDISK |
-| $E0A2–$E807 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
-| $E808–$F0E4 | 2269 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
-| $F0E5–$F684 | 1440 | IEC 1581 installer, 609 host bytes and 575 drive bytes |
-| $F685–$FA59 | 981 | RAM disk installers, D64 and shared D71/D81 transport |
-| $FA5A–$FB5D | 260 | SHADOW, bank installer and index initialization |
-| $FB5E–$FBFF | **162** | Unallocated |
+| $8000–$8404 | 1029 | Header, KEY, SYS, loader, missing DeskTop dialog and runtime service at $800A |
+| $8405–$84C6 | 194 | BRIDGE, runs at $0700–$07C1 |
+| $84C7–$8A3C | 1398 | PROBE, runs at $0A00–$0F75 |
+| $8A3D–$96C6 | 3210 | MENU, runs at $6800–$7489 |
+| $96C7–$A5C9 | 3843 | Startup SFX excluding the PRG header |
+| $A5CA–$D2AD | 11492 | Resident kernel SFX excluding the PRG header |
+| $D2AE–$D376 | 201 | ToBASIC and printer transfers |
+| $D377–$E12B | 3509 | Shared TCBM fragments, native U0 transport, installers and 500 bytes of TDISK |
+| $E12C–$E891 | 1894 | D64 IEC installer, 856 host bytes and 1000 bytes of 1541 drive code |
+| $E892–$F16E | 2269 | IEC 1571 installer, 1746 host bytes and 475 drive bytes |
+| $F16F–$F70E | 1440 | IEC 1581 installer, 609 host bytes and 575 drive bytes |
+| $F70F–$FAE3 | 981 | RAM disk installers, D64 and shared D71/D81 transport |
+| $FAE4–$FBF7 | 276 | SHADOW, bank installer and index initialization |
+| $FBF8–$FBFF | **8** | Unallocated |
 | $FC00–$FFFF | 1024 | Excluded |
 
 With ROM enabled, page $FC exposes system KERNAL and $FD00–$FF3F is I/O. Exclude $FF40–$FFFF for simplicity and to avoid vectors. This leaves 31744 contiguous bytes.
@@ -162,9 +163,9 @@ The first ld65 pass omits the startup SFX and emits build/prelink.bin.boot.prg w
 | $04EF–$0501 | $0FED–$0FFF | Padding to CONFIG |
 | $0502–$0796 | $1000–$1294 | CONFIG executes in place for the summary and calibration save |
 | $0797–$0861 | $1295–$135F | Padding to RESUME |
-| $0862–$0B2C | $1360–$162A | RESUME verifies the resident kernel and restores the input area |
+| $0862–$0B35 | $1360–$1633 | RESUME verifies the resident kernel and restores the input area |
 
-The booter ends at $0A24. BOOTCFG has 469 bytes free through $17FF. The startup SFX stages at $1001–$1EF6. The resident SFX stages at $2001–$4CE9 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 882 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
+The booter ends at $0A24. BOOTCFG has 460 bytes free through $17FF. The startup SFX stages at $1001–$1F03. The resident SFX stages at $2001–$4CE4 only after drive uploads finish, when the 1571 upload buffer at $4B06 is disposable. The menu has 886 bytes left in the $6800–$77FF linker region. The 1581 buffer starts at $7B06.
 
 The sprite collision fix costs 48 ROM bytes compared with 637442b. Run `make vlir` to check the stored fragments and unused ROM tail. See build/cart.map and build/desktop.map for ROM and resident addresses.
 

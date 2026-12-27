@@ -12,7 +12,8 @@
 * **Switch input drivers in DeskTop.** The original Plus/4 release shipped with only the built-in joystick. GEOS now includes seven drivers for the keyboard, joystick, 1351 mouse, KoalaPad, analog PC joystick, NST Amiga mouse and serial mouse. Choose one at startup or switch without restarting GEOS by selecting a driver from the open disk in DeskTop’s input menu. A soft restart can reuse the selected driver in RAM.
 * **Hannes RAM expansion.** Use verified expansion memory for a RAM disk, a disk cache or both. Desk accessories can also use spare expansion memory for temporary storage.
 * **Three memory mappings in every ROM archive.** Use the unsuffixed image on a stock Plus/4 or a standard Hannes. For 6502plus4 choose the `-6502plus4-512.bin` or `-6502plus4-256.bin` variant. I verified RAM1571 and RAM1541 respectively on hardware with the 32 KiB ROMs. I verified boot on the four new Magic Cart variants in VICE only. Expansion access can cause temporary bitmap noise.
-* **Shared LRU disk cache.** Even when a disk image is larger than the available RAM, GEOS caches the sectors you actually read. When the pool fills, it replaces the least recently used sector across eligible drives. For example, a 256 KiB Plus/4 can cache 684 of a D81’s 3200 sectors.
+* **Printer driver cache.** I added GEOS 128-style printer loading to all Hannes layouts. Select a printer once with the supplied SELECT PRINTER, then swap disks. The selector now shows the correct volume name on D81 as well.
+* **Shared LRU disk cache.** Even when a disk image is larger than the available RAM, GEOS caches the sectors you actually read. When the pool fills, it replaces the least recently used sector across eligible drives. For example, a 256 KiB Plus/4 can cache 676 of a D81’s 3200 sectors.
 
 **With any 32 KiB ROM or Magic64, you must use the `DESK TOP` supplied on this release’s boot disks.** The disk loader skips the original V2.0 and requires the paired V2.1. I patched it for input driver selection, C/D drive rotation and a reliable exit to BASIC with IEC drives. The original can [overwrite kernel code when displaying D](desktop.md#how-a-fourth-icon-overwrote-enterdesktop) or hang on exit. Replace old copies on any disk GEOS might search when returning from an application. It checks RAM disks first. Magic128 always uses the patched copy in ROM.
 
@@ -57,9 +58,9 @@ GEOS has four slots, A–D (#8–11). DeskTop has three icons. With A, B and C p
 
 **R** cycles through the RAM disk types that fit in memory and assigns the first free slot from B through D. **S** toggles a shared LRU sector cache. Both controls disappear without suitable expansion memory.
 
-* With 256 KiB, choose RAM1541 or up to 684 cache sectors.
-* With eight independent 64 KiB banks on a standard 512 KiB expansion, the eight-bank layout provides 1596 sectors, 913 with RAM1541 or 230 with RAM1571.
-* With 1 MiB, choose RAM1541, RAM1571 or RAM1581. Even RAM1581 leaves 220 cache sectors. With no RAM disk, 3420 sectors are available.
+* With 256 KiB, choose RAM1541 or up to 676 cache sectors.
+* With eight independent 64 KiB banks on a standard 512 KiB expansion, the eight-bank layout provides 1588 sectors, 905 with RAM1541 or 230 with RAM1571.
+* With 1 MiB, choose RAM1541, RAM1571 or RAM1581. Even RAM1581 leaves 220 cache sectors. With no RAM disk, 3412 sectors are available.
 * A soft reset can retain a matching RAM disk. Changing its type or starting with it disabled can destroy its contents. Save important files elsewhere.
 * Desk accessories can save application memory in the expansion even with caching off. Without a usable pool GEOS uses its disk swap file.
 
