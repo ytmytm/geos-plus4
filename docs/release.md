@@ -13,7 +13,9 @@
 * **Three memory mappings in every ROM archive.** Use the unsuffixed image on a stock Plus/4 or a standard Hannes. For 6502plus4 choose the `-6502plus4-512.bin` or `-6502plus4-256.bin` variant. I verified RAM1571 and RAM1541 respectively on hardware with the 32 KiB ROMs. I verified boot on the four new Magic Cart variants in VICE only. Expansion access can cause temporary bitmap noise.
 * **Shared LRU disk cache.** Even when a disk image is larger than the available RAM, GEOS caches the sectors you actually read. When the pool fills, it replaces the least recently used sector across eligible drives. For example, a 256 KiB Plus/4 can cache 684 of a D81’s 3200 sectors.
 
-Keep the ROM installed. All versions require a recognized drive and a readable volume. All three 32 KiB ROMs load extra input drivers from the boot disk. These ROMs and Magic64 load the paired `DESK TOP` from the boot disk. After a disk swap, GEOS searches active drives for it, starting with RAM disks. Magic128 always uses the built-in copy, including Help and the other DeskTop overlays.
+**With any 32 KiB ROM or Magic64, you must use the `DESK TOP` supplied on this release’s boot disks.** I patched it for input driver selection, C/D drive rotation and a reliable exit to BASIC with IEC drives. The original can [overwrite kernel code when displaying D](desktop.md#how-a-fourth-icon-overwrote-enterdesktop) or hang on exit. Replace old copies on any disk GEOS might search when returning from an application. It checks RAM disks first. Magic128 always uses the patched copy in ROM.
+
+Keep the ROM installed. All versions require a recognized drive and a readable volume. All three 32 KiB ROMs load extra input drivers from the boot disk.
 
 ### Starting GEOS
 

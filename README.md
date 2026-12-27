@@ -49,6 +49,11 @@ I captured these screens in PAL xplus4 3.10. The animation shows a 32 KiB cartri
 
 ## Get the files
 
+> [!IMPORTANT]
+> **With any 32 KiB ROM or Magic64, you must use `DESK TOP` from the boot disks in this release.** Replace older copies on any disk you use to boot or return from applications, including RAM disks. Data disks do not need `DESK TOP`. Magic128 uses the patched copy in ROM.
+>
+> I patched DeskTop to let you [switch input drivers](#using-geos), rotate C and D through the three drive icons and exit to BASIC with IEC drives connected. The original DeskTop can [overwrite kernel code when displaying drive D](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) or hang on exit.
+
 For a packaged release, download `geos-plus4-bootdisks.zip` and one ROM archive from the same release. Choose `geos-plus4-rom32.zip` for C0, C1 or C2, or `geos-plus4-magic64.zip` or `geos-plus4-magic128.zip` for Magic Cart. Extract both archives into one folder.
 
 For the source, use **Code → Download ZIP** on GitHub or clone the repository. The [build instructions](#build-from-source) produce the ROM and disk images locally. If you already have matching images, skip to [first boot](#first-boot).
