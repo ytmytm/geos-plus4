@@ -71,7 +71,8 @@ def test(selector, masked):
         mem.raster = 0xca
         before = bytes(m)
         cpu.sp = sp
-        cpu.stPushWord(ret-1)
+        if entry != 0xc08f:  # inline dialog service, no JSR frame
+            cpu.stPushWord(ret-1)
         cpu.pc = entry
         cpu.a = unit
         cpu.p = cpu.UNUSED | masked
@@ -83,16 +84,16 @@ def test(selector, masked):
             assert cpu.pc != 0xc2a1, "OpenDisk after rejected selection"
             cpu.step()
         assert cpu.pc == ret and cpu.sp == sp
-        if entry == 0xc054:
+        if entry == 0xc08f:
             assert m[2:4] == bytes([0, 4])
         else:
             assert cpu.x == error
         assert cpu.p & cpu.INTERRUPT == masked
         assert not mem.visible and mem.bank == mem.latch == 0
         if magic:
-            assert mem.selections == ([2, 0] if mem.writes or entry == 0xc054 else [])
+            assert mem.selections == ([2, 0] if mem.writes or entry == 0xc08f else [])
         assert m[0x100:0x11d] == before[0x100:0x11d]
-        first = 4 if entry == 0xc054 else 2
+        first = 4 if entry == 0xc08f else 2
         assert m[first:0x20] == before[first:0x20]
         assert m[0x96d2:0x9800] == tail
         if error:
@@ -133,7 +134,7 @@ def test(selector, masked):
                 assert not mem.writes
 
     # Exercise the real missing-DeskTop service and its stack-page bridge.
-    select(0, entry=0xc054)
+    select(0, entry=0xc08f, ret=0xc097)
     assert m[0x404:0x406] == bytes([10, 4])
     assert b"DESK TOP PLUS/4" in m[0x40a:0x44d]
     select(8)

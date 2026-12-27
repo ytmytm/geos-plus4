@@ -93,7 +93,7 @@ if kind != 3:
         if t == 18:
             bits &= ~7
         assert bam[t*4:t*4+4] == bytes([bits.bit_count()])+bits.to_bytes(3, "little"), t
-assert (work/"reload.bin").read_bytes()[11:] == b"\xa8\x51DeskTop P/4 V2.0"
+assert (work/"reload.bin").read_bytes()[11:] == b"\xa8\x51DeskTop P/4 V2.1"
 state = (work/"return.bin").read_bytes()
 assert state[0] == 9 and state[4:9] == bytes([2, 1, 128+kind, 0, 0]), state
 print(f"Hannes RAM{model} header, verify, B/A/B readback and EnterDeskTop OK")

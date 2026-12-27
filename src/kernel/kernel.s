@@ -34,18 +34,16 @@ window:
     cmp #6
     bcs window
     rts
-getDialog:
-    php
-    sei
-    lda #LOAD_DIALOG
-    jsr CALL_SERVICE
-    plp
-    rts
+checkPlatform:
+    lda fileHeader+$57
+    cmp #'4'
+    bne reject
+    beq checkMinor
     .assert * = $c05d, lderror, "EnterDeskTop entry"
     .incbin "geoskernal.bf40-fcff.prg", 2+$c05d-$bf40, $c06b-$c05d
 
 savedDrive = $8868       ; restored by the original GetFile caller at $C0BE
-.segment "SEARCH"
+
 search:
 .ifdef EMBEDDED
     jsr ROM_DESKTOP_LOAD
@@ -80,16 +78,36 @@ skip:
     inx
     cpx #4
     bne next
-    jsr getDialog
+dialog:
+    php
+    sei
+    lda #LOAD_DIALOG
+    jsr CALL_SERVICE
+    plp
+dialogReady:
     jsr DoDlgBox
     jmp retry
 .endif
     .res $32-(*-search), $ea
 
-.segment "REST"
-    .incbin "geoskernal.bf40-fcff.prg", 2+$c09d-$bf40, 3
+    .assert * = $c09d, lderror, "DeskTop drive selection"
+    jsr SetDevice
     jsr openSelected
-    .incbin "geoskernal.bf40-fcff.prg", 2+$c0a3-$bf40, SetDevice-$c0a3
+    txa
+    bne reject
+    sta r0L
+    LoadW r6, $c006        ; DESK TOP
+    jsr GetFile
+    txa
+    beq checkPlatform
+reject:
+    rts
+checkMinor:
+    lda fileHeader+$5c
+    cmp #'1'               ; paired DeskTop P/4 V2.1
+    bne reject
+    .assert * = $c0be, lderror, "DeskTop handoff"
+    .incbin "geoskernal.bf40-fcff.prg", 2+$c0be-$bf40, SetDevice-$c0be
     jmp setDevice
     .incbin "geoskernal.bf40-fcff.prg", 2+$c2b3-$bf40, $ce96-$c2b3
 

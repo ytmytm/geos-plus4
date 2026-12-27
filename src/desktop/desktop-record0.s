@@ -10,7 +10,10 @@ profiles = BANK_SAVE+1
 .ifdef SPARSE
 infoOffset = $6534          ; CVT file offset of record 4
 infoLast = 508+2*4+1        ; last-sector byte count, including the link byte
-    .incbin "desktop.cvt", 0, infoLast
+classMinor = 254+75+15      ; DeskTop P/4 V2.1
+    .incbin "desktop.cvt", 0, classMinor
+    .byte '1'
+    .incbin "desktop.cvt", classMinor+1, infoLast-classMinor-1
     .byte infoEnd-overlayBase-10*254+1
     .incbin "desktop.cvt", infoLast+1, recordOffset-infoLast-1
 .else

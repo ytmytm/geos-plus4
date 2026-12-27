@@ -53,7 +53,7 @@ with TemporaryDirectory() as card:
         assert session.memory(0xbf40, 0x3dc0, "high.bin") == high[2:]
         reach(None, 0x51a8)
         header = session.memory(0x8140, 29, "desktop.bin")
-        assert header[11:] == b"\xa8\x51DeskTop P/4 V2.0"
+        assert header[11:] == b"\xa8\x51DeskTop P/4 V2.1"
         reach(None, 0xc2f6)
         assert session.memory(0xfffc, 2, "reset.bin") == bytes.fromhex("c1 ce")
         session.command("fill $8140 $815c $00")

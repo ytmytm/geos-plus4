@@ -18,6 +18,9 @@ def offset(ts):
     return (sum(geometry[:track-1]) + sector)*256
 
 
+header = offset(original[19:21])+2
+assert disk[header:header+254] == original[254:508]
+disk[header:header+254] = patched[254:508]
 index = offset(original[1:3])
 assert len(original) == len(patched)
 for record in (0, 4):

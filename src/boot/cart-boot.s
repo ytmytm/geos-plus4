@@ -1,6 +1,7 @@
 ; Keep both C332 calls, with the display disabled in the TED table
 ; until the GEOS pattern, attributes and configuration are complete.
 .setcpu "6502"
+.include "../include/geos.inc"
 .segment "LOADADDR"
     .word $0900
 .code
@@ -31,6 +32,22 @@ loadDesktop:
     .res $12-(*-loadDesktop), 0
     .incbin "build/boot.bin", $ea+$12, $0a11-$09fa
 .else
-    .incbin "build/boot.bin", $ea
+    LoadB r0L, 0
+    LoadW r6, $c006
+    jsr GetFile
+    txa
+    bne retry
+    lda fileHeader+$57
+    cmp #'4'
+    bne retry
+    lda fileHeader+$5c
+    cmp #'1'
+    bne retry
+    jsr $c3b6
+    jmp $c0c4
+retry:
+    jmp EnterDeskTop       ; retry with the normal drive search
+    .res $2f-(*-loadDesktop), 0
+    .incbin "build/boot.bin", $119
 .endif
     .assert * <= $0b00, lderror, "booter overlaps SFX payload"

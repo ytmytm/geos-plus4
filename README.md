@@ -50,7 +50,7 @@ I captured these screens in PAL xplus4 3.10. The animation shows a 32 KiB cartri
 ## Get the files
 
 > [!IMPORTANT]
-> **With any 32 KiB ROM or Magic64, you must use `DESK TOP` from the boot disks in this release.** Replace older copies on any disk you use to boot or return from applications, including RAM disks. Data disks do not need `DESK TOP`. Magic128 uses the patched copy in ROM.
+> **With any 32 KiB ROM or Magic64, you must use `DESK TOP` from the boot disks in this release.** The loader skips the original V2.0 and looks for the patched V2.1. Replace older copies on any disk you use to boot or return from applications, including RAM disks. Data disks do not need `DESK TOP`. Magic128 uses the patched copy in ROM.
 >
 > I patched DeskTop to let you [switch input drivers](#using-geos), rotate C and D through the three drive icons and exit to BASIC with IEC drives connected. The original DeskTop can [overwrite kernel code when displaying drive D](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) or hang on exit.
 

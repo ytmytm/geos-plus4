@@ -10,8 +10,8 @@ assert high[0xc05d-0xbf3e:0xc06b-0xbf3e] == original[0xc05d-0xbf3e:0xc06b-0xbf3e
 dialog = bytearray(original[0xc010-0xbf3e:0xc05d-0xbf3e])
 dialog[4:6] = bytes([10, 4])
 assert dialog in Path("build/geos.bin").read_bytes()
-# Only the guarded OpenDisk, SetDevice and ToBASIC entries change in this range.
-for start, end in [(0xc09d, 0xc0a0), (0xc0a3, 0xc2b0), (0xc2b3, 0xce96), (0xcec1, 0xced8)]:
+# Only the DeskTop loader, SetDevice and ToBASIC entries change in this range.
+for start, end in [(0xc09d, 0xc0a0), (0xc0be, 0xc2b0), (0xc2b3, 0xce96), (0xcec1, 0xced8)]:
     assert high[start-0xbf3e:end-0xbf3e] == original[start-0xbf3e:end-0xbf3e]
 assert original[0xc0a0-0xbf3e:0xc0a3-0xbf3e] == bytes.fromhex("20 a1 c2")
 assert original[0xc2b0-0xbf3e:0xc2b3-0xbf3e] == bytes.fromhex("4c 1d d5")
@@ -48,7 +48,8 @@ def search(start, active, target, preferred):
             seen.append(ram[0x8489])
         elif cpu.pc == 0xc208:
             assert ram[14:16] == [6, 0xc0]
-            ram[0x8157] = 0x34 if seen[-1] == target else 0
+            ram[0x8157] = 0x34 if seen[-1] == target or start & 1 else 0
+            ram[0x815c] = 0x31 if seen[-1] == target or not start & 1 else 0x30
         elif cpu.pc == 0xcf48:
             assert cpu.a == 0x40 and cpu.p & cpu.INTERRUPT
             ram[2:4] = [0, 4]

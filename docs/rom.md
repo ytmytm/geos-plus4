@@ -158,7 +158,7 @@ The booter ends at $0A24. BOOTCFG has 469 bytes free through $17FF. The startup 
 
 The sprite collision fix costs 48 ROM bytes compared with 637442b. Run `make vlir` to check the stored fragments and unused ROM tail. See build/cart.map and build/desktop.map for ROM and resident addresses.
 
-The IEC pair tables and sampling routine occupy $C010–$C03F and $C040–$C053 in the compressed kernel (offsets $00D2 and $0102 of high.prg). The [dialog helper](desktop.md#why-dragging-an-icon-could-crash-iec) uses $C054–$C05C. IEC transaction state occupies $FFE8–$FFEC immediately after the second sprite background. The startup profile occupies $FFED–$FFF5. The D64 overlay has seven bytes of tail padding and the shared native transport has one byte before $92BD.
+The IEC pair tables and sampling routine occupy $C010–$C03F and $C040–$C053 in the compressed kernel (offsets $00D2 and $0102 of high.prg). The DeskTop platform check uses $C054–$C05C. The [dialog helper](desktop.md#why-dragging-an-icon-could-crash-iec) now runs inline at $C08F. IEC transaction state occupies $FFE8–$FFEC immediately after the second sprite background. The startup profile occupies $FFED–$FFF5. The D64 overlay has seven bytes of tail padding and the shared native transport has one byte before $92BD.
 
 An experiment put M-E startup code in RAM under ROM at $FF40. In xplus4 a store at $8E1C overwrote $FF4F before DeskTop MainLoop. A second EnterTurbo then executed BRK. The [current gateway](drivers.md#installation-and-transport) runs from low cartridge ROM and leaves this pointer workspace alone.
 

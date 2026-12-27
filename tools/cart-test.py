@@ -95,7 +95,7 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
     boot = bytearray(Path("build/cart-boot.bin").read_bytes()[2:])
     original = Path("build/boot.bin").read_bytes()[2:]
     assert original[:3] == bytes.fromhex("4c 24 09")
-    assert boot[8:0xb8] == original[8:0xb8] and boot[0xe8:] == original[0xe8:]
+    assert boot[8:0xb8] == original[8:0xb8] and boot[0x117:] == original[0x117:]
     assert original[0xb8:0xbb] == bytes.fromhex("20 ae c1")
     assert boot[0x94:0x97] == bytes.fromhex("20 b0 c2")
     hook = next(int(line.split()[1], 16) for line in Path("build/cart.lbl").read_text().splitlines()
@@ -118,7 +118,7 @@ for key, address, offset in [(0, 1525, 0), (1, 1578, 18), (2, 1546, 24)]:
             assert state[0x9000:0x96d2] == Path(f"build/{name}.overlay").read_bytes()
             assert state[0x96d2:] == Path("build/common.bin").read_bytes()
         print("C2 SetDevice ROM overlays A -> B -> A OK")
-    assert (work/"desktop.bin").read_bytes()[11:].startswith(b"\xa8\x51DeskTop P/4 V2.0")
+    assert (work/"desktop.bin").read_bytes()[11:].startswith(b"\xa8\x51DeskTop P/4 V2.1")
     assert (work/"loop.bin").read_bytes()[0] == 8
     if slot == "c0":
         assert ted.read_bytes()[2] & 0xf8 == 0x98

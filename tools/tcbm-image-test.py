@@ -63,7 +63,7 @@ assert bytes(ord(c) & 63 for c in name) in setup[280:320]
 state = (work/"drive.bin").read_bytes()
 kind = {"D64": 1, "D71": 2, "D81": 3}[suffix]
 assert state[0] == unit and state[5+unit-8] == kind, state
-assert (work/"desktop.bin").read_bytes() == b"\xa8\x51DeskTop P/4 V2.0"
+assert (work/"desktop.bin").read_bytes() == b"\xa8\x51DeskTop P/4 V2.1"
 profile = 3 if kind == 1 else 16+(kind-2)*2+unit-8
 assert (work/"loop.bin").read_bytes()[5] == profile
 if ram:

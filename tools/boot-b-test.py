@@ -52,5 +52,5 @@ for name in ("open", "loop"):
     state = (work/f"{name}.bin").read_bytes()
     assert state[0] == 9 and state[4:9] == bytes([1,0,1,0,0]), state
     assert state[10] == (0xc0 if native else 0), state
-assert (work/"reload.bin").read_bytes()[11:] == b"\xa8\x51DeskTop P/4 V2.0"
+assert (work/"reload.bin").read_bytes()[11:] == b"\xa8\x51DeskTop P/4 V2.1"
 print("1551" if native else "Pi1551 U0", "B alone, OpenDisk, MainLoop and EnterDeskTop OK")

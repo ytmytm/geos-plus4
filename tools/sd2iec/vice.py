@@ -83,7 +83,7 @@ def test(kind, ext, model, bam, last, cache=True):
     assert opened[:256] == image[bam*256:(bam+1)*256]
     assert opened[0x289] == 8 and opened[0x292] == 0xc0
     header = (work/"desktop.bin").read_bytes()
-    assert header[11:] == b"\xa8\x51DeskTop P/4 V2.0", header
+    assert header[11:] == b"\xa8\x51DeskTop P/4 V2.1", header
     assert (work/"loop.bin").read_bytes() == bytes([11+kind,0,0,0,11+kind])
     assert (work/"reload.bin").read_bytes() == header
     result = (work/"result.bin").read_bytes()

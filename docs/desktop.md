@@ -2,6 +2,8 @@
 
 Use the Plus/4 DESK TOP from geos_3_53-clean.d64 as the binary reference. Scott Hutter's [GEOS 64 DeskTop 2.0 disassembly](https://github.com/geos64128/desktop-disassembly/tree/96330235e5b03d4184070c5c6d21018f901b7656) helps identify routines. Its absolute addresses, CVT metadata and record lengths are specific to C64.
 
+I changed the class of the paired disk file to `DeskTop P/4 V2.1`. Both startup and EnterDeskTop look up `DESK TOP` and check the platform digit at $8157 and the minor version at $815C before starting it. These two bytes distinguish the original V2.0 and the paired copy. They do not authenticate the file. Magic128 uses the embedded copy.
+
 For the history behind these changes, see [The disk inside DeskTop](archaeology.md). The [formatter trace](../tools/archaeology.py) also identifies direct calls into the 1551 driver from record 1.
 
 ## DeskTop in Magic128

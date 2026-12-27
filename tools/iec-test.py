@@ -91,7 +91,7 @@ for entry, expected in [(0x4819, icon), (0x4822, unit)]:
             break
     assert cpu.pc == 0x3000 and cpu.a == expected
 header = (work/"desktop.bin").read_bytes()
-assert header[11:] == b"\xa8\x51DeskTop P/4 V2.0"
+assert header[11:] == b"\xa8\x51DeskTop P/4 V2.1"
 assert (work/"reload.bin").read_bytes() == header
 assert opened[0x8492+unit-8] == 0xc0
 transfer = (work/"transfer-result.bin").read_bytes()

@@ -48,6 +48,6 @@ for slot, key in enumerate((b'SCNCLR\r', b'DSAVE"', b'RUN\r', b'LIST\r', b'HELP\
     offset += data[slot]
 command = "SYS1546: GEOS" if reverse else "SYS1578: GEOS"
 assert bytes(ord(c) & 63 for c in command) in typed.read_bytes()
-assert desktop.read_bytes() == b"\xa8\x51DeskTop P/4 V2.0"
+assert desktop.read_bytes() == b"\xa8\x51DeskTop P/4 V2.1"
 assert loop.read_bytes() == b"\x08"
 print("KEY 1-8", titles, "and DeskTop from 1541 A OK")
