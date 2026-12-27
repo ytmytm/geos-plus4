@@ -290,8 +290,37 @@ installInput:
 .else
 original findFirstInput, nextFileType
 .endif
-original nextFileType, selectInput
+original nextFileType, printerVolume
 .ifdef SPARSE
+    ; The original auto-selection has already set PrntFilename.
+    ldx #r5
+    jsr GetPtrCurDkNm
+    LoadW r6, PrntDiskName
+    ldy #r6
+    lda #18
+    jsr copyDiskString
+    beq printer
+    .assert *-main = refreshDrive-recordStart, error, "drive refresh entry"
+refreshReturn:
+    ; The former StashRAM call only reached the Plus/4 RTS stub.
+    rts
+printer:
+    sta r0L                 ; copyDiskString returned its zero terminator
+    lda PRINTER_BANK
+    beq refreshReturn
+    LoadB r6L, <PrntFilename
+    jsr DISK_GET_FILE
+    bnex reloadDirectory
+    ldy PRINTER_BANK
+    lda #STORE_PRINTER
+    php
+    sei
+    jsr CALL_SERVICE
+    plp
+reloadDirectory:
+    ; PRINTBASE overlaps the last six directory pages and the border.
+    jmp readDirectory
+    .res selectInput-recordStart-(*-main), $ea
     ; Stage the complete file before switching. An IRQ must never enter
     ; a partially loaded driver or the outgoing serial handler.
     LoadW r6, inputFilename
@@ -317,7 +346,7 @@ inputDone:
     jmp refreshDrive
     .res afterInput-recordStart-(*-main), $ea
 .else
-original selectInput, afterInput
+original printerVolume, afterInput
 .endif
 original afterInput, unitToIcon
 .ifdef SPARSE

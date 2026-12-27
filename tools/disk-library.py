@@ -1,6 +1,7 @@
 """Select in source order, then arrange the directory for DeskTop."""
 from dataclasses import dataclass
 from pathlib import Path
+from subprocess import run
 
 out = Path("build")
 sources = Path("reference/plus4/4disks")
@@ -204,6 +205,18 @@ for number in "1234":
                 continue
             library[file.name] = source, file
 (out/"disk-duplicates.tsv").write_text("Name\tFirst\tCopy\tDifferences\n"+"\n".join(report)+"\n")
+
+# Keep the original file length, block count and accessory swap range.
+source, selector = library["SELECT PRINTER"]
+assert source == "3A" and selector.info[69:75] == bytes.fromhex("005c407f005c")
+(out/"select-printer.bin").write_bytes(selector.records[0])
+run(["ca65", "--bin-include-dir", out, "src/desktop/select-printer.s",
+     "-o", out/"select-printer.o"], check=True)
+run(["ld65", "-C", "src/desktop/select-printer.cfg", out/"select-printer.o", "-m", out/"select-printer.map",
+     "-o", out/"select-printer-p4.bin"], check=True)
+patched = (out/"select-printer-p4.bin").read_bytes()
+assert len(patched) == len(selector.records[0])
+selector.records = (patched,)
 
 # DeskTop and the two managers look up these exact 3.53 names.
 defaults = {f.name: f for f in Disk(sources.parent/"geos_3_53-clean.d64").read()}

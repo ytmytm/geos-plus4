@@ -59,7 +59,7 @@ fetch:
 xplus4: $(XPLUS4)
 renumber-test: build/emulation/.vice
 input-vice ted-vice boot-unit-test both-test iec-test max-cache-test shadow-test \
-swap-test slots-test input-disk-test warm-test ramdisk-test file-test boot-b-test \
+swap-test slots-test input-disk-test printer-test warm-test ramdisk-test file-test boot-b-test \
 phoenix-test native-sector-test native-file-test icon-copy-test sd2iec-test: $(XPLUS4)
 
 PI1551 = build/emulation/pi1551
@@ -355,6 +355,10 @@ ram-driver: tcbm-drivers
 input-disk-test: pair
 	python3 tools/input-disk-test.py "$(XPLUS4)"
 
+.PHONY: printer-test
+printer-test: pair
+	python3 tools/printer-test.py "$(XPLUS4)"
+
 .PHONY: warm-test
 warm-test: pair
 	python3 tools/warm-test.py "$(XPLUS4)"
@@ -399,7 +403,7 @@ release-test:
 # One build of the shared prerequisites per invocation.
 .PHONY: stage-check stage-vice
 stage-check: bam-test smoke desktop-test probe-test setup-test device-test hannes-test
-stage-vice: native-sector-test native-file-test phoenix-test both-test iec-test slots-test swap-test shadow-test ramdisk-test file-test warm-test input-disk-test
+stage-vice: native-sector-test native-file-test phoenix-test both-test iec-test slots-test swap-test shadow-test ramdisk-test file-test warm-test input-disk-test printer-test
 
 .PHONY: phoenix-test
 phoenix-test: cart
@@ -569,6 +573,7 @@ help:
 		'  jiffy-test    Boot C0/C1/C2 with private drive ROMs in JIFFYDOS_DIR' \
 		'  sd2iec-test   Test simavr and xplus4 (add MAGIC=1 for Magic Cart)' \
 		'  max-cache-test Trace GeoWrite and DeskTop after two B/C swaps' \
+		'  printer-test  Check SELECT PRINTER and reload after disk removal' \
 		'  input-disk-test  Boot D71/D81 and switch input files in DeskTop' \
 		'  mouse-test    Check AMIGA and SERIAL motion and clicks in DeskTop' \
 		'  pc-input-test Test SID input and PC JOY calibration on disk' \
