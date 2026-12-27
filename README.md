@@ -26,7 +26,7 @@ The original release supported one or two 1551 drives and a joystick. These feat
 * **RAM disk.** Give the first free slot from B to D a RAM1541, RAM1571 or RAM1581, depending on available memory. A soft restart can preserve the disk.
 * **Shared disk cache.** Keep recently used sectors across drives. Even 256 KiB can cache 676 sectors of a 3200-sector D81. When the cache fills, GEOS replaces the least recently used sector.
 * **RAM disk and cache together.** On a 1 MiB machine, a RAM1581 leaves 220 cache sectors. With all four slots occupied by drives, the cache can use all 3412 sectors.
-* **[Printer driver in RAM](docs/boot-disks.md#printer-selection).** Choose a driver in the supplied SELECT PRINTER accessory, then change disks. GeoWrite and GeoPaint can still load the driver, even with CACHE off or RAM1541 on a 256 KiB machine.
+* **[Printer driver in RAM](#choosing-a-printer).** Choose a driver in the supplied SELECT PRINTER accessory, then change disks. GeoWrite and GeoPaint can still load the driver, even with CACHE off or RAM1541 on a 256 KiB machine.
 * **Temporary storage for desk accessories.** GEOS can save application memory in the expansion while you use an accessory, avoiding a temporary swap file on disk.
 * **6502plus4 hardware.** I built separate [256 and 512 KiB ROMs](docs/hannes.md#6502plus4-512-kib-rom) for this board’s bank switching.
 
@@ -126,7 +126,29 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 
 **Finding drive D.** DeskTop has three drive icons. With A, B and C present, drag C onto A or B, or press **Shift + Commodore + A** or **B**. With four drives, D takes C's place. Repeat the same swap to bring D into the working pair. Keep IEC #16 free for swaps. [TCBM drives retain their physical ports](docs/devices.md#mapping-geos-numbers-to-hardware). If A, B or C is missing, **Shift + Commodore + A–D** directly selects a populated slot.
 
-**Choosing a RAM disk or cache.** Setup hides **R** and **S** without compatible Hannes memory. With 256 KiB, press **R** for a full RAM1541 (664 free blocks) or leave the RAM disk off and press **S** for up to 676 cache sectors. RAM1541 uses 683 of the 684 available pages, so setup shows **N/A** for cache. With 512 KiB, the eight-bank layout provides 1588 sectors, 905 with RAM1541 or 230 with RAM1571. With 1 MiB, RAM1571 and RAM1581 are also available. RAM1581 leaves 220 cache sectors. Save important files before changing or disabling the RAM disk. [Memory and cache details](docs/hannes.md#shared-shadow)
+### RAM disk and disk cache
+
+Press **R** to choose a RAM disk and **S** to enable the shared disk cache. Setup hides both controls without compatible Hannes memory. The table shows how many 256-byte sectors you can cache with each RAM disk. A dash means the RAM disk does not fit.
+
+| Hannes | No RAM disk | RAM1541 | RAM1571 | RAM1581 |
+|---|---:|---:|---:|---:|
+| 256 KiB | 676 | N/A | — | — |
+| 512 KiB | 1588 | 905 | 230 | — |
+| 1 MiB | 3412 | 2729 | 2054 | 220 |
+
+On a 256 KiB machine, RAM1541 uses 683 of the 684 available data pages. You get a full disk with 664 free blocks. Setup shows **CACHE N/A** because only one page remains. **The printer driver still fits** in a separate area above the RAM disk data. Save important files before changing or disabling the RAM disk. [Memory layout and cache behavior](docs/hannes.md#shared-shadow)
+
+### Choosing a printer
+
+DeskTop selects the first printer driver it finds when none is set. To choose another one, use **SELECT PRINTER from the supplied boot disks**. Older versions can change the displayed name without updating the driver in RAM.
+
+1. Open the disk containing your printer driver in DeskTop.
+2. Open **SELECT PRINTER** from the **GEOS** menu and choose the driver. For example, on `GEOS.D64` you can choose `MPS-803 SD`, `MPS-803 DD` or `MPS-801`.
+3. With Hannes, you can now replace that disk with your document disk. Without Hannes, keep the driver available on disk for printing.
+
+I adapted the GEOS 128 approach for the Plus/4. GEOS keeps one driver and its file header in [2 KiB of Hannes memory](docs/hannes.md#printer-driver-cache). GeoWrite and GeoPaint can reload it after a disk change, even with **CACHE OFF**. Selecting another printer replaces the saved copy. If the new driver fails to load, GEOS falls back to disk.
+
+I also fixed the blank disk name on D81. DeskTop and SELECT PRINTER now ask GEOS for the current volume name through `GetPtrCurDkNm` on all three disk formats. [How printer selection works](docs/boot-disks.md#printer-selection)
 
 ### Input drivers
 
@@ -185,6 +207,7 @@ On Magic Cart, a fresh start without a usable `PC JOY` file assumes center (128,
 | VICE exits when enabling Hannes | I reproduced this in console mode with xplus4 3.8 SVN r44935. Use the [project launcher](#vice-drive-profiles) for Hannes or try the 64 KiB setup above. |
 | No RAM disk slot | With all four drives occupied, use Hannes for caching. The RAM disk needs a free B, C or D. |
 | The mouse does not move | Select the matching GEOS driver with **I**. The [patched emulator](docs/input.md#launching-input-drivers) supplies the corresponding interface. |
+| My printer driver is missing from the list | SELECT PRINTER lists up to 12 drivers. On D81, copy the supplied SELECT PRINTER and your preferred drivers to a work disk, then open that disk and select again. |
 | An application asks for DeskTop | Insert the matching disk on any active drive. Use the patched DeskTop for four-drive support and a reliable exit to BASIC. |
 | YAPE closes when GEOS starts with the 1351 | In **Settings → Input setup** (**Alt+I**), leave **Enable SID-card mouse grab** off during boot. Select **1351 MOUSE** in GEOS. Once the DeskTop icons appear, enable the checkbox, click **OK** and middle-click to capture the mouse. [YAPE test details](docs/input.md#yape-and-the-1351) |
 | YAPE shows old files after a D81 swap | Disable the cache before using cloned images. In YAPE 1.3.0 I read stale data after replacing a D81 with an identical header. The same test passed in VICE 3.10. |
@@ -229,6 +252,8 @@ Launchers reuse writable disks. The single-drive defaults are `build/input.d64` 
 
 Run `make release-test` locally for the CPU, VICE and Magic Cart suites. Run `make help` for common commands. The [Make target reference](docs/make.md) groups the full list by task. Start with `make check` for the reference build, `make stage-check` for CPU tests and `make stage-vice` for emulator integration. See the [ROM maps](docs/rom.md#memory-map-and-reservations) and [reset paths](docs/reset.md) when debugging.
 
+Run `make printer-test` to check automatic selection, the volume name and driver reloading in VICE. I verified that `GetFile` restores the driver and header after removing D64, D71 and D81 images. I also checked disk loading without Hannes. I have yet to test a physical printer.
+
 ## How four drives fit in 64 KiB
 
 The cartridge stores the disk drivers as shared parts. GEOS keeps four drive profiles and rebuilds just one 1746-byte driver in RAM when you switch drives. For example, the 1581 shares 625 identical bytes with the 1571 and reuses two more pages with small corrections. The drive itself already has its turbo program from startup.
@@ -239,9 +264,9 @@ The cartridge stores the disk drivers as shared parts. GEOS keeps four drive pro
 
 | Directory | Contents |
 |---|---|
-| [boot](src/boot/) | Cartridge layout, BASIC entry, detection, setup, warm start and boot summary |
-| [kernel](src/kernel/) | GEOS kernel patches including EnterDeskTop and the resident SetDevice switch |
-| [desktop](src/desktop/) | DESK TOP application, record 0 and its address definitions |
+| [boot](src/boot/) | Cartridge layout, BASIC entry, detection, setup, warm start, boot summary and printer transfers |
+| [kernel](src/kernel/) | GEOS kernel patches including EnterDeskTop, SetDevice and the GetFile printer hook |
+| [desktop](src/desktop/) | DESK TOP and SELECT PRINTER patches |
 | [drivers](src/drivers/) | 1551, TCBM2SD and IEC overlays, drive-side servers and native filesystem code |
 | [hannes](src/hannes/) | Expansion probe, bank transfers, RAM disks, cache and accessory storage |
 | [input](src/input/) | Input driver loader, SID, NST, ACIA, PC joystick calibration and profile I/O |
