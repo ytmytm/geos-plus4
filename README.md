@@ -6,7 +6,7 @@ Plus/4 enhancements by **Maciej 'YTM/Elysium' Witkowiak**
 
 ![GEOS setup selects drive B, creates a RAM1581 on C and enables the disk cache. DeskTop loads from the 1551 and opens GEOS-Info.](docs/screenshots/showcase.gif)
 
-[Get the files](#get-the-files) · [First boot](#first-boot) · [Using GEOS](#using-geos) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Release notes](docs/release.md)
+[Get the files](#get-the-files) · [Setup in pictures](#setup-in-pictures) · [First boot](#first-boot) · [Using GEOS](#using-geos) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Release notes](docs/release.md)
 
 ## What I added to GEOS for Plus/4
 
@@ -28,9 +28,24 @@ The original release supported one or two 1551 drives and a joystick. These feat
 * **Temporary storage for desk accessories.** GEOS can save application memory in the expansion while you use an accessory, avoiding a temporary swap file on disk.
 * **6502plus4 hardware.** I built separate [256 and 512 KiB ROMs](docs/hannes.md#6502plus4-512-kib-rom) for this board’s bank switching.
 
-![Startup with four drives, 1 MiB Hannes, a 3420-sector cache and a 1351 mouse](docs/screenshots/startup.png) ![DeskTop with a 1571 on A, a 1551 open on B and RAM1581 on C](docs/screenshots/desktop.png)
+## Setup in pictures
 
-I captured the animation and screenshots in PAL xplus4 3.10 with 1 MiB Hannes. The animation shows a 32 KiB cartridge booting from B with the keyboard driver. I shortened the loading time for the demo. The screenshots show the four-drive setup and a three-drive DeskTop with a 1351 mouse. The original menus are in German.
+| Boot from B on a 64 KiB Plus/4 | Use the keyboard as a mouse |
+|---|---|
+| ![Setup with a 1541 on A and a 1581 selected on B](docs/screenshots/boot-drive.png) | ![Setup with the built-in keyboard driver selected](docs/screenshots/keyboard.png) |
+| Press **B** to load DeskTop from the 1581 on #9. Press **Return** to boot. | Press **I** once from JOYSTICK to select KEYBOARD. Hold **Ctrl** and press **← ↑ ↓ →** to move and press **Ctrl + Space** to click. |
+
+| Share a cache on 256 KiB | Combine a RAM disk and cache on 1 MiB |
+|---|---|
+| ![A 1581 and a 1551 sharing a 684-sector cache](docs/screenshots/cache.png) | ![RAM1581 in slot C with 220 cache sectors left](docs/screenshots/ram-drive.png) |
+| Press **S** to enable **CACHE** (shadow). These 684 sectors can hold files from both drives. | Press **R** until C shows RAM1581. Press **S** to use the remaining 220 sectors for the cache. |
+
+| Four drives and a 1351 mouse | Three drives in DeskTop |
+|---|---|
+| ![Startup with four drives, 1 MiB Hannes, a 3420-sector cache and a 1351 mouse](docs/screenshots/startup.png) | ![DeskTop with a 1571 on A, a 1551 open on B and RAM1581 on C](docs/screenshots/desktop.png) |
+| With a SID card, press **I** twice from JOYSTICK to select **1351 MOUSE**. All four slots are in use, so the full expansion pool is available for caching. | The black B icon marks the open disk. Select C to open the RAM disk. With four drives, [rotate the icons](#using-geos) to reach D. |
+
+I captured these screens in PAL xplus4 3.10. The animation shows a 32 KiB cartridge booting from B with the keyboard driver and 1 MiB Hannes. I shortened the loading time for the demo. The original DeskTop menus are in German.
 
 ## Get the files
 
@@ -150,7 +165,7 @@ Run `make joystick` to build and launch the project's GTK3 xplus4 with a 1541 at
 | `make amiga-hannes HANNES=1024 DRIVES=max MAGIC=128` | Amiga mouse, four drives and Magic128 with 1 MiB Hannes |
 | `make parobek` | GEOS C1 and Parobek VIA C2. Choose **1** in Parobek, then **F2** and **Return**. |
 
-To reproduce the screenshots, run `make mouse1351 HANNES=1024 DRIVES=max` for Startup or `make mouse1351 HANNES=1024 DRIVES=1571-1551` for DeskTop. Select **1351 MOUSE** and enable the cache with **S**. For DeskTop, press **R** until C shows RAM1581, then **B** and **Return**.
+To reproduce the last two screenshots, run `make mouse1351 HANNES=1024 DRIVES=max` for Startup or `make mouse1351 HANNES=1024 DRIVES=1571-1551` for DeskTop. Enable the cache with **S**. For Startup, select **1351 MOUSE**. For DeskTop, select **KEYBOARD**, press **R** until C shows RAM1581, then **B** and **Return**.
 
 Launchers reuse writable disks. The single-drive defaults are `build/input.d64` and `build/pcjoy.d64`. Multi-drive profiles use files such as `build/max/10.D71`. To try updated disks, close VICE and move the old working copies somewhere safe before relaunching.
 
