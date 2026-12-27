@@ -1,4 +1,4 @@
-# GEOS 3.53 for Plus/4 — draft release notes
+# GEOS 3.53 for Plus/4 — release notes
 
 ## What’s new since the original Plus/4 release
 
@@ -87,7 +87,7 @@ Use this DeskTop on return volumes for the standard ROM and Magic64. The origina
 
 ## Verification and release limits
 
-This is a private test build. The following results describe emulator tests. Keep generated binaries private pending the [source and distribution review](sources.md).
+The following results describe emulator tests. See the [source inventory](sources.md) for the original material used in this build.
 
 | Evidence | Coverage |
 |---|---|

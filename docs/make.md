@@ -14,7 +14,7 @@ Run `make` followed by a target from the repository root. Plain `make` runs `che
 | `cart-6502plus4` | Standard ROM plus [geos-6502plus4-256.bin](hannes.md#6502plus4-rom) with a 256 KiB limit |
 | `magic64` | Four-bank Magic Cart image and a padded copy for VICE |
 | `magic128` | Eight-bank Magic Cart image with DeskTop in ROM |
-| `magiccart` | Both Magic Cart sizes and `build/magic.sha256`. Use `make magiccart pair` to include disks. |
+| `magiccart` | Both Magic Cart sizes for all three memory mappings and `build/magic.sha256`. Use `make magiccart pair` to include disks. |
 | `desktop-rebuild` | Reassemble the original DeskTop CVT and compare it byte for byte |
 | `tdisk` | Extract and verify 500 bytes of 1551 drive code |
 | `tcbm-drivers` | Assemble and verify the TCBM overlays, shared code and port operands. Also available as `make check`. |
@@ -64,7 +64,7 @@ The first run downloads [pinned sources](sources.md#optional-emulators) as neede
 
 ## Test suites
 
-Run `make release-test` locally to run `stage-check` and `stage-vice` together, then `magic-test` in a separate Make invocation. The suites run serially because they share working files. The first run can download and build the [patched emulator](sources.md). GitHub Actions only builds the release files.
+Run `make release-test` locally to run `stage-check` and `stage-vice` together, then `magic-test` in a separate Make invocation. The suites run serially because they share working files. The first run can download and build the [patched emulator](sources.md). GitHub Actions builds the files and prepares a [release draft](publishing.md) on date tags.
 
 `make stage-check stage-vice` shares a single build of the ROM and disks. The two tables below list the dependencies of each suite. Run individual targets while debugging. Tests use disposable images.
 

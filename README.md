@@ -132,7 +132,7 @@ sha256sum -c build/pair.sha256
 
 This builds `build/geos.bin`, `build/geos-6502plus4-256.bin`, `build/geos-6502plus4-512.bin` and `build/GEOS.D64`, `build/GEOS.D71` and `build/GEOS.D81` offline. Run `make magiccart` for both Magic Cart ROMs and verify with `sha256sum -c build/magic.sha256`. For Magic64 in xplus4 use the padded `build/magic64-vice.bin`.
 
-Run `make release` to [package all seven images locally](docs/publishing.md) with ZIP checksums.
+Run `make release` to [package nine ROMs and three boot disks locally](docs/publishing.md) with ZIP checksums.
 
 Keep working disks separate. Rebuilding replaces the generated boot images. The [source inventory](docs/sources.md) lists the included GEOS files and third-party material. Distribution rights for the original GEOS files remain unresolved.
 
