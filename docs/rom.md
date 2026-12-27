@@ -56,17 +56,17 @@ The [linker](../src/boot/magic.cfg) and [packer](../tools/magic.py) produce the 
 
 | Bank and size | BIN payload offsets | Window addresses | Contents | Free tail in bytes |
 |---|---|---|---|---:|
-| 0, 64 | $0000–$2674 | $8000–$A674 | Phoenix entry, bridge, probes, menu, startup SFX and services | 6539 |
-| 0, 128 | $0000–$2584 | $8000–$A584 | Includes DeskTop service | 6779 |
+| 0, 64 | $0000–$266D | $8000–$A66D | Phoenix entry, bridge, probes, menu, startup SFX and services | 6546 |
+| 0, 128 | $0000–$257D | $8000–$A57D | Includes DeskTop service | 6786 |
 | 1, 64 | $4500–$71E6 | $8500–$B1E6 | Resident kernel SFX | 3609 |
-| 1, 128 | $4500–$71CB | $8500–$B1CB | Kernel with ROM EnterDeskTop | 3636 |
+| 1, 128 | $4500–$71CA | $8500–$B1CA | Kernel with ROM EnterDeskTop | 3637 |
 | 2, both | $8500–$A3C2 | $8500–$A3C2 | TCBM, IEC and RAM disk overlays and installers | 7229 |
 | 3, both | $C500–$D625 | $8500–$9625 | Drive uploads and five 368-byte input drivers | 10714 |
 | 4, 128 | $10500–$13FFF | $8500–$BFFF | First 15104 bytes of record 0 | 0 |
-| 5, 128 | $14500–$17E32 | $8500–$BE32 | Remaining 1742 bytes, file header and records 1–5 | 461 |
+| 5, 128 | $14500–$17E36 | $8500–$BE36 | Remaining 1742 bytes, file header and records 1–5 | 457 |
 | 6–7, 128 | $18000–$1FFFF | Two full banks | Unused, filled with $FF | 32768 |
 
-Free tails total 28091 bytes on Magic64 and 61587 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1056 or 1071 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
+Free tails total 28098 bytes on Magic64 and 61591 bytes on Magic128. The latter includes two empty banks. Each additional bank using the [switching code](../src/boot/magic.inc) needs a $500-byte prefix. Populated banks mirror START (1056 or 1071 bytes) at $8000 so the instruction after each $FDFE write is present. The linker enforces the prefix limit.
 
 The first SFX runs from $100D and enters RESUME at $1360. Cold startup stages the bank 1 SFX at $2001. A verified warm restart skips that copy. The boot bridge and stack-page service call $800A. Bank 2 supplies the selected disk overlay at $9000–$96D1 in RAM beneath the window. The common tail at $96D2 stays intact. The service restores bank 0 and returns X=0 for stack restoration. The Hannes bank register at $FD16 is independent.
 

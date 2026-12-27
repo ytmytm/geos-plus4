@@ -1,5 +1,5 @@
 ; DeskTop P/4 V2.0, VLIR record 0. See docs/desktop.md for C64 parallels.
-; The paired builds also extend GEOS-Info in VLIR record 4.
+; The paired builds also extend GEOS-Info and DeskTop-Info in VLIR record 4.
 .setcpu "6502"
 .include "../include/geos.inc"
 .include "../include/device.inc"

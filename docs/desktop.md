@@ -8,15 +8,16 @@ For the history behind these changes, see [The disk inside DeskTop](archaeology.
 
 In my GEOS 2000 +60K build I kept DeskTop records in expanded RAM. See also the [GEOS RAM expansion routines](https://github.com/mist64/geos/blob/617efdc7191eda14eaf699d317e66d5bda68c039/kernal/ramexp/ramexp1.s#L131). [Magic128](rom.md#magic-cart) keeps the six records in ROM. Only the embedded copy changes the record loader at $542F. It uses the active record number at $7E and rejoins the existing bookkeeping at $5477. Applications still use the standard VLIR routines. The disk CVT retains the disk loader.
 
-## GEOS-Info
+## GEOS-Info and DeskTop-Info
 
-![GEOS-Info with the original credits and the new line](screenshots/geos-info.png)
+![GEOS-Info](screenshots/geos-info.png)
+![DeskTop-Info](screenshots/desktop-info.png)
 
-I added my credit below the original copyright in **GEOS → GEOS-Info**. The disk and Magic128 versions share [the same dialog](../src/desktop/geos-info.inc). DeskTop-Info still uses the original layout and strings.
+I added the same centered line below the copyright in both dialogs. I kept all original credits and tightened the vertical spacing in DeskTop-Info. The [dialog descriptors](../src/desktop/geos-info.inc) share one copy of the new text on disk and in Magic128.
 
-Record 4 starts at CVT offset $6534 and loads at $5B46. I retargeted the jump at $5B5B to $65CF and used the old entry space for a seventh DBTXTSTR. The extra 44 bytes fit in the original last sector. This brings the record from 2697 to 2741 bytes, ending at $65FA with five bytes free. The next record stays at the same file offset. The [fixture builder](../tools/bootdisk.py) updates the last sector length to match the CVT.
+Record 4 starts at CVT offset $6534 and loads at $5B46. I redirected the jumps at $5B5B and $5B5E to two entries at the end of the record. Sharing the draw call let me fit both descriptors before the original strings at $6259. The record grew from 2697 to 2745 bytes and ends at $65FE, leaving one byte below $6600. The [fixture builder](../tools/bootdisk.py) updates the last sector length. Record 5 stays at its original file offset.
 
-In PAL xplus4 I entered the first menu handler at $5567 just after DoPreviousMenu. I compared the dialog pixels on D64, D71, D81 and Magic128. The new line spans x=98–269 in the 384 × 288 screenshot, leaving 15 pixels on each side inside the frame and four clear rows below. I also checked the adjacent DeskTop-Info handler at $5570.
+In PAL xplus4 3.8 I entered the two menu handlers at $5567 and $5570 just after DoPreviousMenu. I compared the dialog pixels on D64, D71 and D81 with Magic64 and in the embedded Magic128 copy. Each dialog matched across all four runs. The new line spans x=98–269 and y=152–160 in both 384 × 288 screenshots, leaving 15 pixels on each side inside the frame.
 
 ## Local workflow
 
