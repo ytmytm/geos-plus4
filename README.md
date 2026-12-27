@@ -2,39 +2,42 @@
 
 Plus/4 enhancements by **Maciej 'YTM/Elysium' Witkowiak**
 
-**Run GEOS on a 64 KiB Plus/4 with a 1541.** Plug in the cartridge, insert the boot disk and press the GEOS function key followed by **Return** in BASIC. Open geoWrite or geoPaint, or mix up to four drives without adding RAM.
-
 ![GEOS setup selects drive B, creates a RAM1581 on C and enables the disk cache. DeskTop loads from the 1551 and opens GEOS-Info.](docs/screenshots/showcase.gif)
 
 [Get the files](#get-the-files) · [Setup in pictures](#setup-in-pictures) · [First boot](#first-boot) · [Using GEOS](#using-geos) · [Input drivers](#input-drivers) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Release notes](docs/release.md)
 
 ## What I added to GEOS for Plus/4
 
-The original release supported one or two 1551 drives and a joystick. These features work with **64 KiB** and the GEOS ROM.
+The original release supported only one or two 1551 drives and a joystick.
 
-* **Mix up to four IEC and TCBM drives.** Boot from A–D (#8–11), even with no drive at #8. Rotate drives through the three DeskTop icons.
-* **IEC turbo drivers for 1541, 1571 and 1581.** I also tested [JiffyDOS drive ROMs](docs/drivers.md#jiffydos-drive-roms) in VICE with the cartridge in C0, C1 and C2.
+These features work with **64 KiB of RAM** and the GEOS ROM.
+
+* **Cartridge options.** Use the 32 KiB ROM in place of 3-PLUS-1 (C0) or on a cartridge such as TCBM2SD (C1 or C2). I also built 64 and 128 KiB images for the [C264 Magic Cart](docs/rom.md#magic-cart).
+* **IEC turbo drivers for 1541, 1571 and 1581.**
 * **1551, Pi1551 and TCBM2SD.** Use either parallel port (#8 or #9) and mix devices. Mount the image before starting GEOS.
-* **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with the [GEOS fastloader](docs/drivers.md#sd2iec-compatibility) in stock firmware. I tested this in simulation.
+* **Use up to four drives in any mix of IEC and TCBM.** Boot from A–D (#8–11), even with no drive at #8.
+* **Support for drive D.** I patched DeskTop to handle four drives with three icons. Drag the C icon onto A or B to reveal D in the third position.
+* **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with the [GEOS fastloader](docs/drivers.md#sd2iec-compatibility) in stock firmware. (Tested only in simulation.)
 * **Keyboard setup and warm restart.** Setup detects drives, remembers your choices in RAM and starts after ten seconds. Press any key to take control. After a soft reset, GEOS can reuse the kernel and input driver in RAM.
 * **Seven input drivers.** Choose a joystick, keyboard, 1351 mouse, KoalaPad, analog PC joystick, [Amiga mouse](#what-does-nst-mean) or serial mouse. Calibrate the PC joystick in setup and switch drivers in DeskTop.
-* **[AUTO_EXEC](docs/rom.md#auto_exec) on the boot disk.** GEOS runs startup programs in directory order before DeskTop, including on Magic128. Use only trusted boot disks.
-* **Cartridge options.** Use a 32 KiB ROM in C0, C1 or C2, or a [C264 Magic Cart](docs/rom.md#magic-cart) with 64 or 128 KiB of ROM.
+* **[AUTO_EXEC](docs/rom.md#auto_exec) on the boot disk.** GEOS runs startup programs in directory order before DeskTop, including on Magic128.
+* **Several DeskTop patches.** I restored features missing from the Plus/4 port and fixed [problems with drive icons and exiting to BASIC](docs/desktop.md).
 
-### With a Hannes RAM expansion
+### With a Hannes or 6502plus4 RAM expansion
 
+* **Automatic memory size detection.** The standard ROM detects 256 KiB, 512 KiB or 1 MiB of Hannes RAM.
 * **RAM disk.** Give the first free slot from B to D a RAM1541, RAM1571 or RAM1581, depending on available memory. A soft restart can preserve the disk.
 * **Shared disk cache.** Keep recently used sectors across drives. Even 256 KiB can cache 676 sectors of a 3200-sector D81. When the cache fills, GEOS replaces the least recently used sector.
 * **RAM disk and cache together.** On a 1 MiB machine, a RAM1581 leaves 220 cache sectors. With all four slots occupied by drives, the cache can use all 3412 sectors.
 * **[Printer driver in RAM](#choosing-a-printer).** Choose a driver in the supplied SELECT PRINTER accessory, then change disks. GeoWrite and GeoPaint can still load the driver, even with CACHE off or RAM1541 on a 256 KiB machine.
 * **Temporary storage for desk accessories.** GEOS can save application memory in the expansion while you use an accessory, avoiding a temporary swap file on disk.
-* **6502plus4 hardware.** I built separate [256 and 512 KiB ROMs](docs/hannes.md#6502plus4-512-kib-rom) for this board’s bank switching.
+* **6502plus4 hardware.** The 6502plus4 comes only with 512 KiB of RAM. I built two ROM variants for the same board. The [256 KiB variant](docs/hannes.md#6502plus4-rom) uses half the RAM for stability. The [512 KiB variant](docs/hannes.md#6502plus4-512-kib-rom) uses all of it but can be unreliable at cold start.
 
 ### With Magic64 or Magic128
 
 Both cartridges include all seven input drivers in ROM, so you can select any of them at startup without loading a driver from disk. Neither requires a Hannes expansion.
 
-* **Magic64** loads `DESK TOP` from disk. Use the patched copy supplied on the boot disks.
+* **Magic64** loads `DESK TOP` from the supplied boot disk.
 * **Magic128** also includes **DeskTop in ROM**. It loads directly from the cartridge at startup and when you exit an application. You still need a drive, but even a blank formatted disk is enough to start GEOS.
 
 ## Setup in pictures
@@ -59,7 +62,7 @@ I captured these screens in PAL xplus4 3.10 before reserving eight pages for the
 ## Get the files
 
 > [!IMPORTANT]
-> **With any 32 KiB ROM or Magic64, you must use `DESK TOP` from the boot disks in this release.** The loader skips the original V2.0 and looks for the patched V2.1. Replace older copies on any disk you use to boot or return from applications, including RAM disks. Data disks do not need `DESK TOP`. Magic128 uses the patched copy in ROM.
+> **With a 32 KiB ROM or Magic64, you must use `DESK TOP` from the boot disks in this release.** The loader skips the original V2.0 and looks for the patched V2.1. Replace older copies on any disk you use to boot or return from applications, including RAM disks. Data disks do not need `DESK TOP`. Magic128 uses the patched copy in ROM.
 >
 > I patched DeskTop to let you [switch input drivers](#using-geos), rotate C and D through the three drive icons and exit to BASIC with IEC drives connected. The original DeskTop can [overwrite kernel code when displaying drive D](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) or hang on exit.
 
@@ -67,7 +70,7 @@ For a packaged release, download `geos-plus4-bootdisks.zip` and one ROM archive 
 
 For the source, use **Code → Download ZIP** on GitHub or clone the repository. The [build instructions](#build-from-source) produce the ROM and disk images locally. If you already have matching images, skip to [first boot](#first-boot).
 
-For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4** try **`geos-6502plus4-512.bin`** first. The same ZIP includes a 256 KiB fallback. The ROMs share the same boot disks. Install only one GEOS ROM. All three [boot images](docs/boot-disks.md) open with DeskTop, GeoWrite and GeoPaint in the first three slots. Each includes SELECT PRINTER, seven input drivers and the original 3.53 color settings. D64 includes MPS-803 SD, MPS-803 DD and MPS-801 on page 3 and leaves 48 blocks free. D71 adds fonts, documents and desk accessories. D81 includes GEOS DEMO and files from all eight original sides, with 17 printer drivers and 1018 blocks free.
+For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4**, I recommend **`geos-6502plus4-256.bin`** for stability. Try **`geos-6502plus4-512.bin`** if you need RAM1571 or a larger disk cache. The ROMs share the same boot disks. All three [boot images](docs/boot-disks.md) open with DeskTop, GeoWrite and GeoPaint in the first three slots. Each includes SELECT PRINTER, seven input drivers and the original 3.53 color settings. D64 includes MPS-803 SD, MPS-803 DD and MPS-801 on page 3 and leaves 48 blocks free. D71 adds fonts, documents and desk accessories. D81 includes GEOS DEMO and files from all eight original sides, with 17 printer drivers and 1018 blocks free.
 
 | ROM image | Where it goes | What the boot disk supplies |
 |---|---|---|
@@ -77,9 +80,11 @@ For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4** try **
 | `magic64.bin` · 64 KiB | Four-bank Magic Cart | Patched `DESK TOP` |
 | `magic128.bin` · 128 KiB | Eight-bank Magic Cart | A readable volume. Applications and documents can stay on disk. |
 
-If the 512 KiB build shows HANNES NONE or transfers fail, power off and try the 256 KiB version. I saw brief bitmap noise during RAM transfers on this board. With the standard mapping I saw memory corruption. Every ROM archive includes all three mappings. On a stock Plus/4 or standard Hannes, use the unsuffixed file. For Magic Cart on a 6502plus4, choose the matching suffix, for example `magic128-6502plus4-512.bin`. I tested the new Magic Cart variants in VICE only.
+If the 6502plus4 512 KiB build shows HANNES NONE or transfers fail, reset and try again. If that fails, power off and switch to the 256 KiB variant. I saw brief bitmap noise during RAM transfers on this board.
 
-All versions need a drive and the ROM must stay installed. [Magic Cart](docs/rom.md#magic-cart) uses the default bank register at `$FDFE`. Both sizes include every startup input driver.
+On a stock Plus/4 or a machine with standard Hannes RAM, use the image without a memory suffix (`geos.bin`, `magic64.bin` or `magic128.bin`). For Magic Cart on a 6502plus4, choose the matching suffix, for example `magic128-6502plus4-512.bin`. I tested the Magic Cart variants in VICE only.
+
+All versions need a drive and the ROM must stay installed. [Magic Cart](docs/rom.md#magic-cart) uses the default bank register at `$FDFE`.
 
 ## First boot
 
@@ -92,11 +97,11 @@ cp GEOS.D64 work.d64
 xplus4 -default -pal -cart geos.bin -drive8type 1541 -drive8truedrive -8 work.d64 -joydev2 1
 ```
 
-Press **F2**, then **Return** at the BASIC prompt, then **Return** in setup. Use the numeric keypad to move the pointer and **0** for fire. Double-click geoWrite or geoPaint. For mouse emulation or a multi-drive setup, use the [project launchers](#vice-drive-profiles).
+At the BASIC prompt, press **F2**, then **Return**. In setup, press **Return** to start immediately or wait ten seconds. Use the numeric keypad to move the pointer and **0** for fire.
 
 ### On a Plus/4
 
-1. Install the [ROM](docs/rom.md#starting-from-basic) and insert a working copy of the disk. Use D64 for a 1541 or 1551, D71 for a double-sided 1571 and D81 for a 1581. For [SD2IEC](docs/drivers.md#sd2iec-compatibility), mount the image before starting GEOS.
+1. Install the [ROM](docs/rom.md#starting-from-basic) and insert a working copy of the disk. For [SD2IEC](docs/drivers.md#sd2iec-compatibility), mount the image before starting GEOS.
 2. Reset to BASIC. Save any BASIC program before starting GEOS. The startup message identifies the function key.
 3. For **TCBM2SD or Pi1551**, mount a D64, D71 or D81 on the device before pressing the GEOS key. The image can have any name. Leaving it in the browser directory is insufficient because GEOS never sends a `CD` command.
 4. Press the key for your ROM, then **Return** to execute the displayed command. The default input is a joystick in **port 2**.
@@ -107,7 +112,7 @@ Press **F2**, then **Return** at the BASIC prompt, then **Return** in setup. Use
 | C1 or Magic Cart | **F2** | `SYS1578` |
 | C2 | **F3** | `SYS1546` |
 
-**Changing disks during use.** Wait for disk activity to stop. Use the TCBM2SD buttons or the Pi1551 interface to select another image **of the same type**, then reopen the disk in DeskTop. GEOS assigns a driver to each device number at boot. An external image change leaves that assignment in place.
+**Changing disks during use (TCBM2SD, Pi1551, SD2IEC).** Wait for disk activity to stop. Use the buttons or the interface to select another image **of the same type**, then reopen the disk in DeskTop.
 
 ## Using GEOS
 
@@ -122,7 +127,7 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 | **S** | Toggle the shared disk cache |
 | **Return** | Accept the settings and start GEOS |
 
-**Changing disks.** Once DeskTop opens you can remove the boot disk. For the standard ROM or Magic64, keep the matching `DESK TOP` on any active drive when leaving an application. GEOS checks RAM disks first. Magic128 always uses its built-in copy. **Options → BASIC** exits GEOS.
+**Returning to DeskTop.** Once DeskTop opens, you can remove the boot disk. With a 32 KiB ROM or Magic64, keep the patched `DESK TOP` on any active drive when leaving an application. GEOS checks RAM disks first. Magic128 always uses its built-in copy. Choose **Options → BASIC** to exit GEOS.
 
 **Finding drive D.** DeskTop has three drive icons. With A, B and C present, drag C onto A or B, or press **Shift + Commodore + A** or **B**. With four drives, D takes C's place. Repeat the same swap to bring D into the working pair. Keep IEC #16 free for swaps. [TCBM drives retain their physical ports](docs/devices.md#mapping-geos-numbers-to-hardware). If A, B or C is missing, **Shift + Commodore + A–D** directly selects a populated slot.
 
@@ -136,11 +141,13 @@ Press **R** to choose a RAM disk and **S** to enable the shared disk cache. Setu
 | 512 KiB | 1588 | 905 | 230 | — |
 | 1 MiB | 3412 | 2729 | 2054 | 220 |
 
-On a 256 KiB machine, RAM1541 uses 683 of the 684 available data pages. You get a full disk with 664 free blocks. Setup shows **CACHE N/A** because only one page remains. **The printer driver still fits** in a separate area above the RAM disk data. Save important files before changing or disabling the RAM disk. [Memory layout and cache behavior](docs/hannes.md#shared-shadow)
+On a 256 KiB machine, RAM1541 uses 683 of the 684 available data pages. You get a full disk with 664 free blocks. Setup shows **CACHE N/A** because only one page remains. **The printer driver still fits** in a separate area above the RAM disk data.
+
+A soft restart can preserve the RAM disk if GEOS detects the same memory size and you keep the same RAM disk type. Toggling **CACHE** alone does not erase it. Save important files before changing the RAM disk type, disabling it or powering off. [Memory layout and cache behavior](docs/hannes.md#shared-shadow)
 
 ### Choosing a printer
 
-DeskTop selects the first printer driver it finds when none is set. To choose another one, use **SELECT PRINTER from the supplied boot disks**. Older versions can change the displayed name without updating the driver in RAM.
+DeskTop selects the first printer driver it finds when none is set. To choose another one, use **SELECT PRINTER from the supplied boot disks**. To change the default, put your preferred driver first among the printer drivers in the boot disk directory.
 
 1. Open the disk containing your printer driver in DeskTop.
 2. Open **SELECT PRINTER** from the **GEOS** menu and choose the driver. For example, on `GEOS.D64` you can choose `MPS-803 SD`, `MPS-803 DD` or `MPS-801`.
@@ -202,18 +209,19 @@ On Magic Cart, a fresh start without a usable `PC JOY` file assumes center (128,
 | Symptom | What to check |
 |---|---|
 | BASIC appears after reset | This is normal. Look for the GEOS function key announcement. If missing, check the ROM slot and that both halves of the 32 KiB image are mapped. |
+| DeskTop appears after reset | GEOS can return to DeskTop after a soft reset. Choose **Options → BASIC** to exit. |
 | TCBM2SD or Pi1551 is detected but the disk cannot be opened | Check that a D64, D71 or D81 is mounted on the selected device. GEOS treats an empty browser as a drive without a disk. |
 | A drive is missing | Enable true drive emulation in VICE. For JiffyDOS, check the [tested drive ROMs](docs/drivers.md#jiffydos-drive-roms). Check the [drive and image combinations](docs/release.md#drives-and-desktop). A responding TCBM port takes priority over IEC at the same number. |
-| VICE exits when enabling Hannes | I reproduced this in console mode with xplus4 3.8 SVN r44935. Use the [project launcher](#vice-drive-profiles) for Hannes or try the 64 KiB setup above. |
-| No RAM disk slot | With all four drives occupied, use Hannes for caching. The RAM disk needs a free B, C or D. |
-| The mouse does not move | Select the matching GEOS driver with **I**. The [patched emulator](docs/input.md#launching-input-drivers) supplies the corresponding interface. |
+| VICE exits when enabling Hannes | I reproduced this in console mode with xplus4 3.8 SVN r44935. Use the [project launcher](#vice-drive-profiles) for Hannes or try the 64 KiB setup. |
+| No drive slot for RAM drive | With all four drives occupied, use Hannes for caching. The RAM disk needs a free B, C or D. |
+| The mouse does not move | Press **I** in setup to select the matching driver. In DeskTop, press **Commodore + I**, use the cursor keys to select the driver and press **Return** to confirm. |
 | My printer driver is missing from the list | SELECT PRINTER lists up to 12 drivers. On D81, copy the supplied SELECT PRINTER and your preferred drivers to a work disk, then open that disk and select again. |
-| An application asks for DeskTop | Insert the matching disk on any active drive. Use the patched DeskTop for four-drive support and a reliable exit to BASIC. |
+| An application asks for DeskTop | Insert the matching disk on any active drive. Use the patched DeskTop only. |
 | YAPE closes when GEOS starts with the 1351 | In **Settings → Input setup** (**Alt+I**), leave **Enable SID-card mouse grab** off during boot. Select **1351 MOUSE** in GEOS. Once the DeskTop icons appear, enable the checkbox, click **OK** and middle-click to capture the mouse. [YAPE test details](docs/input.md#yape-and-the-1351) |
 | YAPE shows old files after a D81 swap | Disable the cache before using cloned images. In YAPE 1.3.0 I read stale data after replacing a D81 with an identical header. The same test passed in VICE 3.10. |
 | A disk still spins with caching on | GEOS checks disk headers. TCBM2SD and RAM disks bypass the cache. Disable caching when switching between images with identical headers that can change undetected. |
 
-Use copies of valuable disks. Avoid whole-disk copy, erase and format on D71 and D81. SD2IEC support is experimental and needs firmware with the GEOS fastloader. After Next or Previous, reopen the disk. Restart setup if the image format changes.
+Use copies of valuable disks. Avoid whole-disk copy, erase and format on D71 and D81. SD2IEC support is experimental and needs firmware with the GEOS fastloader. After pressing **Next** or **Previous** on TCBM2SD or SD2IEC, reopen the disk in DeskTop. Restart setup if the image format changes.
 
 ## Build from source
 
@@ -243,8 +251,6 @@ Run `make joystick` to build and launch the project's GTK3 xplus4 with a 1541 at
 | `make magic` or `make magic MAGIC=64` | Magic128 or Magic64 with joystick |
 | `make amiga-hannes HANNES=1024 DRIVES=max MAGIC=128` | Amiga mouse, four drives and Magic128 with 1 MiB Hannes |
 | `make parobek` | GEOS C1 and Parobek VIA C2. Choose **1** in Parobek, then **F2** and **Return**. |
-
-To reproduce the last two screenshots, run `make mouse1351 HANNES=1024 DRIVES=max` for Startup or `make mouse1351 HANNES=1024 DRIVES=1571-1551` for DeskTop. Enable the cache with **S**. For Startup, select **1351 MOUSE**. For DeskTop, select **KEYBOARD**, press **R** until C shows RAM1581, then **B** and **Return**.
 
 Launchers reuse writable disks. The single-drive defaults are `build/input.d64` and `build/pcjoy.d64`. Multi-drive profiles use files such as `build/max/10.D71`. To try updated disks, close VICE and move the old working copies somewhere safe before relaunching.
 
