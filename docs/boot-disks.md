@@ -1,12 +1,12 @@
 # GEOS Plus/4 boot disks
 
-All three images contain the patched DeskTop, seven input drivers, GeoPaint and GeoWrite. Use a writable copy. Keep a second disk for large documents.
+All three images contain the patched DeskTop, seven input drivers, GeoPaint, GeoWrite and SELECT PRINTER. Use a writable copy. Keep a second disk for large documents.
 
 | Image | Files | Used data blocks | Free data blocks | Highlights |
 |---|---:|---:|---:|---|
-| GEOS.D64 | 20 | 616 | 48 | Tastatur II, Lyrik, preferences and three MPS drivers |
-| GEOS.D71 | 55 | 1264 | 64 | Five fonts, Rechner, Foto-Manager, Notizblock and 17 printer drivers |
-| GEOS.D81 | 73 | 2149 | 1011 | GEOS DEMO, eleven fonts, artwork, 17 printer drivers and source files |
+| GEOS.D64 | 21 | 616 | 48 | Tastatur II, Lyrik, preferences and three MPS drivers |
+| GEOS.D71 | 55 | 1264 | 64 | Six fonts, Rechner, Foto-Manager, Notizblock and 17 printer drivers |
+| GEOS.D81 | 72 | 2142 | 1018 | GEOS DEMO, eleven fonts, artwork, 17 printer drivers and source files |
 
 ## DeskTop pages
 
@@ -14,9 +14,9 @@ I put DESK TOP, GeoWrite and GEOPAINT first on all three disks. The remaining ap
 
 | Image | Rest of page 1 | More desk accessories on page 2 |
 |---|---|---|
-| D64 | Voreinstellung, PAD COLOR MGR, DRUCKERWAHL, Tastatur II, Lyrik | None |
-| D71 | PAINT DRIVERS, GeoBitMap, Printer Edit, Printer Creator, Voreinstellung | PAD COLOR MGR, DRUCKERWAHL, Rechner, Foto-Manager, Notizblock, SELECT PRINTER |
-| D81 | GEOS DEMO, PAINT DRIVERS, GeoBitMap, Printer Edit, Printer Creator | Voreinstellung, PAD COLOR MGR, DRUCKERWAHL, Rechner, Foto-Manager, Notizblock, SELECT PRINTER |
+| D64 | Voreinstellung, PAD COLOR MGR, SELECT PRINTER, Tastatur II, Lyrik | None |
+| D71 | PAINT DRIVERS, GeoBitMap, Printer Edit, Printer Creator, Voreinstellung | PAD COLOR MGR, Rechner, Foto-Manager, Notizblock, SELECT PRINTER |
+| D81 | GEOS DEMO, PAINT DRIVERS, GeoBitMap, Printer Edit, Printer Creator | Voreinstellung, PAD COLOR MGR, Rechner, Foto-Manager, Notizblock, SELECT PRINTER |
 
 ## Selection and verification
 
@@ -24,9 +24,9 @@ I use the [eight original disk sides](../reference/plus4/4disks) in order from 1
 
 I take `Preferences` and `Pad Color Pref` from the [clean 3.53 disk](../reference/plus4/geos_3_53-clean.d64) in place of the two suffixed files on 1A. DeskTop, Voreinstellung and PAD COLOR MGR use the short names. With `Preferences.+/4` and `Pad Color Pref+4` I saw the default monochrome pad. I check the Preferences load at $3510 and all 18 pad colors at $FB6E–$FB7F after startup on each format.
 
-On D64 I select applications and data through side 2A, then use part of the 64-block reserve for the three printer drivers from 2A. Page 3 lists `MPS-803 SD`, `MPS-803 DD` and `MPS-801` in that order. They occupy 16 blocks together.
+On D64 I include `SELECT PRINTER` from 3A and `CHECK SCRAP` from 4B, then use part of the 64-block reserve for the three printer drivers from 2A. Page 3 lists `MPS-803 SD`, `MPS-803 DD` and `MPS-801` in that order. They occupy 16 blocks together.
 
-On D71 and D81 I keep printer drivers (GEOS type 9) from 1A–2B only. All 17 come from 2A. I skip 96 from 3A and 72 from 4B so that later fonts, documents and source files can fit. D81 uses ten pages in DeskTop, with seven free slots on the last page. [DeskTop can display at most 18 pages](desktop.md#why-desktop-showed-only-144-files-on-d81).
+On D71 and D81 I keep printer drivers (GEOS type 9) from 1A–2B only. All 17 come from 2A. I skip 96 from 3A and 72 from 4B so that later fonts, documents and source files can fit. D81 fills nine pages in DeskTop. [DeskTop can display at most 18 pages](desktop.md#why-desktop-showed-only-144-files-on-d81).
 
 The [builder](../tools/disk-library.py) keeps the first file with each name in directory order. For the general selection it skips any file that would leave fewer than 64 free data blocks, then tries the next file. I reserve the 503-block GEOS DEMO for D81. D64 never had room for it. On D71 I use the space for files from the later disk sides. A later copy never replaces the first one.
 
@@ -34,7 +34,13 @@ The [builder](../tools/disk-library.py) keeps the first file with each name in d
 
 I count actual sectors, including the info block and VLIR index. The 2A directory reports six blocks for DRUCKERWAHL, which uses seven. The first copy on 1A has the correct count. On 3B the Roma_GE entry says 32803 blocks ($8023). Its chains occupy 35 blocks ($0023), the count written to D81. The originals stay unchanged.
 
-The builder reads every output file back, compares the directory metadata, info block and logical contents of every record, checks for cross-linked sectors and verifies BAM counts and the free-space reserve. I tested saving, finding, reading and deleting a 509-byte file in xplus4 on all three formats. On D81 the new entry follows the 73 supplied files. The VICE input disk test compares the names in DeskTop RAM with all three manifests. I also tested loading GeoWrite from each image under JiffyDOS. I have not run every application or tested the printer drivers on hardware.
+The builder reads every output file back, compares the directory metadata, info block and logical contents of every record, checks for cross-linked sectors and verifies BAM counts and the free-space reserve. I tested saving, finding, reading and deleting a 509-byte file in xplus4 on all three formats. On D81 the next file starts page 10. The VICE input disk test compares the names in DeskTop RAM with all three manifests. I also tested loading GeoWrite from each image under JiffyDOS. I have not run every application or tested the printer drivers on hardware.
+
+## Printer selection
+
+I kept `SELECT PRINTER` (3A, five blocks) and dropped `DRUCKERWAHL` (1A, seven blocks) from the boot images. They are different versions of the same accessory by Ciprina & Bonse, with the same GEOS class, `select printer`. Both ask FindFTypes for up to 12 printer drivers. In xplus4 both showed the same 12 choices on D81 and set the same driver name at $8465. The builder checks that each disk has exactly one copy of this class.
+
+I selected `MPS-803 DD` on D64 and `NL-10 OPT (GC)` on D71 and D81. Both accessories copy the disk name from $8290 to $8476. On D81 the name is at $8204, so the disk field was blank after selection. I tested selection only, without sending a print job.
 
 ## Differences between copies
 

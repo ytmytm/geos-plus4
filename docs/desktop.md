@@ -159,7 +159,7 @@ The [1581 driver](drivers.md#sequential-file-round-trip) can search 36 directory
 
 I booted the original 240-file build in PAL xplus4 with a C1 ROM and a true-drive 1581 at #8. DeskTop reported 144 files. Turning back from page 1 reached page 18, ending with SELECT PRINTER. Calling the page selector at $4B16 with index 29 left the page unchanged. GEOS FindFile and ReadFile still retrieved all 12800 bytes of the last file, ELITE-DRIVER.SRC, matching an independent c1541 extraction.
 
-The first trimmed D81 had 72 files. The [current D81](boot-disks.md) has 73 after adding KEYBOARD. The [VICE test](../tools/input-disk-test.py) compares every visible directory name with the release manifest. Adding files beyond page 18 to a working copy can still hide them from DeskTop.
+The [current D81](boot-disks.md) has 72 files after adding KEYBOARD and dropping the duplicate printer selector. The [VICE test](../tools/input-disk-test.py) compares every visible directory name with the release manifest. Adding files beyond page 18 to a working copy can still hide them from DeskTop.
 
 ## Why an empty D81 was full on the second batch
 

@@ -4,7 +4,7 @@ from pathlib import Path
 
 out = Path("build")
 sources = Path("reference/plus4/4disks")
-skip = {"GEOS 3.52", "GEOS BOOT", "GEOS KERNAL", "DESK TOP", "TDISK 1551"}
+skip = {"GEOS 3.52", "GEOS BOOT", "GEOS KERNAL", "DESK TOP", "TDISK 1551", "DRUCKERWAHL"}
 reserve = 64
 d64_printers = ["MPS-803 SD", "MPS-803 DD", "MPS-801"]
 side = [21]*17 + [19]*7 + [18]*6 + [17]*5
@@ -263,7 +263,9 @@ for ext in ("D64", "D71", "D81"):
     remaining = list(check.free())
     assert len(remaining) == expected_free
     assert len(files) == len({f.name for f in files}) <= 18*8
-    assert (len(files), len(remaining)) == {"D64": (20, 48), "D71": (55, 64), "D81": (73, 1011)}[ext]
+    selectors = [f.name for f in restored if f.info[75:89] == b"select printer"]
+    assert selectors == ["SELECT PRINTER"]
+    assert (len(files), len(remaining)) == {"D64": (21, 48), "D71": (55, 64), "D81": (72, 1018)}[ext]
     inputs = [f for f in restored if f.entry[22] == 10]
     assert len(inputs) == 7
     for driver in inputs:

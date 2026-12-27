@@ -66,7 +66,7 @@ For a packaged release, download `geos-plus4-bootdisks.zip` and one ROM archive 
 
 For the source, use **Code → Download ZIP** on GitHub or clone the repository. The [build instructions](#build-from-source) produce the ROM and disk images locally. If you already have matching images, skip to [first boot](#first-boot).
 
-For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4** try **`geos-6502plus4-512.bin`** first. The same ZIP includes a 256 KiB fallback. The ROMs share the same boot disks. Install only one GEOS ROM. All three [boot images](docs/boot-disks.md) open with DeskTop, GeoWrite and GeoPaint in the first three slots. Each includes seven input drivers and the original 3.53 color settings. D64 includes MPS-803 SD, MPS-803 DD and MPS-801 on page 3 and leaves 48 blocks free. D71 adds fonts, documents and desk accessories. D81 includes GEOS DEMO and files from all eight original sides, with 17 printer drivers and 1011 blocks free.
+For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4** try **`geos-6502plus4-512.bin`** first. The same ZIP includes a 256 KiB fallback. The ROMs share the same boot disks. Install only one GEOS ROM. All three [boot images](docs/boot-disks.md) open with DeskTop, GeoWrite and GeoPaint in the first three slots. Each includes SELECT PRINTER, seven input drivers and the original 3.53 color settings. D64 includes MPS-803 SD, MPS-803 DD and MPS-801 on page 3 and leaves 48 blocks free. D71 adds fonts, documents and desk accessories. D81 includes GEOS DEMO and files from all eight original sides, with 17 printer drivers and 1018 blocks free.
 
 | ROM image | Where it goes | What the boot disk supplies |
 |---|---|---|
