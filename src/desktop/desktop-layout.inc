@@ -10,6 +10,7 @@ saveMapsEnd        = $231e
 prepareRestore     = $232c
 restoreMapsEntry   = $2350
 restoreMapsEnd     = $237b
+overlayClass       = $272a
 drawLetter         = $3742
 finishLetter       = $376c
 nameLookup         = $38be

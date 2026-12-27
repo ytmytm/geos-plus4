@@ -4,6 +4,8 @@ Use the Plus/4 DESK TOP from geos_3_53-clean.d64 as the binary reference. Scott 
 
 I changed the class of the paired disk file to `DeskTop P/4 V2.1`. Both startup and EnterDeskTop look up `DESK TOP` and check the platform digit at $8157 and the minor version at $815C before starting it. These two bytes distinguish the original V2.0 and the paired copy. They do not authenticate the file. Magic128 uses the embedded copy.
 
+DeskTop also needs its own class when loading VLIR records from disk. Record 0 stores it at $272A (CVT offset $10CE). I use one string for this lookup and the info block at CVT offset $0149. Updating only the header made the clock ask for a V2.0 disk. I reproduced this in xplus4 by clicking at (300, 6). With both copies updated, the loader at $542F entered record 5 at $5B46. I entered 02.12.90 and 12:34 through its keyboard handler and checked the GEOS clock at $8516–$851B on D64, D71 and D81.
+
 For the history behind these changes, see [The disk inside DeskTop](archaeology.md). The [formatter trace](../tools/archaeology.py) also identifies direct calls into the 1551 driver from record 1.
 
 ## DeskTop in Magic128

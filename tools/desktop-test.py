@@ -276,7 +276,11 @@ for unit, (row, column) in enumerate([(1, 2), (3, 4), (2, 4), (2, 2)], 8):
 print("GEOS keyboard matrix SHIFT + Commodore + A-D and empty slot guard OK")
 
 # The paired build must never treat TED color memory as a third BAM.
-patched = Path("build/desktop-sparse.cvt").read_bytes()[762:762+len(record)]
+paired = Path("build/desktop-sparse.cvt").read_bytes()
+patched = paired[762:762+len(record)]
+# The info block and record 0 must name the same class for disk overlays.
+assert paired[329:345] == b"DeskTop P/4 V2.1"
+assert patched[0x272a-0x1956:0x273b-0x1956] == paired[329:345]+b"\0"
 for entry, stop in ((0x1e05, 0x1e2d), (0x22f3, 0x231e), (0x2350, 0x4000)):
     cpu = MPU(pc=entry)
     m = cpu.memory

@@ -10,10 +10,12 @@ profiles = BANK_SAVE+1
 .ifdef SPARSE
 infoOffset = $6534          ; CVT file offset of record 4
 infoLast = 508+2*4+1        ; last-sector byte count, including the link byte
-classMinor = 254+75+15      ; DeskTop P/4 V2.1
-    .incbin "desktop.cvt", 0, classMinor
-    .byte '1'
-    .incbin "desktop.cvt", classMinor+1, infoLast-classMinor-1
+.define desktopClass "DeskTop P/4 V2.1"
+classOffset = 254+O_GHFNAME-2  ; CVT omits the info sector link
+classEnd = classOffset+.strlen(desktopClass)
+    .incbin "desktop.cvt", 0, classOffset
+    .byte desktopClass
+    .incbin "desktop.cvt", classEnd, infoLast-classEnd
     .byte infoEnd-overlayBase-10*254+1
     .incbin "desktop.cvt", infoLast+1, recordOffset-infoLast-1
 .else
@@ -176,7 +178,14 @@ restoreMaps:
 .endif
 restored:
     rts
-original restoreMapsEnd, autoInput
+original restoreMapsEnd, overlayClass
+.ifdef SPARSE
+    ; The VLIR loader locates its own disk file by class.
+    .byte desktopClass
+original overlayClass+.strlen(desktopClass), autoInput
+.else
+original overlayClass, autoInput
+.endif
 .ifdef SPARSE
     ; Startup owns the selection. Never load the first type-10 file.
     rts
