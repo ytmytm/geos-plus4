@@ -6,7 +6,7 @@ Plus/4 enhancements by **Maciej 'YTM/Elysium' Witkowiak**
 
 ![GEOS setup selects drive B, creates a RAM1581 on C and enables the disk cache. DeskTop loads from the 1551 and opens GEOS-Info.](docs/screenshots/showcase.gif)
 
-[Get the files](#get-the-files) · [Setup in pictures](#setup-in-pictures) · [First boot](#first-boot) · [Using GEOS](#using-geos) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Release notes](docs/release.md)
+[Get the files](#get-the-files) · [Setup in pictures](#setup-in-pictures) · [First boot](#first-boot) · [Using GEOS](#using-geos) · [Input drivers](#input-drivers) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Release notes](docs/release.md)
 
 ## What I added to GEOS for Plus/4
 
@@ -115,8 +115,8 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 | Key | Action |
 |---|---|
 | **A–D** | Select the boot drive, #8–11 |
-| **I** | Cycle through joystick, keyboard, 1351, KoalaPad, PC JOY, Amiga mouse and serial mouse. Setup skips 1351, KoalaPad and PC JOY without a detected SID at $FD40. SERIAL MOUSE requires a 6551 ACIA at $FD00. AMIGA MOUSE uses the NST interface at $FD81–$FD83. |
-| **K** | Calibrate PC JOY. Press fire at center, left, right, up and down. You return to setup. |
+| **I** | Cycle through [input drivers](#input-drivers). Setup skips SID devices and the serial mouse if it cannot detect the required chip. |
+| **K** | [Calibrate PC JOY](#pc-joy-wiring-and-calibration), then return to setup |
 | **R** | Cycle through RAM disk types in the first free slot from B to D |
 | **S** | Toggle the shared disk cache |
 | **Return** | Accept the settings and start GEOS |
@@ -125,13 +125,46 @@ Setup starts automatically after drive detection. **Any key stops the ten-second
 
 **Finding drive D.** DeskTop has three drive icons. With A, B and C present, drag C onto A or B, or press **Shift + Commodore + A** or **B**. With four drives, D takes C's place. Repeat the same swap to bring D into the working pair. Keep IEC #16 free for swaps. [TCBM drives retain their physical ports](docs/devices.md#mapping-geos-numbers-to-hardware). If A, B or C is missing, **Shift + Commodore + A–D** directly selects a populated slot.
 
-**Keyboard pointer.** Select KEYBOARD with **I** at startup or load it from DeskTop’s input menu. Hold **Ctrl** and use the cursor keys to move. Press **Ctrl + Space** to click. Keep Space down while moving to drag.
-
-Input labels show the required interface. **ROM** marks the built-in joystick and keyboard, **SID** marks the three analog devices, **NST** the Amiga mouse counters and **ACIA** the serial mouse port.
-
-**Changing the pointer.** Open a disk containing the driver and choose **geos → Eingabe wählen**. This menu reads a file even on Magic Cart. See [input hardware and wiring](docs/input.md#pc-joystick-adapter). To save calibration, start with PC JOY selected and its driver on the writable boot disk. Without that file Magic Cart keeps new measurements in RAM and uses center (128, 128) with full travel on a fresh install.
-
 **Choosing a RAM disk or cache.** Setup hides **R** and **S** without compatible Hannes memory. With 256 KiB, press **R** for a full RAM1541 (664 free blocks) or leave the RAM disk off and press **S** for up to 684 cache sectors. RAM1541 uses 683 of the 684 available pages, so setup shows **N/A** for cache. With 512 KiB, the eight-bank layout provides 1596 sectors, 913 with RAM1541 or 230 with RAM1571. With 1 MiB, RAM1571 and RAM1581 are also available. RAM1581 leaves 220 cache sectors. Save important files before changing or disabling the RAM disk. [Memory and cache details](docs/hannes.md#shared-shadow)
+
+### Input drivers
+
+Press **I** in setup to choose a pointer. On the 32 KiB cartridge, **JOYSTICK** and **KEYBOARD** are built in. The other five drivers load from the boot disk. Magic64 and Magic128 include all seven in ROM.
+
+To switch while GEOS is running, open a disk containing the driver and choose **geos → Eingabe wählen** in DeskTop. This menu always reads the driver from disk, even on Magic Cart. All three release disks include all seven files.
+
+| Setup choice | What to connect | How to use it |
+|---|---|---|
+| **JOYSTICK** | Digital joystick in Plus/4 port **2** | The default. Move the stick to steer the pointer. Hold fire while moving to drag. |
+| **KEYBOARD** | Built-in keyboard | Hold **Ctrl** and press the cursor keys. Combine two directions for diagonals. Hold a direction to accelerate. **Ctrl + Space** clicks. To drag, keep both down while moving and release Space first. |
+| **1351 MOUSE** | Commodore 1351 in proportional mode on the SID cartridge | Move the mouse to move the pointer. Click or drag with the left button. |
+| **KOALAPAD** | KoalaPad on the SID cartridge | Touch a point on the pad to jump to the corresponding screen position. Lift the stylus to leave the pointer there. Use the first button to click. |
+| **PC JOY** | Passive analog PC gameport joystick through the [adapter below](#pc-joy-wiring-and-calibration) | Push gently for fine positioning or farther for speed. Center the stick to stop. **FIRE 1** clicks. |
+| **AMIGA MOUSE** | Amiga mouse or compatible adapter in Amiga mode on the NST Audio Extension | The driver reads the NST movement counters. Use the left button to click or drag. No ACIA is needed. |
+| **SERIAL MOUSE** | Microsoft-compatible serial mouse via a [user-port RS-232 level converter](docs/input.md#which-hardware-can-supply-motion) and 6551 ACIA | Use Microsoft mode at 1200 baud, 7N1. The left button clicks and drags. No SID is needed. |
+
+The **SID** drivers need a cartridge with a nine-pin port wired for both analog axes and buttons. Setup checks for a SID at `$FD40` and an ACIA at `$FD00`. It cannot tell which device is plugged in. The **NST** driver uses separate registers at `$FD81–$FD83`.
+
+### PC Joy wiring and calibration
+
+Use a passive two-axis PC joystick and the **SID cartridge’s paddle port**. The Plus/4’s own joystick sockets lack POTX and POTY. I used the joystick A connections from my [C64/128 adapter](docs/input.md#pc-joystick-adapter). I verified the Plus/4 driver in emulation. The physical adapter still needs a Plus/4 test.
+
+| Signal | PC gameport (DA-15) | SID port (DE-9) |
+|---|---|---|
+| X, left/right | 3 | 9 · POTX |
+| Y, up/down | 6 | 5 · POTY |
+| FIRE 1, click and calibrate | 2 | 3 · LEFT |
+| FIRE 2, calibrate only | 7 | 4 · RIGHT |
+| +5 V for both axes | 1 | 7 · +5 V |
+| Button ground | 4 | 8 · GND |
+
+Use the pin numbers moulded into the connectors. The solder side is a mirror image of the mating face. **Leave DE-9 pin 6 (FIRE) and all other unused pins open.**
+
+1. Select **PC JOY** with **I** and press **K**. The live POTX and POTY readings let you check both axes.
+2. Let the stick rest at **center**, then confirm **full left**, **full right**, **full up** and **full down** in order. Press either fire button at each position, including center. Release it between prompts. **Space** cancels calibration.
+3. Back in setup, keep **PC JOY** selected and press **Return** to boot. GEOS saves the calibration inside the `PC JOY` driver on the selected writable boot disk.
+
+On Magic Cart, a fresh start without a usable `PC JOY` file assumes center (128, 128) and full travel (0–255). You can still calibrate for the current session. To [save those settings](docs/input.md#pc-joystick-calibration-on-the-boot-disk), copy the driver to the boot disk and calibrate again.
 
 ## Troubleshooting
 

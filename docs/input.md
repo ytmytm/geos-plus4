@@ -4,6 +4,8 @@
 
 The fourth entry of the German DeskTop geos menu says “Eingabe wählen” (select input). The file type list even calls the device a “C64 Eingabetr.”. What would happen if someone supplied the missing file?
 
+For setup and everyday use, see the [seven input drivers](../README.md#input-drivers) and the [PC Joy wiring and calibration guide](../README.md#pc-joy-wiring-and-calibration).
+
 ## What survived the conversion
 
 I checked the linked directory sectors of `geos_3_53-clean.d64` and `P4GEOS1A.D64` through `P4GEOS4B.D64` in the local [source collection](sources.md). None of the live entries had GEOS type 10 (input) or 15 (128 input). The type byte is at offset 24 in each 32-byte directory slot, counting from the start of the slot including the two leading bytes. TDISK 1551 is type 11. This inventory cannot rule out other releases or drivers installed by an application.
@@ -154,18 +156,18 @@ Use a passive analog PC gameport stick with a **SID cartridge that exposes a nin
 
 I wired my C64/128 adapter for joystick A. I documented the connections in `beamracer-geos/pcjoystick/pcjoystick.txt` on 11 June 1999 and revised the notes on 24 September 2001.
 
-| SID port end, DE-9 female | PC stick end, DA-15 female | Function |
-|---|---|---|
-| 3 LEFT | 2 | FIRE 1 |
-| 4 RIGHT | 7 | FIRE 2 |
-| 5 POT-Y | 6 | Vertical axis |
-| 7 +5 V | 1 | Potentiometer supply |
-| 8 GND | 4 | Button return |
-| 9 POT-X | 3 | Horizontal axis |
+| PC stick end, DA-15 female | SID port end, DE-9 female | Plus/4 register | Driver action |
+|---|---|---|---|
+| 3 · X | 9 · POTX | $FD59 | Horizontal speed and direction |
+| 6 · Y | 5 · POTY | $FD5A | Vertical speed and direction |
+| 2 · FIRE 1 | 3 · LEFT | $FD80 bit 2, active low | Click, drag or confirm a sample |
+| 7 · FIRE 2 | 4 · RIGHT | $FD80 bit 3, active low | Confirm a sample during calibration only |
+| 1 · +5 V | 7 · +5 V | — | Potentiometer supply |
+| 4 · GND | 8 · GND | — | Button return |
 
 My original note lists 1, 8, 9 or 15 for supply and 4, 5 or 12 for ground. The table uses one of each. Verify the stick’s wiring before using alternatives. Some gameport variants assign other functions to these pins. Leave unused pins open. The old note also suggests DE-9 pin 6 for conventional FIRE. Leave it open here to keep the buttons independent.
 
-The Plus/4 driver reads POTX and POTY at $FD59 and $FD5A with SID at $FD40. Like `pcj64drv.tas` and `pjdrv128.tas`, it uses active-low bits 2 and 3 for the buttons, here at $FD80. Either button confirms a calibration sample. FIRE 1 clicks in GEOS. VICE emulates these signals. This wiring still needs a physical Plus/4 test.
+The button wiring follows my C64 and C128 drivers, `pcj64drv.tas` and `pjdrv128.tas`. On the Plus/4, the [pointer driver](../src/input/input.s) masks $FD80 with $04 for FIRE 1. The [calibrator](../src/input/calibrate.s) uses $0C to accept either button. I verified the signals in VICE with the SID at $FD40. This adapter still needs a physical Plus/4 test.
 
 ### Plus/4 calibration
 
