@@ -7,7 +7,7 @@ from setup_return import setup_return
 
 labels = {name.lstrip("."): int(value, 16) for _, value, name in
           (line.split() for line in symbols.read_text().splitlines())}
-names = ("JOYSTICK", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL", "KEYBOARD")
+names = ("JOYSTICK 1+2", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL", "KEYBOARD")
 work = Path("build/input-disk")
 work.mkdir(exist_ok=True)
 
@@ -46,14 +46,36 @@ def exercise(model, choice, switches):
         path.unlink(missing_ok=True)
         checks.append((path, index))
         commands += ["bank ram", f'bsave "{path}" 0 $fb80 $ffff', "bank default"]
+    # Exercise the installed joystick via VICE's two digital I/O simulators.
+    # Run the TED sampler twice per state, stopping just before its RTS.
+    samples = []
+    if checks[-1][1] == 0:
+        commands += ["> $2000 78 4c 63 fc", "break $fcac"]  # SEI / JMP $FC63
+        for port1, port2, button, direction in [
+                (0x07, 0x1f, 0, 0),     # right and fire on port 1
+                (0x0f, 0x0f, 0, 255),   # both held
+                (0x1f, 0x0b, 0, 4),     # left and fire on port 2
+                (0x1f, 0x1f, 128, 255),
+                (0x1f, 0x07, 0, 0),
+                (0x1f, 0x1f, 128, 255)]:
+            path = work/f"joy-{len(samples)}.bin"
+            path.unlink(missing_ok=True)
+            samples.append((path, bytes([button, direction])))
+            commands += [f"jpdb 0 ${port1:02x}", f"jpdb 1 ${port2:02x}",
+                         "g $2000", "g $2000", f'bsave "{path}" 0 $8505 $8506']
     monitor = work/f"{model}.mon"
     monitor.write_text("\n".join(commands+["quit", ""]))
     with (work/f"{model}.log").open("w") as log:
         run([sys.argv[1], "-default", "-directory", Path("build/emulation/vice/data").resolve(), "-console",
-             "+sound", "-warp", *cartridge, "+trapdevice8", "+trapdevice9",
+             "+sound", "-warp", "-controlport1device", "iosim", "-controlport2device", "iosim",
+             *cartridge, "+trapdevice8", "+trapdevice9",
              "-drive8type", str(model), "-drive8truedrive", "-8", disk.resolve(), "-drive9type", "0",
              "-initbreak", "reset", "-moncommands", monitor.resolve(), "-limitcycles", "200000000"],
             stdout=log, stderr=STDOUT, check=True, timeout=120)
+    for path, state in samples:
+        assert path.read_bytes() == state, (path, path.read_bytes(), state)
+    if samples:
+        print("Both TED joystick ports, movement, overlapping fire and release OK")
     # DeskTop copies the 18 pad colors from Pad Color Pref into RAM.
     assert palette.read_bytes() == bytes.fromhex("7d2721314138323536383844342432323224")
     pages = directory.read_bytes()
@@ -77,6 +99,7 @@ def exercise(model, choice, switches):
         print(model, names[index], "DeskTop" if path != checks[0][0] else "startup", "OK")
 
 
+exercise(1541, 0, [])
 exercise(1541, 1, [])
 exercise(1581, 4, [1, 2, 3, 5, 6, 0])
 exercise(1571, 5, [4])

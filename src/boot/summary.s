@@ -102,7 +102,7 @@ cache: .byte "OFF ",0
     jsr i_PutString
     .word 40
     .byte 116,"Input   "
-inputName: .byte "Joystick (ROM)"
+inputName: .byte "Joystick 1+2 (ROM)"
     .res ::inputWidth-(*-inputName),' ' ; inline text has a single terminator
     .byte 0
     jsr i_PutString

@@ -6,7 +6,7 @@ import sys
 out = Path("build/input")
 out.mkdir(exist_ok=True, parents=True)
 drivers = [
-    ("JOYSTICK", "Plus/4 joystick in port 2"),
+    ("JOYSTICK 1+2", "Joystick connected to any port"),
     ("1351", "Commodore 1351 in proportional mode on the SID cartridge"),
     ("KOALAPAD", "KoalaPad on the SID cartridge"),
     ("PC JOY", "Analog PC joystick on the SID cartridge. Calibrate at startup."),
@@ -108,7 +108,7 @@ else:
     for index, (name, description) in enumerate(drivers):
         if name == "KEYBOARD":
             code = keyboard()
-        elif name == "JOYSTICK":
+        elif name == "JOYSTICK 1+2":
             code = Path("build/high.prg").read_bytes()[-384:-3]
         else:
             code = (out/f"{index}.bin").read_bytes()

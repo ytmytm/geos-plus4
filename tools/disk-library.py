@@ -227,7 +227,7 @@ for ext in ("D64", "D71", "D81"):
     disk = Disk(path)
     files = disk.read()
     assert [f.name for f in files] == [
-        "DESK TOP", "JOYSTICK", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL", "KEYBOARD"]
+        "DESK TOP", "JOYSTICK 1+2", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL", "KEYBOARD"]
     free = disk.pool()
     rows = ["Source\tBlocks\tName"] + [f"ROM set\t{f.blocks}\t{f.name}" for f in files]
     for name, (source, file) in library.items():

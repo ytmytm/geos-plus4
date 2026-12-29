@@ -34,7 +34,9 @@ The high PRG in [the source inventory](sources.md) loads at $BF40. Its $FB80 ent
 | $FB83 → $FBA8 | Reset speed at $8507. Called from $E93C. |
 | $FB86 → $FBAE | InterruptMain ($C100 → $C0ED) calls $E96F, which calls this entry. Sample first, then test bit 7 of mouseOn ($30) before integrating motion. |
 
-$FC63 writes $FF to $FD30 and $FD to TED $FF08, then reads $FF08. That selects joystick **port 2**. Two matching samples are required. The low nibble indexes the direction table at $FCAD. Fire is bit 7. A direction change sets bit 6 of $39 and updates inputData ($8506). A button change sets bit 5 and writes mouseData ($8505), zero for down and $80 for up. $FB89–$FB8A accumulate fractions for X ($3A–$3B) and Y ($3C).
+In the original 3.53 driver, $FC63 writes $FF to $FD30 and $FD to TED $FF08, then reads $FF08. That selects joystick **port 2**. Two matching samples are required. The low nibble indexes the direction table at $FCAD. Fire is bit 7. A direction change sets bit 6 of $39 and updates inputData ($8506). A button change sets bit 5 and writes mouseData ($8505), zero for down and $80 for up. $FB89–$FB8A accumulate fractions for X ($3A–$3B) and Y ($3C).
+
+In [my driver](../src/kernel/kernel.s) I write $F9 to $FF08 to select **both ports in one scan**. TED combines their direction lines. After inversion, bit 6 represents fire on port 1 and bit 7 represents fire on port 2. At $FC94 I compare the filtered sample with $40 to detect either button. GEOS sees one pointer and one button that stays down until both are released. The ROM and disk drivers share the same 381 bytes.
 
 The name `inputVector` is easy to misread. At $F792 the event dispatcher checks and clears bit 6 of $39, then calls the vector at $84A5 via $C1D8. Redirecting it would leave joystick sampling intact. A proportional mouse should implement the three entries above, accumulate signed deltas and preserve button transitions. Applying the joystick's two-sample filter to changing coordinates would discard motion.
 
@@ -111,7 +113,7 @@ KEYBOARD is also a disk driver. I export its 207 bytes directly from the linked 
 
 | File | Code and state before padding | Icon | Use |
 |---|---:|---|---|
-| JOYSTICK | 381 | 128 JOYSTICK | Return to the original port 2 driver from DeskTop |
+| JOYSTICK 1+2 | 381 | 128 JOYSTICK | Select both native joystick ports from DeskTop |
 | 1351 | 195 | 128 COMM 1351 | Proportional SID mouse |
 | KOALAPAD | 154 | New tablet bitmap | Absolute SID coordinates |
 | PC JOY | 247 | PC-Joy | Analog joystick with boot calibration |
@@ -127,7 +129,7 @@ After reset, valid [preferences](reset.md#relaunch-from-basic) and an unchanged 
 
 **Serial packet handling.** The [ACIA handler](../src/input/serial.inc) records the left button as soon as a valid header arrives. It applies motion only after both axis bytes arrive. An interrupted release packet previously left the pointer pressed until another complete packet arrived in DeskTop. The py65 test drops the Y byte and checks both the release and the next zero-motion packet. If the header itself is lost, the driver still needs the next valid header.
 
-**Emulation.** `make input-disk-test` boots AMIGA on a 1581 and SERIAL on a 1571 with xplus4 3.10, C1 and disposable D81/D71 copies. The D71 copy has a changed SERIAL padding byte to exercise loading a different revision. The monitor supplies filenames at the return from the selector and checks the installed code and IRQ vector after each change, including SERIAL to JOYSTICK. In addition to synthetic py65 register tests, `make mouse-test` exercises both installed drivers in [patched xplus4](#private-xplus4-for-sid-input). Real input delivery from NST or an RS-232 adapter, packet loss during disk transfers and physical hardware remain unverified.
+**Emulation.** `make input-disk-test` boots AMIGA on a 1581 and SERIAL on a 1571 with xplus4 3.10, C1 and disposable D81/D71 copies. The D71 copy has a changed SERIAL padding byte to exercise loading a different revision. The monitor supplies filenames at the return from the selector and checks the installed code and IRQ vector after each change, including a return to JOYSTICK 1+2. I use the VICE I/O simulators on both ports to check direction, overlapping fire presses and release. In addition to synthetic py65 register tests, `make mouse-test` exercises both installed drivers in [patched xplus4](#private-xplus4-for-sid-input). Real input delivery from NST or an RS-232 adapter, packet loss during disk transfers and physical hardware remain unverified.
 
 ### PC joystick calibration on the boot disk
 
@@ -217,7 +219,7 @@ Run `make help` for a summary. Each launcher starts the patched GTK3 xplus4 in P
 
 | 64 KiB | Hannes 256 KiB | GEOS driver | Host input |
 |---|---|---|---|
-| `make joystick` | `make joystick-hannes-256k` | JOYSTICK (ROM) | Numeric keypad on port 2, 0 fires |
+| `make joystick` | `make joystick-hannes-256k` | JOYSTICK 1+2 (ROM) | Numeric keypad on port 2, 0 fires |
 | `make mouse1351` | `make mouse1351-hannes-256k` | 1351 MOUSE (SID) | Captured mouse |
 | `make amiga` | `make amiga-hannes-256k` | AMIGA MOUSE (NST) | Captured mouse on the SIDCart port with NST counters |
 | `make serial` | `make serial-hannes-256k` | SERIAL MOUSE (ACIA) | Captured Microsoft mouse on the ACIA, no SID required |

@@ -97,7 +97,7 @@ def exercise(profiles, banks, start, keys, expected, ram=0, unit_ram=0, cache="O
             for row, col in ((3, 21), (11, 20), (13, 22)):
                 assert m[0x6000+40*row+col] == 0x75
             choice = m[labels["inputChoice"]]
-            names = ("Joystick (ROM)", "1351 Mouse (SID)", "KoalaPad (SID)", "PC Joy (SID)",
+            names = ("Joystick 1+2 (ROM)", "1351 Mouse (SID)", "KoalaPad (SID)", "PC Joy (SID)",
                      "Amiga Mouse (NST)", "Serial Mouse (ACIA)", "Keyboard (ROM)")
             offset = 40*15+20
             name = names[choice].ljust(19)

@@ -155,4 +155,21 @@ diskFile:
 .segment "AFTER"
     .incbin "geoskernal.bf40-fcff.prg", 2+$d54c-$bf40, $fb55-$d54c
 .segment "POINTER"
-    .incbin "geoskernal.bf40-fcff.prg", 2+$fb6e-$bf40
+    .incbin "geoskernal.bf40-fcff.prg", 2+$fb6e-$bf40, $fc69-$fb6e
+    .byte $f9               ; TED $FF08 selects both joystick ports
+    .incbin "geoskernal.bf40-fcff.prg", 2+$fc6a-$bf40, $fc94-$fc6a
+
+; The filtered sample has active-high fire in bit 6 or 7.
+; Treat either or both as one GEOS button.
+    lda $fb90
+    cmp #$40
+    lda #$80
+    bcc :+
+    asl
+:   cmp mouseData
+    beq joyDone
+    sta mouseData
+    smbf MOUSE_BIT, pressFlag
+joyDone:
+    .assert * = $fcac, lderror, "joystick return"
+    .incbin "geoskernal.bf40-fcff.prg", 2+$fcac-$bf40

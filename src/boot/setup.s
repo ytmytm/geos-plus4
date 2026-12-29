@@ -42,7 +42,7 @@ models:    .byte "   -    ","  1541  ","  1551  "," TCBM2SD","  1571  ","  1581 
 
 ; ASCII for the graphical summary. The closing parenthesis ends each label.
 inputNames:
-joystickText: .byte "Joystick (ROM)"
+joystickText: .byte "Joystick 1+2 (ROM)"
 mouseText:    .byte "1351 Mouse (SID)"
 koalaText:    .byte "KoalaPad (SID)"
 pcText:       .byte "PC Joy (SID)"

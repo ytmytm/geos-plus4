@@ -19,7 +19,7 @@ These features work with **64 KiB of RAM** and the GEOS ROM.
 * **Support for drive D.** I patched DeskTop to handle four drives with three icons. Drag the C icon onto A or B to reveal D in the third position.
 * **Experimental SD2IEC support.** Boot a mounted D64, D71 or D81 with the [GEOS fastloader](docs/drivers.md#sd2iec-compatibility) in stock firmware. (Tested only in simulation.)
 * **Keyboard setup and warm restart.** Setup detects drives, remembers your choices in RAM and starts after ten seconds. Press any key to take control. After a soft reset, GEOS can reuse the kernel and input driver in RAM.
-* **Seven input drivers.** Choose a joystick, keyboard, 1351 mouse, KoalaPad, analog PC joystick, [Amiga mouse](#what-does-nst-mean) or serial mouse. Calibrate the PC joystick in setup and switch drivers in DeskTop.
+* **Seven input drivers.** Choose a joystick in either port, keyboard, 1351 mouse, KoalaPad, analog PC joystick, [Amiga mouse](#what-does-nst-mean) or serial mouse. Calibrate the PC joystick in setup and switch drivers in DeskTop.
 * **[AUTO_EXEC](docs/rom.md#auto_exec) on the boot disk.** GEOS runs startup programs in directory order before DeskTop, including on Magic128.
 * **Several DeskTop patches.** I restored features missing from the Plus/4 port and fixed [problems with drive icons and exiting to BASIC](docs/desktop.md).
 
@@ -45,7 +45,7 @@ Both cartridges include all seven input drivers in ROM, so you can select any of
 | Boot from B on a 64 KiB Plus/4 | Use the keyboard as a mouse |
 |---|---|
 | ![Setup with a 1541 on A and a 1581 selected on B](docs/screenshots/boot-drive.png) | ![Setup with the built-in keyboard driver selected](docs/screenshots/keyboard.png) |
-| Press **B** to load DeskTop from the 1581 on #9. Press **Return** to boot. | Press **I** once from JOYSTICK to select KEYBOARD. Hold **Ctrl** and press **← ↑ ↓ →** to move and press **Ctrl + Space** to click. |
+| Press **B** to load DeskTop from the 1581 on #9. Press **Return** to boot. | Press **I** once from JOYSTICK 1+2 to select KEYBOARD. Hold **Ctrl** and press **← ↑ ↓ →** to move and press **Ctrl + Space** to click. |
 
 | Share a cache on 256 KiB | Combine a RAM disk and cache on 1 MiB |
 |---|---|
@@ -55,7 +55,7 @@ Both cartridges include all seven input drivers in ROM, so you can select any of
 | Four drives and a 1351 mouse | Three drives in DeskTop |
 |---|---|
 | ![Startup with four drives, 1 MiB Hannes, a shared cache and a 1351 mouse](docs/screenshots/startup.png) | ![DeskTop with a 1571 on A, a 1551 open on B and RAM1581 on C](docs/screenshots/desktop.png) |
-| With a SID card, press **I** twice from JOYSTICK to select **1351 MOUSE**. All four slots are in use, so the full expansion pool is available for caching. | The black B icon marks the open disk. Select C to open the RAM disk. With four drives, [rotate the icons](#using-geos) to reach D. |
+| With a SID card, press **I** twice from JOYSTICK 1+2 to select **1351 MOUSE**. All four slots are in use, so the full expansion pool is available for caching. | The black B icon marks the open disk. Select C to open the RAM disk. With four drives, [rotate the icons](#using-geos) to reach D. |
 
 I captured these screens in PAL xplus4 3.10 before reserving eight pages for the printer. The current cache sizes are listed below. The animation shows a 32 KiB cartridge booting from B with the keyboard driver and 1 MiB Hannes. I shortened the loading time for the demo. The original DeskTop menus are in German.
 
@@ -104,7 +104,7 @@ At the BASIC prompt, press **F2**, then **Return**. In setup, press **Return** t
 1. Install the [ROM](docs/rom.md#starting-from-basic) and insert a working copy of the disk. For [SD2IEC](docs/drivers.md#sd2iec-compatibility), mount the image before starting GEOS.
 2. Reset to BASIC. Save any BASIC program before starting GEOS. The startup message identifies the function key.
 3. For **TCBM2SD or Pi1551**, mount a D64, D71 or D81 on the device before pressing the GEOS key. The image can have any name. Leaving it in the browser directory is insufficient because GEOS never sends a `CD` command.
-4. Press the key for your ROM, then **Return** to execute the displayed command. The default input is a joystick in **port 2**.
+4. Press the key for your ROM, then **Return** to execute the displayed command. The default input is a joystick in **either port**.
 
 | ROM position | Key | BASIC command |
 |---|---|---|
@@ -159,13 +159,13 @@ I also fixed the blank disk name on D81. DeskTop and SELECT PRINTER now ask GEOS
 
 ### Input drivers
 
-Press **I** in setup to choose a pointer. On the 32 KiB cartridge, **JOYSTICK** and **KEYBOARD** are built in. The other five drivers load from the boot disk. Magic64 and Magic128 include all seven in ROM.
+Press **I** in setup to choose a pointer. On the 32 KiB cartridge, **JOYSTICK 1+2** and **KEYBOARD** are built in. The other five drivers load from the boot disk. Magic64 and Magic128 include all seven in ROM.
 
 To switch while GEOS is running, open a disk containing the driver and choose **geos → Eingabe wählen** in DeskTop. This menu always reads the driver from disk, even on Magic Cart. All three release disks include all seven files.
 
 | Setup choice | What to connect | How to use it |
 |---|---|---|
-| **JOYSTICK** | Digital joystick in Plus/4 port **2** | The default. Move the stick to steer the pointer. Hold fire while moving to drag. |
+| **JOYSTICK 1+2** | Digital joystick in Plus/4 port **1 or 2** | The default. Both ports control the same pointer. Hold fire while moving to drag. |
 | **KEYBOARD** | Built-in keyboard | Hold **Ctrl** and press the cursor keys. Combine two directions for diagonals. Hold a direction to accelerate. **Ctrl + Space** clicks. To drag, keep both down while moving and release Space first. |
 | **1351 MOUSE** | Commodore 1351 in proportional mode on the SID cartridge | Move the mouse to move the pointer. Click or drag with the left button. |
 | **KOALAPAD** | KoalaPad on the SID cartridge | Touch a point on the pad to jump to the corresponding screen position. Lift the stylus to leave the pointer there. Use the first button to click. |

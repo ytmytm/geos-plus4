@@ -20,7 +20,8 @@ cache = 0xfb55-0xbf3e
 assert original[cache:cache+25] == bytes([255])*25
 for start, end in [(0xcf7a, 0xd51d), (0xd54c, 0xfb55)]:
     assert high[start-0xbf3e:end-0xbf3e] == original[start-0xbf3e:end-0xbf3e]
-assert high[cache+25:] == original[cache+25:]
+for start, end in [(0xfb6e, 0xfc69), (0xfc6a, 0xfc94), (0xfcac, 0xfd00)]:
+    assert high[start-0xbf3e:end-0xbf3e] == original[start-0xbf3e:end-0xbf3e]
 
 
 def search(start, active, target, preferred):
