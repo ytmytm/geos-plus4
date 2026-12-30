@@ -1,4 +1,4 @@
-; Read-only Plus/4 entry for the English DTopDesk64 1.08a rebuild.
+; Plus/4 entry for the English DTopDesk64 1.08a rebuild.
 ; Load the core and its icon generator together, without MP3 bank transfers.
 .include "../include/geos.inc"
 .include "../../reference/geos/inc/diskdrv.inc"
@@ -37,8 +37,14 @@ preview:
     .word 6
     .byte 11,BOLDON,"DTopDesk64   /   Plus/4",PLAINTEXT,0
     jsr i_PutString
+.ifdef TOPDESK
+    .word 194
+    .byte 11,"Click a file to open",0
+    LoadW otherPressVec, click
+.else
     .word 188
     .byte 11,"First directory sector",0
+.endif
     jsr i_FrameRectangle
     .byte 16,199
     .word 0,319
@@ -58,7 +64,11 @@ preview:
     LoadB exitIcon+3, 151
     jsr i_PutString
     .word 10
+.ifdef TOPDESK
+    .byte 182,"BASIC",0
+.else
     .byte 182,"Exit",0
+.endif
     LoadW exitIcon+6, leave
     LoadB icons, 5
     LoadW icons+OFF_IC_XMOUSE, 150
@@ -100,6 +110,13 @@ leave:
 .endif
 
 show:
+.ifdef TOPDESK
+    ldx #0
+    stx page
+refresh:
+    ldx #0
+    stx available
+.endif
     sta unit
     jsr MouseOff
     lda #0
@@ -127,15 +144,23 @@ letter:
     jsr GetPtrCurDkNm
     LoadB row, 36
     jsr print
+.ifdef TOPDESK
+    jsr readPage
+.else
     jsr Get1stDirEntry
+.endif
     txa
     bne failed
-    LoadB row, 56
+    LoadB row, 55
     LoadB offset, FRST_FILE_ENTRY
 next:
     ldx offset
     lda diskBlkBuf,x
     beq skip
+.ifdef TOPDESK
+    jsr fileType
+    ldx offset
+.endif
     txa
     clc
     adc #<(diskBlkBuf+OFF_FNAME)
@@ -145,6 +170,10 @@ next:
     sta r4H
     jsr print
 skip:
+    lda row
+    clc
+    adc #16
+    sta row
     lda offset
     clc
     adc #OFF_NXT_FILE
@@ -173,15 +202,14 @@ print:
     LoadW r0, buffer
     LoadW r11, 88
     MoveB row, r1H
-    jsr PutString
-    lda row
-    clc
-    adc #17
-    sta row
-    rts
+    jmp PutString
 
 home:   .byte 0
 unit:   .byte 0
 row:    .byte 0
 offset: .byte 0
 buffer: .res 17
+
+.ifdef TOPDESK
+.include "topdesk-files.inc"
+.endif
