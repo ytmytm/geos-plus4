@@ -8,6 +8,10 @@ Run `make` followed by a target from the repository root. Plain `make` runs `che
 
 | Target | Result |
 |---|---|
+| `topdesk` | [Experimental English desktop](topdesk.md) with three 32 KiB ROMs and three matching boot disks in `build/topdesk/build/`. |
+| `topdesk-roms` | Also build Magic64 and Magic128 for all three board variants. |
+| `topdesk-release` | Four local TopDesk ZIPs and SHA256SUMS in `build/topdesk/build/release/assets/`. |
+| `topdesk-test` | Build those ZIPs and run four VICE scenarios including a RAM disk and a diskless desktop reload. |
 | `dtopdesk` | Download the pinned [DTopDesk64](area6510.md) images once and rebuild all 13 English records for comparison. Separate from the release. |
 | `dtopdesk-preview` | Add the [read-only preview](area6510.md#read-only-plus4-preview) to a separate `build/dtopdesk/preview.D81`. |
 | `dtopdesk-test` | Run the mixed A–D click and exit test in VICE and save screenshots. |

@@ -28,6 +28,10 @@ Use the requested date if supplied. Changing the tag does not require changing t
 
 Unsuffixed images support a stock Plus/4 and standard Hannes. The two suffixes select the 6502plus4 bank mapping. The padded Magic64 emulator image stays out of the release.
 
+## Separate TopDesk builds
+
+I use `make topdesk-release` to create the experimental [English TopDesk set](topdesk.md). The four archives in `build/topdesk/build/release/assets/` have the prefix `geos-plus4-topdesk-` and their own SHA256SUMS. The image names inside match the regular set, so I unpack them separately. Run `make topdesk-test` for the local VICE checks. The tag workflow continues to package only the regular set.
+
 ## Update notes
 
 I use [v20261229](https://github.com/ytmytm/geos-plus4/releases/tag/v20261229) as a model for incremental releases. I put only the changes since the previous release at the top, one bullet per user-visible change. Then I copy the “Which files to download” section, check it against [Get the files](../README.md#get-the-files) and update links to the new tag. I save the final English text in `build/release/notes.md`, outside the assets directory.
