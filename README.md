@@ -225,6 +225,8 @@ Use copies of valuable disks. Avoid whole-disk copy, erase and format on D71 and
 
 ## Build from source
 
+For an English desktop with direct access to drives A–D, see my [TopDesk port and screenshots](docs/topdesk.md). Run `make topdesk-release` to build the alternative ROMs and disks together. Keep them separate from the standard DeskTop set.
+
 Install GNU Make, Python 3, ca65 and ld65 from cc65, Exomizer, c1541 with GEOS support and sha256sum. Only the standalone disk tool `c1541` from VICE is needed to build release files. Run the following from the repository root.
 
 ```sh
