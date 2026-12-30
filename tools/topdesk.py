@@ -57,6 +57,39 @@ def port(i, text):
         text = text.replace("    jsr Z0956", "    ; Start with the compiled preferences.")
         text = text.replace("    jsr S09DD", "    ; Keep the executable read-only.")
         text = text.replace("    sta $d020", "    sta $ff19")
+        # No SID, CIA or accelerator registers are mapped over the kernel.
+        text = replace_section(text, "S24C0:\n", "Z2515:\n", "S24C0:\n    rts")
+        text = replace_section(text, "_slowCPU:\n", "AnimateOpen:\n",
+                               "_slowCPU:\n_resetCPU:\n    rts")
+        text = replace_section(text, "    jsr DrawSprite\n    jsr InitForIO\n;DnD:",
+                               "; Datei |ffnen.", "    jmp DrawSprite")
+        text = replace_section(text, "S51CE:\n", "    clc\n", """S51CE:
+    lda #$7f
+    jsr $f8ad
+    and #$20""")
+        text = replace_section(text, "Z423B:\n", "; Fortsetzung WindowHandler:", """Z423B:
+    jsr S51CE
+    ora #$5f
+    pha
+    lda #$fd
+    jsr $f8ad
+    and #$80
+    sta p4Shift
+    pla
+    ora p4Shift
+    tay
+    rts
+p4Shift: .byte 0""")
+    if i == 11:
+        # No C64 parallel 64Net transport on the Plus/4 user port.
+        text = replace_section(text, "z7A8D:\n", "v7A3D:\n",
+                               "z7A8D:\nz7AC4:\nz7A42:\n    ldx #$ff\n    rts")
+    if i == 12:
+        # Keep the GEOS clock, omit the parallel CIA time-of-day update.
+        text = replace_section(text, "@l31:\n    jsr InitForIO\n;Eingaben",
+                               ";Sekunden l|schen.", "@l31:\n    jsr z7737")
+        text = replace_section(text, "    sta hour\n", "    lda V6168 +OFF_MINUTES +0", "    sta hour")
+        text = replace_section(text, "    sta minutes\n", "z77BB:\n", "    sta minutes\n    rts")
     if i == 7:
         text = replace_section(text, "    jsr z72FD\n", "z72FD:\n", '.include "drives.inc"')
         text = replace_section(text, "    sta firstBoot\n", "@l12:\n", "    sta firstBoot")
