@@ -12,6 +12,20 @@ smoke: check
 configure:
 	python3 tools/configure.py
 
+DTOPDESK_URL = https://api.bitbucket.org/2.0/repositories/mkgit64/area6510/src/78b66474f9f1868792319468103cfbd3af46e859/releases/geos-dtopdesk64
+
+build/dtopdesk/source.d81: image = src/src-dtopdesk64/dtopdesk64-src.d81
+build/dtopdesk/release.d64: image = d64/dtd64-1.08a.d64
+build/dtopdesk/source.d81 build/dtopdesk/release.d64:
+	mkdir -p $(@D)
+	curl -fsSL --retry 2 -o $@.tmp "$(DTOPDESK_URL)/$(image)"
+	mv $@.tmp $@
+
+.PHONY: dtopdesk
+dtopdesk: build/dtopdesk/source.d81 build/dtopdesk/release.d64
+	python3 tools/dtopdesk.py $^
+	python3 tools/dtopdesk-build.py
+
 .PHONY: tdisk
 tdisk:
 	python3 tools/tdisk.py
@@ -556,6 +570,7 @@ help:
 		'  release       Package nine ROMs and the boot disks in build/release/assets' \
 		'  release-test  Run local CPU, VICE and Magic Cart suites' \
 		'  cart          Build build/geos.bin only' \
+		'  dtopdesk      Rebuild and compare all English DTopDesk64 records' \
 		'  fetch         Cache verified optional emulator downloads for offline use' \
 		'  xplus4        Build GTK3 VICE from pinned sources' \
 		'  input-vice    Rebuild patched GTK3 xplus4' \

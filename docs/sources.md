@@ -61,7 +61,7 @@ wc -c "$out"/*.bin
 
 ## Alternative desktops and utilities
 
-See [Area6510 on Plus/4](area6510.md) for DTopDesk64 source extraction, the English mini-font rebuild and VICE tests of DisBAM2 and geoConvert64E.
+See [Area6510 on Plus/4](area6510.md) for DTopDesk64 source extraction, the full English ca65 rebuild and VICE tests of DisBAM2 and geoConvert64E.
 
 ## Configure
 
