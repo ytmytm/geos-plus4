@@ -55,6 +55,8 @@ make topdesk-test MAGIC=128 TOPDESK_CASES=windows
 
 I use PAL xplus4 3.10 with 64 KiB and true drives. The harness mounts disposable copies on A (1581, 1571 or 1541), B (1551), C (1571) and D (1541). It injects pointer events for window operations, GeoWrite and copying. It calls handlers directly for drive exchange, keyboard installation, SELECT PRINTER, validation and format confirmation. For Magic 128 it hides the disk copy of the desktop on every drive.
 
+The `mouse` case boots from B (1581) with A (1551), 1 MiB Hannes, RAM1581 on C and cache enabled. It keeps the 1351 driver active and checks for a released button and an open B directory. See [the YAPE capture procedure](input.md#yape-and-the-1351).
+
 I check a copied GeoWrite file against the original info block and every VLIR record. The retry case injects a ReadRecord error. Validation must reach the BAM commit routine and preserve files and free sectors. Quick format only handles existing DOS volumes, preserves the ID and clears the directory. It should leave 664, 1,328 or 3,160 free blocks. **Do not try destructive operations on valuable disks.**
 
 I have not verified whole-disk copying, deleted-file recovery, every preference or clock dialog, or this build on hardware. C64-specific MP3 bank services, 64Net and native CMD or SD2IEC image management are outside the Plus/4 drive interface. Mount images externally. I have kept packaging local pending a review of upstream redistribution terms.

@@ -63,7 +63,17 @@ def contents(path):
 ext = "D"+case[-2:] if case.startswith(("validate", "format")) else "D81"
 models = {"D64": 1541, "D71": 1571, "D81": 1581}
 flags = []
-for unit, model, image in [(8, models[ext], ext), (9, 1551, "D64"), (10, 1571, "D71"), (11, 1541, "D64")]:
+drives = [(8, models[ext], ext), (9, 1551, "D64"), (10, 1571, "D71"), (11, 1541, "D64")]
+boot = 8
+keys = ""
+if case == "mouse":
+    boot = 9
+    drives = [(8, 1551, "D64"), (9, 1581, "D81")]
+    flags = ["-ramsize", "1024", "-memoryexphack", "3", "-sidcart", "-sidcartaddress", "0xfd40",
+             "-sidcartjoy", "-controlport11device", "1351", "-mouse",
+             "-drive10type", "0", "-drive11type", "0"]
+    keys = "IIRRRS"
+for unit, model, image in drives:
     path = work/f"{unit}.{image}"
     path.write_bytes((base/f"GEOS.{image}").read_bytes())
     disk = Disk(path)
@@ -78,12 +88,17 @@ for unit, model, image in [(8, models[ext], ext), (9, 1551, "D64"), (10, 1571, "
     flags += [f"+trapdevice{unit}", f"-drive{unit}type", str(model),
               f"-drive{unit}truedrive", f"-{unit}", path.resolve()]
 
-target = work/f"8.{ext}"
+target = work/f"{boot}.{ext}"
 before, free = contents(target)
-commands = ["break $d90a", "g", "delete", "> $ae 08", launch_key(), setup_return(),
-            "break $"+address("MAININIT"), "g", "delete", "> $fb86 60", "> $fb83 60",
-            "> $8505 80", *idle(100), *snapshot("boot")]
-if case == "windows":
+commands = ["break $d90a", "g", "delete", f"> $ae {boot:02x}", launch_key(), setup_return(keys),
+            "break $"+address("MAININIT"), "g", "delete"]
+if case != "mouse":
+    commands += ["> $fb86 60", "> $fb83 60", "> $8505 80"]
+commands += [*idle(100), *snapshot("boot")]
+if case == "mouse":
+    # Observe the actual driver, slot types and button after boot from B.
+    commands += ["m fb89 fb89", "m 848e 8491", "m 8505 8505"]
+elif case == "windows":
     commands += [*press(23, 55), *snapshot("ab"), *press(23, 78), *snapshot("limit"),
                  *press(206, 111), *snapshot("restored"), *press(55, 20),
                  *press(23, 78), *snapshot("bc"), *press(55, 20), *press(23, 103),
@@ -133,9 +148,13 @@ with (work/"vice.log").open("w") as log:
         stdout=log, stderr=STDOUT, check=True, timeout=220)
 log = trace.read_text(encoding="latin1").lower()
 assert ".c:cd9e " not in log and (work/"end.bin").exists(), work
-assert windows("boot") == {8}
+assert windows("boot") == {boot}
 assert (work/"boot.bin").read_bytes()[:8] == b"DESK TOP"
-if case == "windows":
+if case == "mouse":
+    assert re.search(r">c:fb89\s+01", log)
+    assert re.search(r">c:848e\s+01 03 83 00", log)
+    assert re.search(r">c:8505\s+80", log)
+elif case == "windows":
     for name in ("ab", "limit", "restored"):
         assert windows(name) == {8, 9}, name
     assert windows("bc") == {9, 10} and windows("bd") == {9, 11}

@@ -47,7 +47,7 @@ topdesk topdesk-roms topdesk-release: dtopdesk
 	$(MAKE) -C build/topdesk -f ../../Makefile TOPDESK=1 $(variant_targets)
 
 .PHONY: topdesk-test
-TOPDESK_CASES ?= windows retry apps devices accessory copy validate64 validate71 validate81 format64 format71 format81
+TOPDESK_CASES ?= windows mouse retry apps devices accessory copy validate64 validate71 validate81 format64 format71 format81
 topdesk-test: topdesk-roms $(XPLUS4)
 	cd build/topdesk && for test in $(TOPDESK_CASES); do \
 		GEOS_TEST_MAGIC="$(MAGIC)" python3 tools/topdesk-test.py "$(abspath $(XPLUS4))" "$(abspath $(VICE_DATA))" "$$test" || exit 1; \

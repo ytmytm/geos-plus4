@@ -15,7 +15,9 @@ def setup_return(keys="", *, label_file=symbols):
 
     press("timerKey", 253)
     for key in keys:
-        if key == "R":
+        if key == "I":
+            press("calInputKey", 253)
+        elif key == "R":
             press("setupKey", 253, 1)
         elif key in "ABCD":
             slot = "ABCD".index(key)
