@@ -46,6 +46,13 @@ topdesk topdesk-roms topdesk-release: dtopdesk
 	ln -sfn ../../tools build/topdesk/tools
 	$(MAKE) -C build/topdesk -f ../../Makefile TOPDESK=1 $(variant_targets)
 
+.PHONY: topdesk-test
+TOPDESK_CASES ?= windows apps devices accessory copy validate64 validate71 validate81 format64 format71 format81
+topdesk-test: topdesk-roms $(XPLUS4)
+	cd build/topdesk && for test in $(TOPDESK_CASES); do \
+		GEOS_TEST_MAGIC="$(MAGIC)" python3 tools/topdesk-test.py "$(abspath $(XPLUS4))" "$(abspath $(VICE_DATA))" "$$test" || exit 1; \
+	done
+
 ifeq ($(TOPDESK),1)
 DESKTOP_FLAGS = -D TOPDESK
 DT_CA65 = ../dtopdesk/ca65
@@ -611,6 +618,7 @@ help:
 		'  dtopdesk-preview / dtopdesk-test   Read-only Plus/4 preview D81 / VICE test' \
 		'  topdesk       Separate experimental TopDesk ROMs (32 KiB) and three disks' \
 		'  topdesk-roms / topdesk-release    All TopDesk ROMs / local ZIPs' \
+		'  topdesk-test  Run TopDesk VICE cases (optional MAGIC=64 or 128)' \
 		'  fetch         Cache verified optional emulator downloads for offline use' \
 		'  xplus4        Build GTK3 VICE from pinned sources' \
 		'  input-vice    Rebuild patched GTK3 xplus4' \

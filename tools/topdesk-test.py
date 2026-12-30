@@ -1,0 +1,159 @@
+"""Exercise the actual TopDesk VLIR file on disposable PAL xplus4 images."""
+from pathlib import Path
+import re
+from subprocess import run, STDOUT
+import sys
+
+from geos_disk import Disk
+from setup_return import setup_return
+from vice_cart import cartridge, embedded, launch_key, variant
+
+_, vice, data, case = sys.argv
+base = Path("build")
+root = base/"vlir"
+work = root/f"vice-{variant or '32'}-{case}"
+work.mkdir(exist_ok=True)
+symbols = {name: int(value, 16) for name, value in
+           re.findall(r"^(\w+) = \$([0-9A-F]+)", (root/"main.inc").read_text(), re.M)}
+for p in work.glob("*.bin"):
+    p.unlink()
+for p in work.glob("*.png"):
+    p.unlink()
+
+
+def address(name, record=0):
+    listing = (root/f"record{record:02}.lst").read_text()
+    return re.search(rf"^00(....) +[12] +{name}:", listing, re.M)[1]
+
+
+def snapshot(name):
+    return [f'screenshot "{work}/{name}.png" 2', f'bsave "{work}/{name}.bin" 0 $0400 $050f']
+
+
+def idle(count=32):
+    return ["break $c2f6", f"ignore 1 {count}", "break $cd9e", "g", "delete"]
+
+
+def press(x, y, hold=2):
+    # The window manager spins waiting for release. Count IRQs here.
+    return [f"> $0039 20 {x & 255:02x} {x >> 8:02x} {y:02x}", "> $8505 00",
+            "break $f7e2", f"ignore 1 {hold}", "g", "delete",
+            f"> $0039 20 {x & 255:02x} {x >> 8:02x} {y:02x}", "> $8505 80", *idle()]
+
+
+def action(label):
+    # RTS to the GEOS loop. This also permits handlers that reset SP.
+    return ["> $01fe f5 c2", "r sp=$fd", "break $c2f6", "break $cd9e",
+            "g $"+address(label), "delete", *idle()]
+
+
+def windows(name):
+    buf = (work/f"{name}.bin").read_bytes()
+    offset = symbols["C0448"]-0x400
+    drives = symbols["C04F8"]-0x400
+    return {buf[drives+i] for i in range(4) if buf[offset+i]}
+
+
+def contents(path):
+    disk = Disk(path)
+    files = {f.name: f for f in disk.read()}
+    return files, set(disk.free())
+
+
+ext = "D"+case[-2:] if case.startswith(("validate", "format")) else "D81"
+models = {"D64": 1541, "D71": 1571, "D81": 1581}
+flags = []
+for unit, model, image in [(8, models[ext], ext), (9, 1551, "D64"), (10, 1571, "D71"), (11, 1541, "D64")]:
+    path = work/f"{unit}.{image}"
+    path.write_bytes((base/f"GEOS.{image}").read_bytes())
+    disk = Disk(path)
+    directory = disk.page(*disk.header[:2])
+    if embedded:
+        assert directory[5:13] == b"DESK TOP"
+        directory[5:13] = b"HIDE TOP"
+    if case == "copy" and unit == 9:
+        assert directory[37:45] == b"GeoWrite"
+        directory[37:45] = b"TESTCOPY"
+    path.write_bytes(disk.data)
+    flags += [f"+trapdevice{unit}", f"-drive{unit}type", str(model),
+              f"-drive{unit}truedrive", f"-{unit}", path.resolve()]
+
+target = work/f"8.{ext}"
+before, free = contents(target)
+commands = ["break $d90a", "g", "delete", "> $ae 08", launch_key(), setup_return(),
+            "break $"+address("MAININIT"), "g", "delete", "> $fb86 60", "> $fb83 60",
+            "> $8505 80", *idle(100), *snapshot("boot")]
+if case == "windows":
+    commands += [*press(23, 55), *snapshot("ab"), *press(23, 78), *snapshot("limit"),
+                 *press(206, 111), *snapshot("restored"), *press(55, 20),
+                 *press(23, 78), *snapshot("bc"), *press(55, 20), *press(23, 103),
+                 *snapshot("bd"), *action("MR399E"), *snapshot("info")]
+elif case == "copy":
+    # Select, let the double-click interval expire, pick up and drop.
+    commands += [*press(23, 55), *press(148, 138, 36), *press(148, 138),
+                 *press(130, 68), *snapshot("copy"), *press(208, 46),
+                 *snapshot("replace"), *press(208, 46)]
+elif case == "apps":
+    commands += [*press(148, 43), *press(148, 43), *snapshot("geowrite"),
+                 *press(177, 112), *snapshot("return")]
+elif case == "devices":
+    commands += ["r x=$0a", "r a=$09", *action("Z3A0D"), "m cedb cee0",
+                 "m 848e 8491", "> $04 01", "> $0e "+symbols["V0470"].to_bytes(2, "little").hex(" "),
+                 f'> ${symbols["V0470"]:04x} '+b"KEYBOARD\0".hex(" "), *action("S2931"),
+                 "m fb89 fb89", "m 88cb 88d2"]
+elif case == "accessory":
+    commands += ["> $04 01", "> $0e "+symbols["V0470"].to_bytes(2, "little").hex(" "),
+                 f'> ${symbols["V0470"]:04x} '+b"SELECT PRINTER\0".hex(" "), *action("S2931"),
+                 f'bsave "{work}/printer.bin" 0 $5c00 $5c0f']
+elif case in ("format64", "format71", "format81"):
+    # Open the dialog, then invoke its confirm handler with a test name.
+    commands += [*action("MR39E9"), *snapshot("format"),
+                 f'> ${symbols["V0472"]:04x} '+b"P4 FORMAT\0".hex(" "),
+                 "> $01fc f5 c2", "r sp=$fb", "break $c2f6", "break $cd9e",
+                 "g $"+address("z7AC5", 1), "delete"]
+elif case in ("validate64", "validate71", "validate81"):
+    commands += ["trace exec $"+address("p4Commit", 1), *action("MR3962")]
+else:
+    raise SystemExit(f"Unknown TopDesk test {case}")
+commands += [*snapshot("end"), "quit"]
+monitor = work/"click.mon"
+monitor.write_text("\n".join(commands)+"\n")
+trace = work/"trace"
+trace.write_text("")
+with (work/"vice.log").open("w") as log:
+    run([vice, "-default", "-directory", data, "-console", "+sound", "-pal", "-warp",
+         *cartridge, *flags, "-initbreak", "reset", "-moncommands", monitor,
+         "-monlogname", trace, "-monlog", "-limitcycles", "1250000000"],
+        stdout=log, stderr=STDOUT, check=True, timeout=220)
+log = trace.read_text(encoding="latin1").lower()
+assert ".c:cd9e " not in log and (work/"end.bin").exists(), work
+assert windows("boot") == {8}
+assert (work/"boot.bin").read_bytes()[:8] == b"DESK TOP"
+if case == "windows":
+    for name in ("ab", "limit", "restored"):
+        assert windows(name) == {8, 9}, name
+    assert windows("bc") == {9, 10} and windows("bd") == {9, 11}
+elif case == "copy":
+    source = contents(work/"9.D64")[0]["TESTCOPY"]
+    files, remaining = contents(target)
+    assert files["TESTCOPY"].info == source.info and files["TESTCOPY"].records == source.records
+    assert len(free)-len(remaining) in (source.blocks, source.blocks+1)
+elif case == "apps":
+    assert (work/"geowrite.bin").read_bytes()[:8] != b"DESK TOP"
+    assert windows("return") == {8} and (work/"return.bin").read_bytes()[:8] == b"DESK TOP"
+elif case == "devices":
+    assert re.search(r">c:848e\s+03 02 01 01", log)
+    assert re.search(r">c:cedb\s+.. 0a 09 06", log)
+    assert re.search(r">c:fb89\s+06", log) and "4b 45 59 42  4f 41 52 44" in log
+elif case == "accessory":
+    assert (work/"printer.bin").read_bytes() == before["SELECT PRINTER"].records[0][:16]
+elif case.startswith("format"):
+    disk = Disk(target)
+    offset = 4 if ext == "D81" else 144
+    assert disk.header[offset:offset+9] == b"P4 FORMAT"
+    assert not list(disk.read())
+    assert len(list(disk.free())) == {"D64": 664, "D71": 1328, "D81": 3160}[ext]
+else:
+    assert ".c:"+address("p4Commit", 1).lower()+" " in log
+    assert contents(target) == (before, free)
+print(f"{case} passed in {work}")
