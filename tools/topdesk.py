@@ -42,6 +42,7 @@ def port(i, text):
     plp
     clc
     rts""")
+        text = replace_section(text, "    jsr OpenRecordFile\n", "Z07B7:\n", '.include "read-record.inc"')
         text = text.replace("C0400:\n    .res 17", 'C0400:\n    .byte "DESK TOP"\n    .res 9,0')
         text = replace_section(text, "    sta C0424\n;Dateiname.", "@linit:\n", "    sta C0424")
         text = replace_section(text, "MAININIT:\n", "@lok:\n", """MAININIT:

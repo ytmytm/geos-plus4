@@ -88,6 +88,12 @@ if case == "windows":
                  *press(206, 111), *snapshot("restored"), *press(55, 20),
                  *press(23, 78), *snapshot("bc"), *press(55, 20), *press(23, 103),
                  *snapshot("bd"), *action("MR399E"), *snapshot("info")]
+elif case == "retry":
+    # Fail one ReadRecord after a successful PointRecord.
+    commands += [f'bsave "{work}/vector.bin" 0 $c28c $c28e',
+                 "> $c28c a2 05 60", "r a=$01", *action("Z072C"), *snapshot("error"),
+                 f'bload "{work}/vector.bin" 0 $c28c', "r a=$01", *action("Z072C"),
+                 f'bsave "{work}/loaded.bin" 0 ${symbols["BASE_MOD_A"]:04x} ${symbols["BASE_MOD_A"]+63:04x}']
 elif case == "copy":
     # Select, let the double-click interval expire, pick up and drop.
     commands += [*press(23, 55), *press(148, 138, 36), *press(148, 138),
@@ -133,6 +139,11 @@ if case == "windows":
     for name in ("ab", "limit", "restored"):
         assert windows(name) == {8, 9}, name
     assert windows("bc") == {9, 10} and windows("bd") == {9, 11}
+elif case == "retry":
+    offset = symbols["V0422"]-0x400
+    assert (work/"error.bin").read_bytes()[offset] == (1 if embedded else 0)
+    assert (work/"end.bin").read_bytes()[offset] == 1
+    assert (work/"loaded.bin").read_bytes() == (root/"record01.bin").read_bytes()[:64]
 elif case == "copy":
     source = contents(work/"9.D64")[0]["TESTCOPY"]
     files, remaining = contents(target)
