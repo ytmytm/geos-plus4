@@ -33,20 +33,6 @@ inputTable:
     .endrepeat
 
 .ifdef EMBEDDED
-.ifdef TOPDESK
-embeddedDesktop:
-    copy deskHeader, fileHeader, 256, fromBank4
-    copy topCode, $3400, topSize, fromBank4
-    ldx #0
-    rts
-.segment "DESK0"
-deskHeader:
-    .byte 0,$ff
-    .incbin "build/desktop-sparse.cvt", 254,254
-topCode:
-    .incbin "build/topdesk.bin"
-topSize = *-topCode
-.else
 ; Commands $50..$55 select a DeskTop VLIR record. Preserve the GEOS
 ; registers borrowed by transfer, including when called inside DeskTop.
 .include "../desktop/desktop-layout.inc"
@@ -111,5 +97,4 @@ deskHeader:
     .incbin .sprintf("build/embedded/record%d",i+1)
     .ident(.sprintf("size%d",i+1)) = *-.ident(.sprintf("record%d",i+1))
 .endrepeat
-.endif
 .endif

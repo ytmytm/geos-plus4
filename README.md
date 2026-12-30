@@ -256,8 +256,6 @@ Launchers reuse writable disks. The single-drive defaults are `build/input.d64` 
 
 ## Development and testing
 
-I also have an [experimental English TopDesk build](docs/topdesk.md) with four directly selectable drives and list and icon views. Use `make topdesk` for its separate ROM and disk set. File management operations are still missing.
-
 Run `make release-test` locally for the CPU, VICE and Magic Cart suites. Run `make help` for common commands. The [Make target reference](docs/make.md) groups the full list by task. Start with `make check` for the reference build, `make stage-check` for CPU tests and `make stage-vice` for emulator integration. See the [ROM maps](docs/rom.md#memory-map-and-reservations) and [reset paths](docs/reset.md) when debugging.
 
 Run `make printer-test` to check automatic selection, the volume name and driver reloading in VICE. I verified that `GetFile` restores the driver and header after removing D64, D71 and D81 images. I also checked disk loading without Hannes. I have yet to test a physical printer.

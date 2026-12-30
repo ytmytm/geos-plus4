@@ -104,31 +104,3 @@ for i in range(13):
     total += len(obj)
     print(f"{base}  ${start:04X}-${start+len(obj)-1:04X}  {len(obj):5} bytes OK")
 print(f"DTopDesk64-EN 1.08a matches all {total} bytes in 13 records")
-
-# Relocate the original icon builder with its patch tables. Leave MP3
-# detection and physical I/O out of the Plus/4 executable.
-module = (out / "record07.s").read_text()
-(out / "icons.inc").write_text(
-    module[:module.index("    .org BASE_MOD_A")] +
-    module[module.index("z7170:"):module.index("z7440:")] +
-    module[module.index("v7172:"):])
-
-# Link the English text view to its own string and decimal routines.
-# The complete core addresses in main.inc belong to the C64 window manager.
-core = (out / "record00.s").read_text()
-view = (out / "record06.s").read_text()
-local = {"S14C8", "S244C", "S590A", "MT3E11"}
-exports = "".join(line for line in (out / "main.inc").read_text().splitlines(True)
-                  if line.split()[0] not in local)
-(out / "text.inc").write_text(
-    view[:view.index("    .org BASE_MOD_B")].replace('.include "main.inc"', exports) +
-    core[core.index("S14C8:"):core.index(".export S14EB")] +
-    core[core.index("S244C:"):core.index("Z2478:")] +
-    core[core.index("S590A:"):core.index(".export S5979")] +
-    view[view.index("z2C6D:"):view.index("M2EA4:")].replace("Input driver (64)", "Input driver"))
-
-# Module 5 loads a file icon or supplies the plain DOS and directory images.
-icons = (out / "record05.s").read_text()
-(out / "file-icons.inc").write_text(
-    icons[icons.index("z2E5F:"):icons.index("v2EB8:")] +
-    icons[icons.index("GR2FBA:"):icons.index("GR4DDD:")])

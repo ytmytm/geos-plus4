@@ -1,34 +1,20 @@
-; Plus/4 entry for the English DTopDesk64 1.08a rebuild.
+; Read-only Plus/4 entry for the English DTopDesk64 1.08a rebuild.
 ; Load the core and its icon generator together, without MP3 bank transfers.
 .include "../include/geos.inc"
 .include "../../reference/geos/inc/diskdrv.inc"
-.ifdef TOPDESK
-.org $3400
-; Four drive bitmap buffers, DoIcons table and task manager artwork.
-.incbin "record00.bin", $3400-$0400, $300
-.scope TD
-    .include "icons.inc"
-    .include "file-icons.inc"
-.endscope
-.assert TD::V72DD = $3400, error, "drive table moved"
-.else
 .org $0400
 core: .incbin "record00.bin"
     .res $6c26-*, 0
 .scope TD
     .include "record07.s"
 .endscope
-.assert $0400 + .sizeof(core) = TD::DIRBUF1, error, "core length"
-.assert TD::BASE_MOD_A = $6c26, error, "module 7 address"
-.endif
 drives = TD::DI3616 + 4 + 8*TD::MENU_ICONS
 exitIcon = drives-8
 icons = exitIcon-4
+.assert $0400 + .sizeof(core) = TD::DIRBUF1, error, "core length"
+.assert TD::BASE_MOD_A = $6c26, error, "module 7 address"
 .export preview, buffer
 preview:
-    jsr drawDesktop
-    jmp MainLoop
-drawDesktop:
     LoadB dispBufferOn, ST_WR_FORE
     MoveB curDrive, home
     jsr UseSystemFont
@@ -39,17 +25,10 @@ drawDesktop:
     .word 0,319
     jsr i_PutString
     .word 6
-    .byte 11,BOLDON,"TopDesk   /   Plus/4",PLAINTEXT,0
+    .byte 11,BOLDON,"DTopDesk64   /   Plus/4",PLAINTEXT,0
     jsr i_PutString
-.ifdef TOPDESK
-    .word 194
-    .byte 11,"Click a file to open",0
-    LoadW otherPressVec, click
-    jsr colors
-.else
     .word 188
     .byte 11,"First directory sector",0
-.endif
     jsr i_FrameRectangle
     .byte 16,199
     .word 0,319
@@ -69,11 +48,7 @@ drawDesktop:
     LoadB exitIcon+3, 151
     jsr i_PutString
     .word 10
-.ifdef TOPDESK
-    .byte 182,"BASIC",0
-.else
     .byte 182,"Exit",0
-.endif
     LoadW exitIcon+6, leave
     LoadB icons, 5
     LoadW icons+OFF_IC_XMOUSE, 150
@@ -81,7 +56,8 @@ drawDesktop:
     LoadW r0, icons
     jsr DoIcons
     lda home
-    jmp show
+    jsr show
+    jmp MainLoop
 
 ; The English build uses one floppy icon for both 1541 and 1571.
 makeIcon:
@@ -107,20 +83,9 @@ handlers:
 leave:
     lda home
     jsr SetDevice
-.ifdef TOPDESK
-    jmp ToBASIC
-.else
     jmp EnterDeskTop
-.endif
 
 show:
-.ifdef TOPDESK
-    ldx #0
-    stx page
-refresh:
-    ldx #0
-    stx available
-.endif
     sta unit
     jsr MouseOff
     lda #0
@@ -148,26 +113,15 @@ letter:
     jsr GetPtrCurDkNm
     LoadB row, 36
     jsr print
-.ifdef TOPDESK
-    jsr readPage
-.else
     jsr Get1stDirEntry
-.endif
     txa
     bne failed
-    LoadB row, 55
+    LoadB row, 56
     LoadB offset, FRST_FILE_ENTRY
 next:
     ldx offset
-.ifdef TOPDESK
-    lda directory,x
-.else
     lda diskBlkBuf,x
-.endif
     beq skip
-.ifdef TOPDESK
-    jsr displayEntry
-.else
     txa
     clc
     adc #<(diskBlkBuf+OFF_FNAME)
@@ -176,12 +130,7 @@ next:
     adc #0
     sta r4H
     jsr print
-.endif
 skip:
-    lda row
-    clc
-    adc #16
-    sta row
     lda offset
     clc
     adc #OFF_NXT_FILE
@@ -210,14 +159,15 @@ print:
     LoadW r0, buffer
     LoadW r11, 88
     MoveB row, r1H
-    jmp PutString
+    jsr PutString
+    lda row
+    clc
+    adc #17
+    sta row
+    rts
 
 home:   .byte 0
 unit:   .byte 0
 row:    .byte 0
 offset: .byte 0
 buffer: .res 17
-
-.ifdef TOPDESK
-.include "topdesk-files.inc"
-.endif
