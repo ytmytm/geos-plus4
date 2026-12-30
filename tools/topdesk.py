@@ -148,13 +148,7 @@ p4Shift: .byte 0""")
         for label in ("@lerase", "N7303"):
             text = text.replace(label + ":\n", label + ":\n    jsr p4Head\n    txa\n    beq :+\n    jmp S5CF3\n:\n", 1)
         text = text.replace("    jsr z75BC\n;BAM speichern.", "    jsr z75BC\n    txa\n    bne @lerr")
-        text = text.replace("    lda #<( curDirHead +$90)\n    sta r0L",
-                            """    jsr is81
-    bne :+
-    lda #4
-    bne :++
-:   lda #<( curDirHead +$90)
-:   sta r0L""")
+        text = replace_section(text, "    lda #<( curDirHead +$90)\n", "    ldx #r0\n    ldy #r1\n    lda #16", "    jsr p4DiskName")
     if i in (4, 6):
         text = text.replace('"Input driver (64)"', '"Input driver (Plus/4)"')
     if i == 2:
@@ -162,7 +156,29 @@ p4Shift: .byte 0""")
         text = text.replace('", requires MP3-64 3.3r6!"', '"Maciej Witkowiak"')
         text = text.replace('"- Resolution: 320x200"', '"GEOS Plus/4"')
         text = text.replace('", color with 8x8 pixel"', '", 320x200, TED colors"')
+    if i == 4:
+        text = text.replace("    ldy #16 -1\n@l12:\n    lda #$a0",
+                            '    jsr p4DiskName\n    ldy #16 -1\n@l12:\n    lda #$a0')
+        text = text.replace("    sta curDirHead +$90,y", "    sta (r0),y")
     if i == 8:
+        text = replace_section(text, "@ldisk:\n    ldy #16 -1", "    cmp #$a0\n    bne @l2",
+                               """@ldisk:
+    jsr p4DiskName
+    ldy #16 -1
+@l1:
+    lda (r0),y""")
+        # Preserve the target name in the copied header, also for RAM1581.
+        text = replace_section(text, "    ldy #$90\n@l1:\n    lda v6ED8", ";BAM#2 l|schen?", """    jsr p4NameOffset
+    ldx #0
+@l1:
+    lda v6ED8,x
+    bne :+
+    lda #$a0
+:   sta (r4),y
+    iny
+    inx
+    cpx #16
+    bcc @l1""")
         # The Plus/4 driver streams the second BAM sector, never $9c80.
         text = replace_section(text, "@lswap:\n", "@l13:\n    jsr NewDisk", "@lswap:\n    jsr @linit_drive")
     if i == 9:

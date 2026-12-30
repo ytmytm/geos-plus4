@@ -29,3 +29,20 @@ p4Pause:
 .export p4Embedded
 p4Embedded: .byte 0
 .include "drive-buttons.inc"
+
+; The Plus/4 driver keeps the native DOS layout in curDirHead.
+.export p4DiskName, p4NameOffset
+p4DiskName:
+    jsr p4NameOffset
+    sty r0L
+    lda #>curDirHead
+    sta r0H
+    rts
+p4NameOffset:
+    ldy #$90
+    lda curType
+    and #ST_DMODES
+    cmp #Drv1581
+    bne :+
+    ldy #4
+:   rts
