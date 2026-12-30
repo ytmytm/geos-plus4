@@ -1,0 +1,165 @@
+"""Read and populate native GEOS disk images, checking chains and BAM counts."""
+from dataclasses import dataclass
+
+reserve = 64
+side = [21]*17 + [19]*7 + [18]*6 + [17]*5
+
+
+@dataclass
+class File:
+    entry: bytes                 # Directory metadata without physical links
+    info: bytes
+    records: tuple               # Data bytes or the second byte of an empty VLIR link
+
+    @property
+    def name(self):
+        return self.entry[3:19].rstrip(b"\xa0").decode("ascii")
+
+    @property
+    def blocks(self):
+        return bool(self.info) + self.entry[21] + sum(
+            (len(r)+253)//254 for r in self.records if isinstance(r, bytes))
+
+
+class Disk:
+    def __init__(self, path):
+        self.data = bytearray(path.read_bytes())
+        self.geometry = {174848: side, 349696: side*2, 819200: [40]*80}[len(self.data)]
+        self.track = 40 if len(self.geometry) == 80 else 18
+        self.header = self.page(self.track, 0)
+        assert self.header[173:189] == b"GEOS format V1.0"
+        self.border = tuple(self.header[171:173])
+
+    def page(self, t, s):
+        assert 1 <= t <= len(self.geometry) and 0 <= s < self.geometry[t-1], (t, s)
+        start = (sum(self.geometry[:t-1])+s)*256
+        return memoryview(self.data)[start:start+256]
+
+    def read(self):
+        self.used = set()
+
+        def take(ts):
+            assert ts not in self.used, ("cross-link", ts)
+            self.used.add(ts)
+            return self.page(*ts)
+
+        def chain(ts):
+            if not ts[0]:
+                return ts[1]
+            data = bytearray()
+            while ts[0]:
+                block = take(ts)
+                ts = tuple(block[:2])
+                data.extend(block[2:256 if ts[0] else ts[1]+1])
+            return bytes(data)
+
+        files = []
+        ts = tuple(self.header[:2])
+        while ts[0]:
+            self.directory = take(ts)
+            for i in range(2, 256, 32):
+                e = bytearray(self.directory[i:i+30])
+                if not e[0]:
+                    continue
+                info = bytes(take(tuple(e[19:21]))[2:]) if e[19] else b""
+                if e[21]:
+                    index = take(tuple(e[1:3]))
+                    records = tuple(chain(tuple(index[j:j+2])) for j in range(2, 256, 2))
+                else:
+                    records = (chain(tuple(e[1:3])),)
+                e[1:3] = e[19:21] = bytes(2)
+                files.append(File(bytes(e), info, records))
+            ts = tuple(self.directory[:2])
+        assert not any(take(self.border)[2::32])
+        return files
+
+    def reorder(self, order):
+        # Move only the 30-byte entries. Keep directory links and file chains intact.
+        slots = []
+        ts = tuple(self.header[:2])
+        while ts[0]:
+            page = self.page(*ts)
+            slots.extend(page[i:i+30] for i in range(2, 256, 32) if page[i])
+            ts = tuple(page[:2])
+        entries = list(map(bytes, slots))
+        for slot, i in zip(slots, order, strict=True):
+            slot[:] = entries[i]
+
+    def bam(self, t, s):
+        # The second 1571 side keeps counts in the first BAM and bits in 53/0.
+        if self.track == 40:
+            block = self.page(40, 1+(t-1)//40)
+            count = 16+6*((t-1)%40)
+            bits = count+1
+            counts = block
+        elif t > 35:
+            block, bits = self.page(53, 0), 3*(t-36)
+            counts, count = self.header, 221+t-36
+        else:
+            block = counts = self.header
+            count, bits = 4*t, 4*t+1
+        return counts, count, block, bits+s//8, 1 << (s%8)
+
+    def free(self):
+        for t, size in enumerate(self.geometry, 1):
+            total = 0
+            for s in range(size):
+                counts, count, bitmap, pos, mask = self.bam(t, s)
+                if bitmap[pos] & mask:
+                    assert (t, s) not in self.used
+                    total += 1
+                    if t != self.track:
+                        yield t, s
+            assert total == counts[count], (t, total, counts[count])
+
+    def allocate(self, ts):
+        counts, count, bitmap, pos, mask = self.bam(*ts)
+        assert bitmap[pos] & mask
+        bitmap[pos] ^= mask
+        counts[count] -= 1
+        return self.page(*ts)
+
+    def append(self, number, file, free):
+        def store(data):
+            if isinstance(data, int):
+                return bytes([0, data])
+            link = bytes([0, (len(data)-1)%254+2])
+            for start in reversed(range(0, len(data), 254)):
+                ts = free.pop()
+                page = self.allocate(ts)
+                page[:2] = link
+                chunk = data[start:start+254]
+                page[2:2+len(chunk)] = chunk
+                link = bytes(ts)
+            return link
+
+        if number % 8 == 0:
+            self.extend_directory()
+        pos = 2+32*(number%8)
+        entry = self.directory[pos:pos+30]
+        assert not entry[0]
+        entry[:] = file.entry
+        if file.info:
+            entry[19:21] = store(file.info)
+        links = b"".join(store(r) for r in file.records)
+        entry[1:3] = store(links) if entry[21] else links
+
+    def extend_directory(self):
+        for s in range(self.geometry[self.track-1]):
+            _, _, bitmap, pos, mask = self.bam(self.track, s)
+            if bitmap[pos] & mask:
+                ts = (self.track, s)
+                self.directory[:2] = bytes(ts)
+                self.directory = self.allocate(ts)
+                self.directory[:2] = b"\x00\xff"
+                return
+        raise ValueError("Directory full")
+
+    def pool(self):
+        # Keep working space at both ends of each BAM, including side two.
+        free = list(self.free())
+        split = 40 if self.track == 40 else 35
+        groups = [free] if len(self.geometry) == 35 else [
+            [ts for ts in free if ts[0] <= split], [ts for ts in free if ts[0] > split]]
+        margin = reserve//(2*len(groups))
+        return [ts for group in groups for ts in group[margin:-margin]]
