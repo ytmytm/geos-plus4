@@ -9,7 +9,10 @@ p4State:
     .byte $10,$01,$01
     .assert * = C_FBoxTitel, error, "file selector palette offset"
     .byte $10,$01,$01,$01
-    .res $a000-$9ff6,0
+    .res $9ffb-$9ff6,0
+    .assert * = C_InputField, error, "input field palette offset"
+    .byte $01,$01
+    .res $a000-$9ffd,0
 V238F: .byte 0
 p4Screen:
     jsr $c3b6
