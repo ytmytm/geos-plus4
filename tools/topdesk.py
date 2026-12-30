@@ -30,6 +30,23 @@ def port(i, text):
     }.items():
         text = re.sub(f"^{name} = .+$", f"{name} = {value}", text, flags=re.M)
     if i == 0:
+        # Omit MP3 partition/image management and native subdirectories.
+        text = text.replace("mnu4_y1 = $77", "mnu4_y1 = $57")
+        text = text.replace("mnu4_xw = $0078", "mnu4_xw = $0060")
+        text = text.replace("@l_x3c51:\n    .byte 7", "@l_x3c51:\n    .byte 5")
+        text = replace_section(text, "    .word MT3CCA\n", ".if LANG = LANG_DE", "")
+        text = replace_section(text, 'MT3CCA:\n    .byte "Swap partition/image"', ".endif", "")
+        text = text.replace("mnu6_nr = 8\nmnu6_yh = $77", "mnu6_nr = 7\nmnu6_yh = $67")
+        text = replace_section(text, "    .word MT56FE\n", "    .word MT3FEE\n", "")
+        text = replace_section(text, 'MT56FE:\n    .byte "New subdirectory"', "MT3FEE:", "")
+        text = replace_section(text, "x1B31:\n", "x1B3E:\n", "x1B31:\n    rts")
+        text = replace_section(text, "MR3A26:\n", "Z3A83:\n", "")
+        text = replace_section(text, "MR3A2C:\n", "MR3A29:\n", "")
+        text = replace_section(text, "MR39B9:\n", "Z39BC:\n", "")
+        for key in ("J", "U", "SHIFT + I"):
+            text, count = re.subn(r"^; C= \+ " + re.escape(key) + r"\n    \.(?:word|byte) .*\n",
+                                  "", text, flags=re.M)
+            assert count == 2, key
         text = text.replace("ENABLE_NEWICOL = FALSE\n; Men", "ENABLE_NEWICOL = TRUE\n; Men")
         text = text.replace('"DT64-R03-EN V1.08"', '"TopDesk P/4 V1.08"')
         text = replace_section(text, "    ldy C0429\n", "Z077F:\n", """    bit p4Embedded

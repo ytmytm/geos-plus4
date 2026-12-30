@@ -124,7 +124,7 @@ elif case == "selector":
                  *menu, *press(101, 87), *press(209, 48), *snapshot("calculator"),
                  f'bsave "{work}/rechner.bin" 0 $5240 $524f', *press(198, 101),
                  *settle, "m 849b 849c", "m ff19 ff19", *snapshot("returned"),
-                 *press(182, 6), "> $003a d3 00 4e", *idle(), *press(211, 78, 12), *settle,
+                 *press(182, 6), "> $003a d3 00 40", *idle(), *press(211, 64, 12), *settle,
                  *snapshot("colors"), "m 9e75 9e7a", "m 9eed 9ef2", *press(245, 152), *settle, "m 849b 849c"]
 elif whole or rename:
     # Move over the row before pressing, as in the selector test.
