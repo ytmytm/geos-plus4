@@ -17,7 +17,12 @@ packages["geos-plus4-bootdisks"] = {"GEOS.D64": 174848, "GEOS.D71": 349696, "GEO
 
 parser = ArgumentParser(description=__doc__)
 parser.add_argument("--stage", type=Path, help="release directory containing ci-artifacts/")
-stage = parser.parse_args().stage
+parser.add_argument("--topdesk", action="store_true")
+args = parser.parse_args()
+stage = args.stage
+if args.topdesk:
+    packages = {name.replace("geos-plus4-", "geos-plus4-topdesk-"): files
+                for name, files in packages.items()}
 assets = (stage or Path("build/release")) / "assets"
 assets.mkdir(parents=True, exist_ok=True)
 manifest = assets / "SHA256SUMS"

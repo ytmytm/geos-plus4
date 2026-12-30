@@ -33,6 +33,9 @@ inputTable:
     .endrepeat
 
 .ifdef EMBEDDED
+.ifdef TOPDESK
+.include "../topdesk/embedded.inc"
+.else
 ; Commands $50..$55 select a DeskTop VLIR record. Preserve the GEOS
 ; registers borrowed by transfer, including when called inside DeskTop.
 .include "../desktop/desktop-layout.inc"
@@ -97,4 +100,5 @@ deskHeader:
     .incbin .sprintf("build/embedded/record%d",i+1)
     .ident(.sprintf("size%d",i+1)) = *-.ident(.sprintf("record%d",i+1))
 .endrepeat
+.endif
 .endif

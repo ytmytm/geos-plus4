@@ -103,8 +103,13 @@ dialogReady:
 reject:
     rts
 checkMinor:
+.ifdef TOPDESK
+    lda fileHeader+O_GHFNAME
+    cmp #'T'               ; TopDesk P/4, after the platform digit
+.else
     lda fileHeader+$5c
     cmp #'1'               ; paired DeskTop P/4 V2.1
+.endif
     bne reject
     .assert * = $c0be, lderror, "DeskTop handoff"
     .incbin "geoskernal.bf40-fcff.prg", 2+$c0be-$bf40, SetDevice-$c0be

@@ -1,6 +1,7 @@
 """Extract the six VLIR records or mirror START across populated C1LO banks."""
 from pathlib import Path
 import sys
+import os
 
 build = Path("build")
 embedded = build/"embedded"
@@ -24,7 +25,10 @@ raw = (directory/"magic.raw").read_bytes()
 window, prefix = 0x4000, 0x500
 payload = window-prefix
 assert len(raw) == window+3*payload
-if size == 128:
+if size == 128 and os.environ.get("TOPDESK") == "1":
+    raw += (build/"vlir/magic.assets").read_bytes()
+    assert len(raw) == window+7*payload
+elif size == 128:
     raw += (directory/"magic.raw.assets").read_bytes()
     assert len(raw) == window+5*payload
 labels = {name.lstrip("."): int(value, 16) for _, value, name in

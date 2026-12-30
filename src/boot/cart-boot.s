@@ -28,6 +28,11 @@ tedControl = $c31d+6        ; register table used by $C332
     jmp autoExec
     .res $e8-$b8-20, 0
 loadDesktop:
+.ifdef TOPDESK
+    ; Record 0 covers the booter and AUTO_EXEC. Start in high RAM so
+    ; a failed class check can retry without returning to overwritten code.
+    jmp EnterDeskTop
+.else
 .ifdef EMBEDDED
     .include "../include/device.inc"
     jsr ROM_DESKTOP_LOAD
@@ -52,6 +57,7 @@ retry:
     jmp EnterDeskTop       ; retry with the normal drive search
     .res $2f-(*-loadDesktop), 0
     .incbin "build/boot.bin", $119
+.endif
 .endif
     .assert * <= $0b00, lderror, "booter overlaps SFX payload"
 .include "autoexec.s"
