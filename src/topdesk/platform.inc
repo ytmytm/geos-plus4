@@ -1,7 +1,15 @@
 ; Compiled inside the original record 0. Keep MP3's private state out of
 ; the Plus/4 attribute planes. All references use offsets from $9F7E.
 .export p4State, p4Screen, p4Color, p4Pause
-p4State: .res $a000-$9f7e,0
+p4State:
+    .res $9fef-$9f7e,0
+; MP3 normally supplies these VIC ink/paper pairs. Use inverse titles
+; and black on white for text and buttons until preferences are loaded.
+    .assert * = C_DBoxTitel, error, "dialog palette offset"
+    .byte $10,$01,$01
+    .assert * = C_FBoxTitel, error, "file selector palette offset"
+    .byte $10,$01,$01,$01
+    .res $a000-$9ff6,0
 V238F: .byte 0
 p4Screen:
     jsr $c3b6

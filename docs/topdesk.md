@@ -57,6 +57,8 @@ I use PAL xplus4 3.10 with 64 KiB and true drives. The harness mounts disposable
 
 The `mouse` case boots from B (1581) with A (1551), 1 MiB Hannes, RAM1581 on C and cache enabled. It keeps the 1351 driver active and checks for a released button and an open B directory. See [the YAPE capture procedure](input.md#yape-and-the-1351).
 
+The `selector` case uses the same drives with joystick input and scripted pointer events. I open **geos → Desk accessories**, cancel, reopen it, select **Rechner**, verify the loaded code and close it. I check the TED border and TopDesk event handler on return. The test also opens **options → Change colors**, checks the button attributes and cancels. I use the Plus/4 `DBGETFILES` command ($10) with explicit button coordinates in record 9. The original MP3 command ($50) indexes past the Plus/4 dialog dispatch table.
+
 I check a copied GeoWrite file against the original info block and every VLIR record. The retry case injects a ReadRecord error. Validation must reach the BAM commit routine and preserve files and free sectors. Quick format only handles existing DOS volumes, preserves the ID and clears the directory. It should leave 664, 1,328 or 3,160 free blocks. **Do not try destructive operations on valuable disks.**
 
 I have not verified whole-disk copying, deleted-file recovery, every preference or clock dialog, or this build on hardware. C64-specific MP3 bank services, 64Net and native CMD or SD2IEC image management are outside the Plus/4 drive interface. Mount images externally. I have kept packaging local pending a review of upstream redistribution terms.

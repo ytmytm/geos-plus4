@@ -46,6 +46,8 @@ def port(i, text):
         text = text.replace("C0400:\n    .res 17", 'C0400:\n    .byte "DESK TOP"\n    .res 9,0')
         text = replace_section(text, "    sta C0424\n;Dateiname.", "@linit:\n", "    sta C0424")
         text = replace_section(text, "MAININIT:\n", "@lok:\n", """MAININIT:
+    lda $ff19
+    sta C_GEOS_FRAME
     lda screencolors
     sta C_GEOS_BACK
     sta C_PullDMenu
@@ -84,7 +86,10 @@ def port(i, text):
         text = text.replace("    .word MR3A3E", "    .word MR3824")
         text = text.replace('"  RAM desktop"', '"Save windows"')
         text = replace_section(text, "Z3B8F:\n", "    jsr GetFile\n", "Z3B8F:\n    jsr $c3b6")
-        text = text.replace("    sta $d020", "    sta $ff19")
+        # TED is visible without the C64 InitForIO/DoneWithIO pair.
+        text = replace_section(text, "    jsr InitForIO\n;Rahmenfarbe setzen.\n    lda C_GEOS_FRAME",
+                               ";Oberstes Fenster.\n    ldx C042A\n;Prefs./PadCol laden.",
+                               "    lda C_GEOS_FRAME\n    sta $ff19")
         text = text.replace("    jsr DoDlgBox", "    jsr p4Dialog")
         # Never exchange the active program with an MP3 REU bank. The
         # original copy loop chunks the file at the high buffer boundary.

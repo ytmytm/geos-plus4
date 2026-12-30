@@ -102,11 +102,13 @@ if case == "mouse":
 elif case == "selector":
     # Open the menu and move onto the item before pressing the button.
     menu = [*press(13, 6), "> $003a 28 00 24", *idle(), *press(40, 36, 12)]
-    commands += [*menu, *snapshot("selector"), *press(209, 111), *snapshot("cancel"),
+    settle = ["break $f7e2", "ignore 1 40", "break $cd9e", "g", "delete", *idle()]
+    commands += ["m ff19 ff19", *menu, *snapshot("selector"), *press(209, 111), *snapshot("cancel"),
                  *menu, *press(101, 87), *press(209, 48), *snapshot("calculator"),
                  f'bsave "{work}/rechner.bin" 0 $5240 $524f', *press(198, 101),
-                 "break $f7e2", "ignore 1 40", "break $cd9e", "g", "delete",
-                 *idle(), "m 849b 849c"]
+                 *settle, "m 849b 849c", "m ff19 ff19", *snapshot("returned"),
+                 *press(182, 6), "> $003a d3 00 4e", *idle(), *press(211, 78, 12), *settle,
+                 *snapshot("colors"), "m 9e75 9e7a", "m 9eed 9ef2", *press(245, 152), *settle, "m 849b 849c"]
 elif case == "windows":
     commands += [*press(23, 55), *snapshot("ab"), *press(23, 78), *snapshot("limit"),
                  *press(206, 111), *snapshot("restored"), *press(55, 20),
@@ -164,10 +166,16 @@ if case == "mouse":
     assert re.search(r">c:848e\s+01 03 83 00", log)
     assert re.search(r">c:8505\s+80", log)
 elif case == "selector":
-    assert windows("cancel") == windows("end") == {9}
+    assert windows("cancel") == windows("returned") == windows("end") == {9}
+    border = re.findall(r">c:ff19\s+(..)", log)
+    assert len(border) == 2 and border[0] == border[1], border
+    # OK and Cancel each occupy six TED attribute cells at x=232.
+    for row in (15, 18):
+        attr = 0x9c00 + row*40 + 29
+        assert re.search(rf">c:{attr:04x}(?:\s+01){{6}}", log)
     assert (work/"rechner.bin").read_bytes() == before["Rechner"].records[0][:16]
     main = symbols["S1160"].to_bytes(2, "little").hex(" ")
-    assert re.search(r">c:849b\s+"+main, log)
+    assert len(re.findall(r">c:849b\s+"+main, log)) == 2
 elif case == "windows":
     for name in ("ab", "limit", "restored"):
         assert windows(name) == {8, 9}, name
