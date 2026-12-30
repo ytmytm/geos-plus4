@@ -33,6 +33,7 @@ if desktop:
     cvt[0] = 0xc3
     cvt[3:19] = b"DESK TOP".ljust(16, b"\xa0")
     cvt[22] = 4
+    cvt[23:28] = bytes([26, 12, 27, 19, 1])  # default GEOS clock
     Path("build/desktop-sparse.cvt").write_bytes(cvt+header+code)
     print(f"TopDesk ${entry:04X}, {0x5c00-0x3400-len(code)} bytes before accessory space")
     raise SystemExit

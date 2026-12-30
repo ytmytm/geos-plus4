@@ -52,6 +52,27 @@ click(104, 68, 0x2b31)
 commands += ["break $c256", "g", "delete", f"break ${entry:04x}", "g $c22c", "delete",
              "break $c2f6", "ignore 1 24", "g", "delete"]
 capture("returned")
+if ext == "D81":
+    # The input driver is restored by GetFile. Disable pointer polling again.
+    commands += ["> $fb86 60", "> $fb83 60"]
+    names = [line.split("\t")[2] for line in (root/"GEOS.D81.tsv").read_text().splitlines()[1:]]
+
+    def open_named(name, stop):
+        number, row = divmod(names.index(name), 8)
+        for _ in range(number):
+            click(275, 186)
+        click(104, 51+16*row, stop)
+
+    open_named("Rechner", 0xd5ef)
+    commands += ["break $c2f6", "g $c23e", "delete", "break $c2f6", "ignore 1 24", "g", "delete",
+                 "> $fb86 60", "> $fb83 60", f'screenshot "{work}/restored.png" 2']
+    open_named("Lyrik", 0x2b31)
+    commands += ["m 8442 8451", "break $c2f6", "ignore 1 32", "g", "delete",
+                 f'screenshot "{work}/document.png" 2',
+                 f"break ${entry:04x}", "g $c22c", "delete", "break $c2f6", "g", "delete",
+                 "> $fb86 60", "> $fb83 60"]
+    open_named("KEYBOARD", 0xfb80)
+    commands += ["m fb89 fb89"]
 monitor = work / "click.mon"
 monitor.write_text("\n".join(commands+["quit", ""]))
 trace = work / "trace"
@@ -59,10 +80,13 @@ trace.write_text("")
 with (work / "vice.log").open("w") as log:
     run([vice, "-default", "-directory", data, "-console", "+sound", "-warp",
          *cartridge, *flags, "-initbreak", "reset", "-moncommands", monitor,
-         "-monlogname", trace, "-monlog", "-limitcycles", "320000000"],
+         "-monlogname", trace, "-monlog", "-limitcycles", "450000000"],
         stdout=log, stderr=STDOUT, check=True, timeout=120)
 log = trace.read_text(encoding="latin1").lower()
-assert ".c:cd9e " not in log and log.count(f".c:{entry:04x} ") == 2
+assert ".c:cd9e " not in log and log.count(f".c:{entry:04x} ") == (3 if ext == "D81" else 2)
+if ext == "D81":
+    assert ".c:d5ef " in log and log.count(".c:2b31 ") == 2
+    assert ">c:8442  4c 79 72 69  6b" in log and ">c:fb89  06" in log
 assert ".c:2b31 " in log and ".c:c256 " in log
 assert re.findall(r">c:8489\s+(..)", log) == ["09", "0a", "0b", "08", "08", "08", "08"]
 assert re.findall(rf">c:{labels['.page']:04x}\s+(..)", log) == ["00"]*4 + ["01", "00", "00"]

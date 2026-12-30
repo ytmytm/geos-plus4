@@ -112,3 +112,17 @@ module = (out / "record07.s").read_text()
     module[:module.index("    .org BASE_MOD_A")] +
     module[module.index("z7170:"):module.index("z7440:")] +
     module[module.index("v7172:"):])
+
+# Link the English text view to its own string and decimal routines.
+# The complete core addresses in main.inc belong to the C64 window manager.
+core = (out / "record00.s").read_text()
+view = (out / "record06.s").read_text()
+local = {"S14C8", "S244C", "S590A", "MT3E11"}
+exports = "".join(line for line in (out / "main.inc").read_text().splitlines(True)
+                  if line.split()[0] not in local)
+(out / "text.inc").write_text(
+    view[:view.index("    .org BASE_MOD_B")].replace('.include "main.inc"', exports) +
+    core[core.index("S14C8:"):core.index(".export S14EB")] +
+    core[core.index("S244C:"):core.index("Z2478:")] +
+    core[core.index("S590A:"):core.index(".export S5979")] +
+    view[view.index("z2C6D:"):view.index("M2EA4:")].replace("Input driver (64)", "Input driver"))

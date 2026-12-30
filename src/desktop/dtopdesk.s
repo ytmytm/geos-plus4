@@ -25,6 +25,9 @@ exitIcon = drives-8
 icons = exitIcon-4
 .export preview, buffer
 preview:
+    jsr drawDesktop
+    jmp MainLoop
+drawDesktop:
     LoadB dispBufferOn, ST_WR_FORE
     MoveB curDrive, home
     jsr UseSystemFont
@@ -41,6 +44,7 @@ preview:
     .word 194
     .byte 11,"Click a file to open",0
     LoadW otherPressVec, click
+    jsr colors
 .else
     .word 188
     .byte 11,"First directory sector",0
@@ -76,8 +80,7 @@ preview:
     LoadW r0, icons
     jsr DoIcons
     lda home
-    jsr show
-    jmp MainLoop
+    jmp show
 
 ; The English build uses one floppy icon for both 1541 and 1571.
 makeIcon:
@@ -158,9 +161,8 @@ next:
     lda diskBlkBuf,x
     beq skip
 .ifdef TOPDESK
-    jsr fileType
-    ldx offset
-.endif
+    jsr textEntry
+.else
     txa
     clc
     adc #<(diskBlkBuf+OFF_FNAME)
@@ -169,6 +171,7 @@ next:
     adc #0
     sta r4H
     jsr print
+.endif
 skip:
     lda row
     clc
