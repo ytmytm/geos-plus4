@@ -134,6 +134,7 @@ define build_kernel
 	ld65 -C src/kernel/kernel.cfg $(1)/desktop.o -o $(1)/high.prg -m $(1)/desktop.map -Ln $(1)/desktop.lbl
 	ca65 $(DESKTOP_FLAGS) $(2) src/boot/cart-boot.s -o $(1)/cart-boot.o
 	ld65 -C src/boot/cart-boot.cfg $(1)/cart-boot.o -o $(1)/cart-boot.bin -m $(1)/cart-boot.map
+	$(if $(TOPDESK),python3 tools/topdesk-buttons.py $(1)/high.prg)
 	python3 tools/kernel-image.py $(1)
 	exomizer sfx 0x0700 -t4 -Di_load_addr=8193 -n -q -o $(1)/resident-sfx.prg $(1)/resident.prg
 endef
