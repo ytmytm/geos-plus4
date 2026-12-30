@@ -66,13 +66,14 @@ flags = []
 drives = [(8, models[ext], ext), (9, 1551, "D64"), (10, 1571, "D71"), (11, 1541, "D64")]
 boot = 8
 keys = ""
-if case == "mouse":
+if case in ("mouse", "selector"):
     boot = 9
     drives = [(8, 1551, "D64"), (9, 1581, "D81")]
-    flags = ["-ramsize", "1024", "-memoryexphack", "3", "-sidcart", "-sidcartaddress", "0xfd40",
-             "-sidcartjoy", "-controlport11device", "1351", "-mouse",
-             "-drive10type", "0", "-drive11type", "0"]
-    keys = "IIRRRS"
+    flags = ["-ramsize", "1024", "-memoryexphack", "3", "-drive10type", "0", "-drive11type", "0"]
+    keys = "RRRS"
+    if case == "mouse":
+        flags += ["-sidcart", "-sidcartaddress", "0xfd40", "-sidcartjoy", "-controlport11device", "1351", "-mouse"]
+        keys = "II"+keys
 for unit, model, image in drives:
     path = work/f"{unit}.{image}"
     path.write_bytes((base/f"GEOS.{image}").read_bytes())
@@ -98,6 +99,14 @@ commands += [*idle(100), *snapshot("boot")]
 if case == "mouse":
     # Observe the actual driver, slot types and button after boot from B.
     commands += ["m fb89 fb89", "m 848e 8491", "m 8505 8505"]
+elif case == "selector":
+    # Open the menu and move onto the item before pressing the button.
+    menu = [*press(13, 6), "> $003a 28 00 24", *idle(), *press(40, 36, 12)]
+    commands += [*menu, *snapshot("selector"), *press(209, 111), *snapshot("cancel"),
+                 *menu, *press(101, 87), *press(209, 48), *snapshot("calculator"),
+                 f'bsave "{work}/rechner.bin" 0 $5240 $524f', *press(198, 101),
+                 "break $f7e2", "ignore 1 40", "break $cd9e", "g", "delete",
+                 *idle(), "m 849b 849c"]
 elif case == "windows":
     commands += [*press(23, 55), *snapshot("ab"), *press(23, 78), *snapshot("limit"),
                  *press(206, 111), *snapshot("restored"), *press(55, 20),
@@ -154,6 +163,11 @@ if case == "mouse":
     assert re.search(r">c:fb89\s+01", log)
     assert re.search(r">c:848e\s+01 03 83 00", log)
     assert re.search(r">c:8505\s+80", log)
+elif case == "selector":
+    assert windows("cancel") == windows("end") == {9}
+    assert (work/"rechner.bin").read_bytes() == before["Rechner"].records[0][:16]
+    main = symbols["S1160"].to_bytes(2, "little").hex(" ")
+    assert re.search(r">c:849b\s+"+main, log)
 elif case == "windows":
     for name in ("ab", "limit", "restored"):
         assert windows(name) == {8, 9}, name

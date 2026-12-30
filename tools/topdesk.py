@@ -160,6 +160,14 @@ p4Shift: .byte 0""")
     if i == 8:
         # The Plus/4 driver streams the second BAM sector, never $9c80.
         text = replace_section(text, "@lswap:\n", "@l13:\n    jsr NewDisk", "@lswap:\n    jsr @linit_drive")
+    if i == 9:
+        # MP3's $50 selector auto-positions the buttons. The Plus/4
+        # dispatcher indexes a 19-entry table and needs explicit positions.
+        text = replace_section(text, "    .byte DBGETFILES | DBSETDRVICON,0,0\n",
+                               "; 7: Neuen Ordner", """    .byte DBGETFILES, 6,4
+    .byte OPEN, 17,8
+    .byte CANCEL, 17,72
+    .byte NULL""")
     if i == 10:
         text = replace_section(text, "N6EB5:\n", "@lfile:\n    lda C0424",
                                "N6EB5:\n    rts\nN70C3:")
