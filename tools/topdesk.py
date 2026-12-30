@@ -129,6 +129,13 @@ p4Shift: .byte 0""")
     bne :++
 :   lda #<( curDirHead +$90)
 :   sta r0L""")
+    if i in (4, 6):
+        text = text.replace('"Input driver (64)"', '"Input driver (Plus/4)"')
+    if i == 2:
+        text = text.replace('"- Special version"', '"Plus/4 port by "')
+        text = text.replace('", requires MP3-64 3.3r6!"', '"Maciej Witkowiak"')
+        text = text.replace('"- Resolution: 320x200"', '"GEOS Plus/4"')
+        text = text.replace('", color with 8x8 pixel"', '", 320x200, TED colors"')
     if i == 8:
         # The Plus/4 driver streams the second BAM sector, never $9c80.
         text = replace_section(text, "@lswap:\n", "@l13:\n    jsr NewDisk", "@lswap:\n    jsr @linit_drive")
@@ -146,6 +153,41 @@ p4Shift: .byte 0""")
         text = replace_section(text, "    sta hour\n", "    lda V6168 +OFF_MINUTES +0", "    sta hour")
         text = replace_section(text, "    sta minutes\n", "z77BB:\n", "    sta minutes\n    rts")
     if i == 7:
+        text = replace_section(text, "z7561:\n", "N6F30:\n", '.include "devices.inc"')
+        text = replace_section(text, "    lda r15L\n    sta r6L\n    lda r15H", "z6FB3:\n", """    lda r15H
+    pha
+    lda r15L
+    pha
+    jsr Board::install
+    pla
+    sta r15L
+    pla
+    sta r15H
+    txa
+    beq z6FB3
+    jmp S5CF3
+@lexit:
+    rts
+z6FB2:
+    lda #<( PrntFilename)
+    ldx #>( PrntFilename)
+    jsr z6FB4
+    ldx #r4
+    jsr GetPtrCurDkNm
+    ldy #0
+:   lda (r4),y
+    beq @lend
+    cmp #$a0
+    beq @lend
+    sta PrntDiskName,y
+    iny
+    cpy #16
+    bne :-
+@lend:
+    lda #0
+    sta PrntDiskName,y
+    jmp Board::cachePrinter""")
+        text = replace_section(text, "z702A:\n", "d6FCB:\n", "z702A:\n    rts")
         text = replace_section(text, "    jsr z72FD\n", "z72FD:\n", '.include "drives.inc"')
         text = replace_section(text, "    sta firstBoot\n", "@l12:\n", "    sta firstBoot")
     return text

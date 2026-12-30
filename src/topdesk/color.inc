@@ -20,7 +20,16 @@ p4Color:
     lsr
     lsr
     tax
-    lda hues,x
+    ; Pad Color Pref often requests white icons on light grey.
+    ; Lower the ink luminance when both shades map to bright TED colors.
+    lda luma,y
+    cmp #5
+    bcc :+
+    lda luma,x
+    cmp #5
+    bcc :+
+    ldx #11
+:   lda hues,x
     asl
     asl
     asl

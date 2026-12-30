@@ -51,20 +51,7 @@ prepared:
     ldx #$48
     lda #0
     rts
-.macro exchangeByte table
-    lda table,x
-    pha
-    lda table,y
-    sta table,x
-    pla
-    sta table,y
-.endmacro
-exchange:
-    exchangeByte profiles-8
-    exchangeByte _driveType
-    exchangeByte _turboFlags
-    exchangeByte driveData
-    jmp success
+.include "exchange.inc"
     .res swapImagesEnd-recordStart-(*-main), $ea
 .else
 original swapDriverImages, swapImagesEnd
@@ -601,47 +588,7 @@ original openPartner, thirdGate
     lda rotateView
 original afterGate, loadDriver
 
-; First park the outgoing IEC unit at #16. Each following exchange
-; carries the parked identity forward until the last move unsets bit 4.
-move:
-    sty destUnit
-    jsr SetDevice
-    bnex failed
-    ldy curDrive
-    lda profiles-8,y
-    cmp #PROFILE_1571
-    bcs :+
-    cmp #PROFILE_1541
-    bne stop
-:   lda destUnit
-    jsr ChangeDiskDevice
-    jmp stopped
-stop:
-    jsr ExitTurbo
-stopped:
-    bnex failed
-    ldx curDrive
-    ldy destUnit
-    cpy #16
-    beq :+
-    jmp exchange
-:
-    lda profiles-8,x
-    cmp #PROFILE_1551
-    beq pin
-    cmp #PROFILE_SD
-    bne success
-    inx
-    inx
-pin:
-    lda portProfile-8,x
-    ldx curDrive
-    sta profiles-8,x
-success:
-    ldx #0
-failed:
-    rts
-
+.include "move.inc"
 ; DeskTop builds header pointers directly for the icon and rename dialog.
 ; D81 stores its native volume name at offset 4 instead of $90.
 volumeName:
