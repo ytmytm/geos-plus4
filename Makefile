@@ -100,6 +100,13 @@ $(XPLUS4): $(VICE_BUILD)/Makefile
 fetch:
 	python3 tools/fetch.py
 
+.PHONY: topdesk-test
+topdesk-test: topdesk-release $(XPLUS4)
+	cd build/topdesk && python3 tools/topdesk-test.py "$(abspath $(XPLUS4))" "$(abspath $(VICE_DATA))" D64
+	cd build/topdesk && python3 tools/topdesk-test.py "$(abspath $(XPLUS4))" "$(abspath $(VICE_DATA))" RAM
+	cd build/topdesk && GEOS_TEST_MAGIC=64 python3 tools/topdesk-test.py "$(abspath $(XPLUS4))" "$(abspath $(VICE_DATA))" D71
+	cd build/topdesk && GEOS_TEST_MAGIC=128 python3 tools/topdesk-test.py "$(abspath $(XPLUS4))" "$(abspath $(VICE_DATA))" D81
+
 dtopdesk-test: dtopdesk-preview $(XPLUS4)
 	python3 tools/dtopdesk-test.py "$(XPLUS4)" "$(VICE_DATA)"
 
@@ -610,6 +617,8 @@ help:
 		'  cart          Build build/geos.bin only' \
 		'  dtopdesk      Rebuild and compare all English DTopDesk64 records' \
 		'  dtopdesk-preview / dtopdesk-test   Read-only Plus/4 preview D81 / VICE test' \
+		'  topdesk       Separate experimental TopDesk ROMs (32 KiB) and three disks' \
+		'  topdesk-roms / topdesk-release / topdesk-test   All ROMs / local ZIPs / VICE' \
 		'  fetch         Cache verified optional emulator downloads for offline use' \
 		'  xplus4        Build GTK3 VICE from pinned sources' \
 		'  input-vice    Rebuild patched GTK3 xplus4' \

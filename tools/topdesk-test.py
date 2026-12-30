@@ -8,23 +8,35 @@ from setup_return import setup_return
 from vice_cart import cartridge, launch_key, variant
 
 _, vice, data, ext = sys.argv
+ram = ext == "RAM"
+if ram:
+    ext = "D64"
 root = Path("build")
-work = root / f"test-{variant or '32'}-{ext}"
+work = root / f"test-{variant or '32'}-{'RAM' if ram else ext}"
 work.mkdir(exist_ok=True)
 labels = {name: int(value, 16) for _, value, name in
           (line.split() for line in (root / "topdesk.lbl").read_text().splitlines())}
 flags = []
 models = {"D64": 1541, "D71": 1571, "D81": 1581}
 for unit, model, image in [(8, models[ext], ext), (9, 1551, "D64"), (10, 1571, "D71"), (11, 1541, "D64")]:
+    if ram and unit == 11:
+        flags += ["-drive11type", "0", "-ramsize", "256", "-memoryexphack", "2"]
+        continue
     path = work / f"{unit}.{image}"
-    path.write_bytes((root / f"GEOS.{image}").read_bytes())
+    contents = bytearray((root / f"GEOS.{image}").read_bytes())
+    if variant == "128":
+        # Hide every disk copy so neither boot nor EnterDeskTop can fall back.
+        start = (1563 if image == "D81" else 358)*256+5
+        assert contents[start:start+8] == b"DESK TOP"
+        contents[start:start+8] = b"HIDE TOP"
+    path.write_bytes(contents)
     flags += [f"+trapdevice{unit}", f"-drive{unit}type", str(model), f"-drive{unit}truedrive",
               f"-{unit}", path.resolve()]
 
 entry = labels[".preview"]
-commands = ["break $d90a", "g", "delete", "> $ae 08", launch_key(), setup_return(),
+commands = ["break $d90a", "g", "delete", "> $ae 08", launch_key(), setup_return("CR" if ram else ""),
             f"break ${entry:04x}", "g", "delete", "break $c2f6", "g", "delete",
-            "> $fb86 60", "> $fb83 60"]
+            "> $fb86 60", "> $fb83 60", "m 8489 8489", "m 848e 8491"]
 
 
 def click(x, y, stop=None):
@@ -88,6 +100,8 @@ if ext == "D81":
     assert ".c:d5ef " in log and log.count(".c:2b31 ") == 2
     assert ">c:8442  4c 79 72 69  6b" in log and ">c:fb89  06" in log
 assert ".c:2b31 " in log and ".c:c256 " in log
-assert re.findall(r">c:8489\s+(..)", log) == ["09", "0a", "0b", "08", "08", "08", "08"]
+if ram:
+    assert ">c:848e  01 01 02 81" in log
+assert re.findall(r">c:8489\s+(..)", log) == ["0a" if ram else "08", "09", "0a", "0b", "08", "08", "08", "08"]
 assert re.findall(rf">c:{labels['.page']:04x}\s+(..)", log) == ["00"]*4 + ["01", "00", "00"]
 print(work, "mixed drives, next/previous, GeoWrite and TopDesk return OK")
