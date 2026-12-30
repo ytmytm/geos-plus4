@@ -88,7 +88,14 @@ def port(i, text):
         # Never exchange the active program with an MP3 REU bank. The
         # original copy loop chunks the file at the high buffer boundary.
         text = replace_section(text, "Z10BC:\n", "Z10C8:\n", "Z10BC:\n    rts")
+        text = text.replace("COPYMEM_LOW = $6f00", "COPYMEM_LOW = $7200")
         text = text.replace("    lda #>( COPYMEM_MAX)", "    lda #>( COPYMEM_LOW)")
+        text = text.replace("Z378F:\n", """.export p4FormatEntry
+p4FormatEntry:
+    ldx #VMod01
+    lda #VJmp3
+    jmp Z378F
+Z378F:\n""")
         # No SID, CIA or accelerator registers are mapped over the kernel.
         text = replace_section(text, "S24C0:\n", "Z2515:\n", "S24C0:\n    rts")
         text = replace_section(text, "_slowCPU:\n", "AnimateOpen:\n",
@@ -113,6 +120,19 @@ def port(i, text):
     rts
 p4Shift: .byte 0""")
     if i == 1:
+        # Keep the original confirmation UI and the geometry-specific BAM
+        # builder together. Never change media between confirmation and I/O.
+        module = (ref / "record12.s").read_text()
+        fmt = module[module.index("N7A06:\n"):module.index(";*** Endadresse testen:")]
+        fmt = replace_section(fmt, ";Modus 1571:", "    beq @lok", """    cpx #0
+    bne @lerror
+    jsr p4Format
+@lerror:
+    txa""")
+        fmt = replace_section(fmt, "z78D0:\n", "d7B3B:\n", 'v79CF: .byte 0\n.include "format.inc"')
+        fmt = fmt.replace("completey deleted!", "deleted. The disk ID will stay.")
+        text = text.replace("N6EB8:\n", "    jmp N6EB8\n    jmp N7A06\nN6EB8:\n")
+        text = text.replace("v7B58:\n", fmt + "v7B58:\n")
         text = text.replace("    jsr ReadLink", "    jsr ReadBlock")
         text = text.replace("    jsr AllocateBlock", "    jsr p4Allocate")
         text = text.replace("    jsr GetDirHead", "    jsr p4Head")
@@ -147,6 +167,7 @@ p4Shift: .byte 0""")
         text = replace_section(text, "z7A8D:\n", "v7A3D:\n",
                                "z7A8D:\nz7AC4:\nz7A42:\n    ldx #$ff\n    rts")
     if i == 12:
+        text = text[:text.index("N7A06:\n")] + "N7A06:\n    jmp p4FormatEntry\n"
         # Keep the GEOS clock, omit the parallel CIA time-of-day update.
         text = replace_section(text, "@l31:\n    jsr InitForIO\n;Eingaben",
                                ";Sekunden l|schen.", "@l31:\n    jsr z7737")
@@ -190,6 +211,9 @@ z6FB2:
         text = replace_section(text, "z702A:\n", "d6FCB:\n", "z702A:\n    rts")
         text = replace_section(text, "    jsr z72FD\n", "z72FD:\n", '.include "drives.inc"')
         text = replace_section(text, "    sta firstBoot\n", "@l12:\n", "    sta firstBoot")
+    if i in (1, 8):
+        text = text.replace("    lda #DRIVE\n    sta d7B5D", "    lda #DB_USR_ROUT\n    sta d7B5D")
+        text = text.replace("    .byte DRIVE    ,$07,$48", "    .byte DB_USR_ROUT\n    .word p4Drives")
     return text
 
 
@@ -212,6 +236,11 @@ for i in range(13):
         (out / "main.inc").write_text("".join(
             f"{k} = ${v:04X}\n" for k, v in symbols.items() if k != "APP_RAM"))
     records.append((out / f"{base}.bin").read_bytes())
+    if i:
+        limit = symbols["BASE_MOD_B"] + 0x5d0 if i in (5, 6) else 0x8000
+        if i == 2:
+            limit = symbols["COPYMEM_LOW"]  # Duplicate File uses the copy buffer.
+        assert addr+len(records[-1]) <= limit, (base, "overlay overflow")
     print(base, hex(addr), len(records[-1]))
 
 header = bytearray((root / "info.bin").read_bytes())

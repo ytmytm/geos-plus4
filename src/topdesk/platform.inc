@@ -17,3 +17,4 @@ p4Pause:
 .include "menu.inc"
 .export p4Embedded
 p4Embedded: .byte 0
+.include "drive-buttons.inc"
