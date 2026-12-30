@@ -30,6 +30,7 @@ def port(i, text):
     }.items():
         text = re.sub(f"^{name} = .+$", f"{name} = {value}", text, flags=re.M)
     if i == 0:
+        text = text.replace("ENABLE_NEWICOL = FALSE\n; Men", "ENABLE_NEWICOL = TRUE\n; Men")
         text = text.replace('"DT64-R03-EN V1.08"', '"TopDesk P/4 V1.08"')
         text = replace_section(text, "    ldy C0429\n", "Z077F:\n", """    bit p4Embedded
     bpl Z077F
@@ -54,8 +55,34 @@ def port(i, text):
     sta Flag_TaskAktiv""")
         text = replace_section(text, "Z21B5:\n", ".export S244C", '.include "platform.inc"')
         text = replace_section(text, "S327F:\n", "F324E:\n", "S327F:\n    rts")
-        text = text.replace("    jsr Z0956", "    ; Start with the compiled preferences.")
-        text = text.replace("    jsr S09DD", "    ; Keep the executable read-only.")
+        # DTopDesk owns the back of the info block. Keep disk preferences
+        # and QuickLinks there, but never restore MP3's REU bank numbers.
+        text = replace_section(text, "Z0956:\n", ".if ENABLE_DIFFICOL = FALSE\n", """Z0956:
+    bit p4Embedded
+    bmi @lexit
+    jsr S09C7
+    txa
+    bne @lexit
+    lda BASE_SYSVAR +5
+    beq @lexit""")
+        text = replace_section(text, "S09DD:\n", "Z09EB:\n", """S09DD:
+    bit p4Embedded
+    bpl Z09EB
+    rts""")
+        text = replace_section(text, "Z0A51:\n", ".export V0A71", "    rts")
+        text = replace_section(text, "Z37DC:\n", ".export S38DB", "Z37DC:\n    rts")
+        text = replace_section(text, "S3186:\n", "Z31FD:\n", """S3186:
+    lda #0
+    sta V04AF
+    lda C0424
+    jsr SetDevice
+    jsr OpenDisk
+    jmp Z3A44""")
+        text = replace_section(text, "MR3A3E:\n", "Z3A44:\n", "")
+        text = replace_section(text, "DS3F9E:\n", "    ldx C04B5\n", "DS3F9E:\n    lda #32")
+        text = text.replace("    .word MR3A3E", "    .word MR3824")
+        text = text.replace('"  RAM desktop"', '"Save windows"')
+        text = replace_section(text, "Z3B8F:\n", "    jsr GetFile\n", "Z3B8F:\n    jsr $c3b6")
         text = text.replace("    sta $d020", "    sta $ff19")
         text = text.replace("    jsr DoDlgBox", "    jsr p4Dialog")
         # Never exchange the active program with an MP3 REU bank. The
@@ -85,6 +112,9 @@ def port(i, text):
     tay
     rts
 p4Shift: .byte 0""")
+    if i == 10:
+        text = replace_section(text, "N6EB5:\n", "@lfile:\n    lda C0424",
+                               "N6EB5:\n    rts\nN70C3:")
     if i == 11:
         # No C64 parallel 64Net transport on the Plus/4 user port.
         text = replace_section(text, "z7A8D:\n", "v7A3D:\n",
@@ -126,7 +156,7 @@ header = bytearray((root / "info.bin").read_bytes())
 header[66:69] = bytes([0xc3, 4, 1])
 header[75:92] = b"TopDesk P/4 V1.08"
 header[94] = 0
-header[158:] = b"DTopDesk64-EN 1.08a for GEOS Plus/4.\rGEOSDev. Plus/4 port by YTM/Elysium.".ljust(96, b"\0")
+header[132:] = bytes(122)
 header[69:75] = pack("<HHH", 0x400, 0x400+len(records[0]), symbols["MAININIT"])
 cvt = bytearray(254)
 cvt[0] = 0xc3

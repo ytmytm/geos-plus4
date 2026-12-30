@@ -11,7 +11,7 @@ p4Screen:
     .byte 0,199
     .word 0,319
     rts
-p4Color:
+.include "color.inc"
 p4Pause:
     rts
 .include "menu.inc"

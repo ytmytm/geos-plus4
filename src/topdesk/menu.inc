@@ -17,9 +17,11 @@ p4Menu:
     sta r1L
     lda #$70
     ldx V046C
-    bmi doneMenu
+    bpl :+
+    jmp doneMenu
+:   cpx #0
     bne :+
-    lda #$7c
+    lda #$7b
 :   sta r1H
     lda r2L
     lsr
@@ -44,6 +46,36 @@ nextRow:
     adc r3H
     sta r0H
     ldy lastByte
+    jsr copyRow
+    lda r3L
+    lsr
+    lsr
+    lsr
+    clc
+    adc attrLo,x
+    sta r0L
+    lda attrHi,x
+    adc #0
+    sta r0H
+    jsr copyAttr
+    clc
+    lda r0H
+    adc #4
+    sta r0H
+    jsr copyAttr
+    inx
+    cpx lastRow
+    bcc nextRow
+    beq nextRow
+    bne doneMenu
+copyAttr:
+    lda lastByte
+    lsr
+    lsr
+    lsr
+    tay
+copyRow:
+    sty span
     lda restoring
     bne restoreRow
 :   lda (r0),y
@@ -61,14 +93,12 @@ restoreRow:
 advance:
     sec
     lda r1L
-    adc lastByte
+    adc span
     sta r1L
     bcc :+
     inc r1H
-:   inx
-    cpx lastRow
-    bcc nextRow
-    beq nextRow
+:   rts
+span: .byte 0
 doneMenu:
     ldx #0
 :   pla
@@ -92,6 +122,25 @@ rowsHi:
 ; The normal GEOS back buffer holds live directory data. Restore a modal
 ; dialog from the two window models and the panel instead.
 p4Dialog:
+    ; Match the kernel's default dialog and inline coordinate formats.
+    ldx #5
+    ldy #0
+    lda (r0),y
+    bpl customBox
+:   lda $d401,x
+    sta r2,x
+    dex
+    bpl :-
+    bmi paintBox
+customBox:
+    ldy #6
+:   lda (r0),y
+    sta r2-1,y
+    dey
+    bne :-
+paintBox:
+    lda COL043C
+    jsr S1561
     jsr DoDlgBox
     ldx #$37
 :   lda $02,x
