@@ -59,6 +59,10 @@ done
 wc -c "$out"/*.bin
 ```
 
+## Alternative desktops and utilities
+
+See [Area6510 on Plus/4](area6510.md) for DTopDesk64 source extraction, the English mini-font rebuild and VICE tests of DisBAM2 and geoConvert64E.
+
 ## Configure
 
 [Area6510, GEOSCONF64](https://bitbucket.org/mkgit64/area6510/src/master/releases/geos-geosconf64/) reconstructs CONFIGURE_R with CMD-HD support and fixes for MegaAssembler V5. Treat it separately from versions 2.0 and 2.1.1. Local checkout eb3e9564 in `~/Maciejdev/area6502-geos-megapach-etc/area6510`. Image releases/geos-geosconf64/src/geosconf64-src.d81 is V2.41. Pass another copy to `python3 tools/configure.py "path/to/geosconf64-src.d81"`.
