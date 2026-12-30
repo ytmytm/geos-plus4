@@ -9,6 +9,8 @@ Run `make` followed by a target from the repository root. Plain `make` runs `che
 | Target | Result |
 |---|---|
 | `dtopdesk` | Download the pinned [DTopDesk64](area6510.md) images once and rebuild all 13 English records for comparison. Separate from the release. |
+| `dtopdesk-preview` | Add the [read-only preview](area6510.md#read-only-plus4-preview) to a separate `build/dtopdesk/preview.D81`. |
+| `dtopdesk-test` | Run the mixed A–D click and exit test in VICE and save screenshots. |
 | `release` | [Four ZIPs and SHA256SUMS](publishing.md) in `build/release/assets/`. Runs locally without GitHub access. |
 | `pair` | All three 32 KiB ROMs, [D64/D71/D81 boot disks and file reports](boot-disks.md), seven input CVTs and `build/pair.sha256` |
 | `cart` | Standard 32 KiB ROM in `build/geos.bin` and [linker maps](rom.md#memory-map-and-reservations) |

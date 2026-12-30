@@ -26,6 +26,14 @@ dtopdesk: build/dtopdesk/source.d81 build/dtopdesk/release.d64
 	python3 tools/dtopdesk.py $^
 	python3 tools/dtopdesk-build.py
 
+DT_CA65 = build/dtopdesk/ca65
+.PHONY: dtopdesk-preview dtopdesk-test
+dtopdesk-preview: pair dtopdesk
+	ca65 -I $(DT_CA65) --bin-include-dir $(DT_CA65) src/desktop/dtopdesk.s -o $(DT_CA65)/preview.o
+	ld65 -C $(DT_CA65)/link.cfg -S 0x400 $(DT_CA65)/preview.o -o $(DT_CA65)/preview.bin \
+		-m $(DT_CA65)/preview.map -Ln $(DT_CA65)/preview.lbl
+	python3 tools/dtopdesk-preview.py
+
 .PHONY: tdisk
 tdisk:
 	python3 tools/tdisk.py
@@ -69,6 +77,9 @@ $(XPLUS4): $(VICE_BUILD)/Makefile
 .PHONY: xplus4 fetch
 fetch:
 	python3 tools/fetch.py
+
+dtopdesk-test: dtopdesk-preview $(XPLUS4)
+	python3 tools/dtopdesk-test.py "$(XPLUS4)" "$(VICE_DATA)"
 
 xplus4: $(XPLUS4)
 renumber-test: build/emulation/.vice
@@ -571,6 +582,7 @@ help:
 		'  release-test  Run local CPU, VICE and Magic Cart suites' \
 		'  cart          Build build/geos.bin only' \
 		'  dtopdesk      Rebuild and compare all English DTopDesk64 records' \
+		'  dtopdesk-preview / dtopdesk-test   Read-only Plus/4 preview D81 / VICE test' \
 		'  fetch         Cache verified optional emulator downloads for offline use' \
 		'  xplus4        Build GTK3 VICE from pinned sources' \
 		'  input-vice    Rebuild patched GTK3 xplus4' \
