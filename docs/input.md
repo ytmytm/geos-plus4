@@ -72,6 +72,10 @@ I reproduced a Windows access violation in YAPE 1.3.0 with `EnableSidCardMouse=1
 
 I tested this sequence with a 1581 on A (D81), a 1551 on B (D64), 512 KiB Hannes, RAM1541 on C and 913 cache sectors. YAPE reached DeskTop and remained open after reporting mouse capture. I did not verify pointer movement. The [Plus/4 World notes for Ponk Reload 2026](https://plus4world.com/software/Ponk_Reload_2026) describe a similar workaround for YAPE 1.4.0.
 
+With capture disabled, I saw YAPE 1.3.0 return $E0 at $FD80. This asserts all five joystick lines, including both opposing directions. The original 1351 driver treated that as a click. I found TopDesk waiting for release at S52AD before it could open the boot directory. I now treat this impossible combination as a released button in the 1351 driver only. The driver occupies $FB80–$FC48, leaving 167 bytes in its 368-byte slot.
+
+I verified that the pointer, clock and B directory appeared with a 1551 on A, boot from a 1581 on B, 1 MiB Hannes, RAM1581 on C and 220 cache sectors. The capture workaround above still applies. Reboot with the updated input file (or updated Magic cartridge) after a cold reset to avoid reusing a resident copy.
+
 ## Three uses of POTX and POTY
 
 The Commodore [KoalaPad manual](https://www.atarimania.com/documents/Koala_Pad_Touch_Tablet_Owners_Manual.pdf#page=7) describes reading coordinates through the two SID potentiometer registers. The [GEnie archive](https://cbmfiles.com/genie/GEOSDriversListing.php) lists several GEOS versions. Its [KOALA PAD 1](https://cbmfiles.com/genie/geniefiles/GEOSDrivers/KOALAPAD-1.CVT) is a useful compatibility test. This 896-byte CVT is type 10 but targets $FE80. Its initial jumps differ from the local source build. Reject it on Plus/4 even though DeskTop recognizes the file type.
@@ -114,7 +118,7 @@ KEYBOARD is also a disk driver. I export its 207 bytes directly from the linked 
 | File | Code and state before padding | Icon | Use |
 |---|---:|---|---|
 | JOYSTICK 1+2 | 381 | 128 JOYSTICK | Select both native joystick ports from DeskTop |
-| 1351 | 195 | 128 COMM 1351 | Proportional SID mouse |
+| 1351 | 201 | 128 COMM 1351 | Proportional SID mouse |
 | KOALAPAD | 154 | New tablet bitmap | Absolute SID coordinates |
 | PC JOY | 247 | PC-Joy | Analog joystick with boot calibration |
 | AMIGA | 195 | 128 COMM 1351 | Native NST counters in Amiga mode |

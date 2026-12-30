@@ -43,6 +43,14 @@ sample:
     lda $fd81
 .else
     lda Pointer::buttons
+.if DEVICE = 1
+    ; Before capture YAPE can assert all five lines, including both
+    ; opposing directions. A 1351 cannot produce that button state.
+    and #$1f
+    bne :+
+    lda #$10
+:
+.endif
 .endif
 .if DEVICE = 2 .or DEVICE = 3
     and #4

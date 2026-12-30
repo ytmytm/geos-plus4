@@ -31,6 +31,10 @@ def sample(x, y, buttons=255, entry=0xfb86):
 m[0x30] = 128
 install(1)
 assert sample(126, 0, entry=base) == (8, 8)
+# YAPE can assert all five lines before SID mouse capture.
+m[0x39] = 0
+assert sample(126, 0, 0xe0) == (8, 8)
+assert m[0x8505] == 128 and m[0x39] == 0
 assert sample(2, 124, 239) == (10, 10)
 assert m[0x8505] == 0 and m[0x39] & 32
 m[0x39] = 0
