@@ -57,6 +57,11 @@ def port(i, text):
         text = text.replace("    jsr Z0956", "    ; Start with the compiled preferences.")
         text = text.replace("    jsr S09DD", "    ; Keep the executable read-only.")
         text = text.replace("    sta $d020", "    sta $ff19")
+        text = text.replace("    jsr DoDlgBox", "    jsr p4Dialog")
+        # Never exchange the active program with an MP3 REU bank. The
+        # original copy loop chunks the file at the high buffer boundary.
+        text = replace_section(text, "Z10BC:\n", "Z10C8:\n", "Z10BC:\n    rts")
+        text = text.replace("    lda #>( COPYMEM_MAX)", "    lda #>( COPYMEM_LOW)")
         # No SID, CIA or accelerator registers are mapped over the kernel.
         text = replace_section(text, "S24C0:\n", "Z2515:\n", "S24C0:\n    rts")
         text = replace_section(text, "_slowCPU:\n", "AnimateOpen:\n",

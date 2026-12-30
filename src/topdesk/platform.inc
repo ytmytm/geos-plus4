@@ -14,8 +14,6 @@ p4Screen:
 p4Color:
 p4Pause:
     rts
-Z21B5:
-Z21C6:
-    rts
+.include "menu.inc"
 .export p4Embedded
 p4Embedded: .byte 0
