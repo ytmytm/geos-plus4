@@ -112,6 +112,26 @@ def port(i, text):
     tay
     rts
 p4Shift: .byte 0""")
+    if i == 1:
+        text = text.replace("    jsr ReadLink", "    jsr ReadBlock")
+        text = text.replace("    jsr AllocateBlock", "    jsr p4Allocate")
+        text = text.replace("    jsr GetDirHead", "    jsr p4Head")
+        text = text.replace("    jsr PutDirHead", "    jsr p4Commit")
+        text = text.replace("dir3Head = $9c80", "dir3Head = p4Second")
+        text = text.replace("v7B58:\n", '.include "bam.inc"\nv7B58:\n')
+        for label in ("@lerase", "N7303"):
+            text = text.replace(label + ":\n", label + ":\n    jsr p4Head\n    txa\n    beq :+\n    jmp S5CF3\n:\n", 1)
+        text = text.replace("    jsr z75BC\n;BAM speichern.", "    jsr z75BC\n    txa\n    bne @lerr")
+        text = text.replace("    lda #<( curDirHead +$90)\n    sta r0L",
+                            """    jsr is81
+    bne :+
+    lda #4
+    bne :++
+:   lda #<( curDirHead +$90)
+:   sta r0L""")
+    if i == 8:
+        # The Plus/4 driver streams the second BAM sector, never $9c80.
+        text = replace_section(text, "@lswap:\n", "@l13:\n    jsr NewDisk", "@lswap:\n    jsr @linit_drive")
     if i == 10:
         text = replace_section(text, "N6EB5:\n", "@lfile:\n    lda C0424",
                                "N6EB5:\n    rts\nN70C3:")
