@@ -104,3 +104,11 @@ for i in range(13):
     total += len(obj)
     print(f"{base}  ${start:04X}-${start+len(obj)-1:04X}  {len(obj):5} bytes OK")
 print(f"DTopDesk64-EN 1.08a matches all {total} bytes in 13 records")
+
+# Relocate the original icon builder with its patch tables. Leave MP3
+# detection and physical I/O out of the Plus/4 executable.
+module = (out / "record07.s").read_text()
+(out / "icons.inc").write_text(
+    module[:module.index("    .org BASE_MOD_A")] +
+    module[module.index("z7170:"):module.index("z7440:")] +
+    module[module.index("v7172:"):])

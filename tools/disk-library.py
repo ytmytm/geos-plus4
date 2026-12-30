@@ -230,7 +230,12 @@ for ext in ("D64", "D71", "D81"):
         "DESK TOP", "JOYSTICK 1+2", "1351", "KOALAPAD", "PC JOY", "AMIGA", "SERIAL", "KEYBOARD"]
     free = disk.pool()
     rows = ["Source\tBlocks\tName"] + [f"ROM set\t{f.blocks}\t{f.name}" for f in files]
-    for name, (source, file) in library.items():
+    candidates = library.items()
+    topdesk = files[0].info[75:91] == b"TopDesk P/4 V2.2"
+    if topdesk:
+        # The smaller desktop changes which accessories fit on D64.
+        candidates = sorted(candidates, key=lambda item: item[0] != "SELECT PRINTER")
+    for name, (source, file) in candidates:
         if name in skip or len(free) < file.blocks:
             continue
         if ext != "D81" and name == "GEOS DEMO":
@@ -278,7 +283,10 @@ for ext in ("D64", "D71", "D81"):
     assert len(files) == len({f.name for f in files}) <= 18*8
     selectors = [f.name for f in restored if f.info[75:89] == b"select printer"]
     assert selectors == ["SELECT PRINTER"]
-    assert (len(files), len(remaining)) == {"D64": (21, 48), "D71": (55, 64), "D81": (72, 1018)}[ext]
+    if topdesk:
+        assert len(remaining) >= (45 if ext == "D64" else reserve)
+    else:
+        assert (len(files), len(remaining)) == {"D64": (21, 48), "D71": (55, 64), "D81": (72, 1018)}[ext]
     inputs = [f for f in restored if f.entry[22] == 10]
     assert len(inputs) == 7
     for driver in inputs:

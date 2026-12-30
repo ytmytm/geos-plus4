@@ -2,17 +2,27 @@
 ; Load the core and its icon generator together, without MP3 bank transfers.
 .include "../include/geos.inc"
 .include "../../reference/geos/inc/diskdrv.inc"
+.ifdef TOPDESK
+.org $3400
+; Four drive bitmap buffers, DoIcons table and task manager artwork.
+.incbin "record00.bin", $3400-$0400, $300
+.scope TD
+    .include "icons.inc"
+.endscope
+.assert TD::V72DD = $3400, error, "drive table moved"
+.else
 .org $0400
 core: .incbin "record00.bin"
     .res $6c26-*, 0
 .scope TD
     .include "record07.s"
 .endscope
+.assert $0400 + .sizeof(core) = TD::DIRBUF1, error, "core length"
+.assert TD::BASE_MOD_A = $6c26, error, "module 7 address"
+.endif
 drives = TD::DI3616 + 4 + 8*TD::MENU_ICONS
 exitIcon = drives-8
 icons = exitIcon-4
-.assert $0400 + .sizeof(core) = TD::DIRBUF1, error, "core length"
-.assert TD::BASE_MOD_A = $6c26, error, "module 7 address"
 .export preview, buffer
 preview:
     LoadB dispBufferOn, ST_WR_FORE
@@ -83,7 +93,11 @@ handlers:
 leave:
     lda home
     jsr SetDevice
+.ifdef TOPDESK
+    jmp ToBASIC
+.else
     jmp EnterDeskTop
+.endif
 
 show:
     sta unit

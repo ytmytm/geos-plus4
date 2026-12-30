@@ -44,7 +44,11 @@ loadDesktop:
     cmp #'4'
     bne retry
     lda fileHeader+$5c
+.ifdef TOPDESK
+    cmp #'2'               ; TopDesk P/4 V2.2
+.else
     cmp #'1'
+.endif
     bne retry
     jsr $c3b6
     jmp $c0c4
