@@ -126,3 +126,9 @@ exports = "".join(line for line in (out / "main.inc").read_text().splitlines(Tru
     core[core.index("S244C:"):core.index("Z2478:")] +
     core[core.index("S590A:"):core.index(".export S5979")] +
     view[view.index("z2C6D:"):view.index("M2EA4:")].replace("Input driver (64)", "Input driver"))
+
+# Module 5 loads a file icon or supplies the plain DOS and directory images.
+icons = (out / "record05.s").read_text()
+(out / "file-icons.inc").write_text(
+    icons[icons.index("z2E5F:"):icons.index("v2EB8:")] +
+    icons[icons.index("GR2FBA:"):icons.index("GR4DDD:")])

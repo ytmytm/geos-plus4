@@ -37,6 +37,16 @@ found:
     iny
     bne :-
     inc available
+    lda iconMode
+    beq list
+    jsr i_PutString
+    .word 253
+    .byte 34,"< List >",0
+    jmp footer
+list:
+    jsr i_PutString
+    .word 253
+    .byte 34,"< Icons >",0
     LoadW r0, miniFont
     jsr LoadCharSet
     jsr i_PutString
@@ -55,6 +65,7 @@ found:
     .word 275
     .byte 43,"Time",0
     jsr UseSystemFont
+footer:
     jsr i_FrameRectangle
     .byte 176,195
     .word 56,310
@@ -100,6 +111,23 @@ right:
     lda mouseYPos
     cmp #176
     bcs navigate
+    cmp #40
+    bcs body
+    lda mouseXPos+1
+    bne toggle
+    lda mouseXPos
+    cmp #248
+    bcc ignore
+toggle:
+    lda iconMode
+    eor #1
+    sta iconMode
+    jmp redraw
+body:
+    ldx iconMode
+    beq listHit
+    jmp iconHit
+listHit:
     sec
     sbc #44
     bcc ignore
@@ -107,6 +135,7 @@ right:
     and #$70
     asl
     tax
+fileHit:
     lda directory+FRST_FILE_ENTRY,x
     and #$bf
     cmp #$80 | USR
@@ -287,6 +316,10 @@ MT3E11: .byte '*'              ; display sizes in blocks
 .endscope
 miniFont: .incbin "record00.bin", $3216-$0400, $3400-$3216
 metadata: .res 12
+displayEntry:
+    lda iconMode
+    beq textEntry
+    jmp drawFileIcon
 textEntry:
     LoadW r0, miniFont
     jsr LoadCharSet
@@ -306,6 +339,14 @@ textEntry:
     LoadW Text::a6, metadata
     MoveB row, r1H
     jsr Text::z2C6D
+    jsr fileName
+    LoadW r0, buffer
+    LoadW r11, 62
+    MoveB row, r1H
+    jsr Text::S14C8
+    jmp UseSystemFont
+
+fileName:
     ; TopDesk strings use NUL. The DOS name may have 16 non-padding bytes.
     ldx offset
     ldy #0
@@ -319,9 +360,7 @@ textEntry:
     bne :-
 :   lda #0
     sta buffer,y
-    LoadW r0, buffer
-    LoadW r11, 62
-    MoveB row, r1H
-    jsr Text::S14C8
-    jmp UseSystemFont
+    rts
+
+.include "topdesk-icons.inc"
 .assert * <= directory, error, "TopDesk overlaps the directory snapshot"

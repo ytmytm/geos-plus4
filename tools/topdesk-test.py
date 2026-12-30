@@ -60,7 +60,9 @@ click(275, 186)
 capture("next")
 click(81, 186)
 capture("previous")
-click(104, 68, 0x2b31)
+click(269, 30)
+commands += [f'screenshot "{work}/icons.png" 2']
+click(150, 70, 0x2b31)
 commands += ["break $c256", "g", "delete", f"break ${entry:04x}", "g $c22c", "delete",
              "break $c2f6", "ignore 1 24", "g", "delete"]
 capture("returned")

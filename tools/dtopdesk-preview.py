@@ -16,6 +16,8 @@ if not desktop:
     assert code[0x6c26-0x400:entry-0x400] == (out / "record07.bin").read_bytes()
 header = bytearray((root / "info.bin").read_bytes())
 header[68] = 0
+header[91:95] = bytes(4)
+header[158:] = b"Plus/4 port based on DTopDesk64-EN 1.08a.\rOriginal by GEOSDev.\rPlus/4 by YTM/Elysium.".ljust(96, b"\0")
 header[69:75] = pack("<HHH", 0x400, 0x400+len(code), entry)
 header[75:91] = b"DT P4 preview   "
 cvt = bytearray(254)

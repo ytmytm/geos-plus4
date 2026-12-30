@@ -8,6 +8,7 @@
 .incbin "record00.bin", $3400-$0400, $300
 .scope TD
     .include "icons.inc"
+    .include "file-icons.inc"
 .endscope
 .assert TD::V72DD = $3400, error, "drive table moved"
 .else
@@ -38,7 +39,7 @@ drawDesktop:
     .word 0,319
     jsr i_PutString
     .word 6
-    .byte 11,BOLDON,"DTopDesk64   /   Plus/4",PLAINTEXT,0
+    .byte 11,BOLDON,"TopDesk   /   Plus/4",PLAINTEXT,0
     jsr i_PutString
 .ifdef TOPDESK
     .word 194
@@ -158,10 +159,14 @@ letter:
     LoadB offset, FRST_FILE_ENTRY
 next:
     ldx offset
+.ifdef TOPDESK
+    lda directory,x
+.else
     lda diskBlkBuf,x
+.endif
     beq skip
 .ifdef TOPDESK
-    jsr textEntry
+    jsr displayEntry
 .else
     txa
     clc
