@@ -60,7 +60,9 @@ def contents(path):
     return files, set(disk.free())
 
 
-ext = "D"+case[-2:] if case.startswith(("validate", "format")) else "D81"
+whole = case.startswith("diskcopy")
+rename = case.startswith("rename")
+ext = "D"+case[-2:] if case.startswith(("validate", "format", "diskcopy", "rename")) else "D81"
 models = {"D64": 1541, "D71": 1571, "D81": 1581}
 flags = []
 drives = [(8, models[ext], ext), (9, 1551, "D64"), (10, 1571, "D71"), (11, 1541, "D64")]
@@ -74,12 +76,27 @@ if case in ("mouse", "selector"):
     if case == "mouse":
         flags += ["-sidcart", "-sidcartaddress", "0xfd40", "-sidcartjoy", "-controlport11device", "1351", "-mouse"]
         keys = "II"+keys
+if whole:
+    boot = 9
+    drives = [(8, models[ext], ext), (9, models[ext], ext)]
+    flags = ["-drive10type", "0", "-drive11type", "0"]
 for unit, model, image in drives:
     path = work/f"{unit}.{image}"
-    path.write_bytes((base/f"GEOS.{image}").read_bytes())
+    source = base/f"GEOS.{image}"
+    if whole and unit == 8:
+        # Use the empty disk produced by the corresponding format case.
+        source = root/f"vice-{variant or '32'}-format{ext[1:]}"/f"8.{ext}"
+        blank = Disk(source)
+        assert not blank.read()
+        # A quick format leaves old file data in unallocated sectors.
+        for ts in blank.free():
+            blank.page(*ts)[:] = bytes(256)
+        path.write_bytes(blank.data)
+    else:
+        path.write_bytes(source.read_bytes())
     disk = Disk(path)
     directory = disk.page(*disk.header[:2])
-    if embedded:
+    if embedded and not (whole and unit == 8):
         assert directory[5:13] == b"DESK TOP"
         directory[5:13] = b"HIDE TOP"
     if case == "copy" and unit == 9:
@@ -96,19 +113,30 @@ commands = ["break $d90a", "g", "delete", f"> $ae {boot:02x}", launch_key(), set
 if case != "mouse":
     commands += ["> $fb86 60", "> $fb83 60", "> $8505 80"]
 commands += [*idle(100), *snapshot("boot")]
+settle = ["break $f7e2", "ignore 1 40", "break $cd9e", "g", "delete", *idle()]
 if case == "mouse":
     # Observe the actual driver, slot types and button after boot from B.
     commands += ["m fb89 fb89", "m 848e 8491", "m 8505 8505"]
 elif case == "selector":
     # Open the menu and move onto the item before pressing the button.
     menu = [*press(13, 6), "> $003a 28 00 24", *idle(), *press(40, 36, 12)]
-    settle = ["break $f7e2", "ignore 1 40", "break $cd9e", "g", "delete", *idle()]
     commands += ["m ff19 ff19", *menu, *snapshot("selector"), *press(209, 111), *snapshot("cancel"),
                  *menu, *press(101, 87), *press(209, 48), *snapshot("calculator"),
                  f'bsave "{work}/rechner.bin" 0 $5240 $524f', *press(198, 101),
                  *settle, "m 849b 849c", "m ff19 ff19", *snapshot("returned"),
                  *press(182, 6), "> $003a d3 00 4e", *idle(), *press(211, 78, 12), *settle,
                  *snapshot("colors"), "m 9e75 9e7a", "m 9eed 9ef2", *press(245, 152), *settle, "m 849b 849c"]
+elif whole or rename:
+    # Move over the row before pressing, as in the selector test.
+    y = 64 if whole else 22
+    commands += [*press(100, 6), f"> $003a 73 00 {y:02x}", *idle(), *press(115, y, 12),
+                 *settle, *snapshot("dialog")]
+    if whole:
+        commands += press(207, 46)
+    else:
+        for key in b"Q\r":
+            commands += [f"> 87d7 00 01 00 {key:02x}", "> 0039 80", *idle(4)]
+    commands += settle
 elif case == "windows":
     commands += [*press(23, 55), *snapshot("ab"), *press(23, 78), *snapshot("limit"),
                  *press(206, 111), *snapshot("restored"), *press(55, 20),
@@ -155,8 +183,8 @@ trace.write_text("")
 with (work/"vice.log").open("w") as log:
     run([vice, "-default", "-directory", data, "-console", "+sound", "-pal", "-warp",
          *cartridge, *flags, "-initbreak", "reset", "-moncommands", monitor,
-         "-monlogname", trace, "-monlog", "-limitcycles", "1250000000"],
-        stdout=log, stderr=STDOUT, check=True, timeout=220)
+         "-monlogname", trace, "-monlog", "-limitcycles", "4200000000" if whole else "1250000000"],
+        stdout=log, stderr=STDOUT, check=True, timeout=600 if whole else 220)
 log = trace.read_text(encoding="latin1").lower()
 assert ".c:cd9e " not in log and (work/"end.bin").exists(), work
 assert windows("boot") == {boot}
@@ -199,6 +227,13 @@ elif case == "devices":
     assert re.search(r">c:fb89\s+06", log) and "4b 45 59 42  4f 41 52 44" in log
 elif case == "accessory":
     assert (work/"printer.bin").read_bytes() == before["SELECT PRINTER"].records[0][:16]
+elif whole or rename:
+    dest = work/f"8.{ext}"
+    assert contents(dest) == (before, free)
+    pos = 4 if ext == "D81" else 144
+    def title(path):
+        return bytes(Disk(path).header[pos:pos+16]).rstrip(b"\xa0")
+    assert title(dest) == (b"P4 FORMAT" if whole else title(base/f"GEOS.{ext}") + b"Q")
 elif case.startswith("format"):
     disk = Disk(target)
     offset = 4 if ext == "D81" else 144

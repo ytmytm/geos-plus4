@@ -161,6 +161,9 @@ p4Shift: .byte 0""")
                             '    jsr p4DiskName\n    ldy #16 -1\n@l12:\n    lda #$a0')
         text = text.replace("    sta curDirHead +$90,y", "    sta (r0),y")
     if i == 8:
+        text = replace_section(text, "    stx r11L\n;Zieldisk.", "; DiskCopy beenden.",
+                               '.include "copy.inc"')
+        text = replace_section(text, "z6F75:\n", "; Block schreiben.\n; Bei BAM-Block", "")
         text = replace_section(text, "@ldisk:\n    ldy #16 -1", "    cmp #$a0\n    bne @l2",
                                """@ldisk:
     jsr p4DiskName
@@ -179,8 +182,19 @@ p4Shift: .byte 0""")
     inx
     cpx #16
     bcc @l1""")
-        # The Plus/4 driver streams the second BAM sector, never $9c80.
-        text = replace_section(text, "@lswap:\n", "@l13:\n    jsr NewDisk", "@lswap:\n    jsr @linit_drive")
+        # Only a single-drive copy can prompt for a different disk.
+        # With two drives, retrying a failed NewDisk here loops forever.
+        text = replace_section(text, "@lswap:\n", "@lexit:\n    rts\n; Laufwerk Quelle", """@lswap:
+    jsr @linit_drive
+    cpx #0
+    bne @lexit
+    jsr NewDisk
+    txa
+    beq @lexit
+    lda v6EEC
+    cmp v6EED
+    beq @lrepeat""")
+        text = text.replace("    jsr @linit_drive\n@ldisk:", "    jsr @linit_drive\n    cpx #0\n    bne @lexit\n@ldisk:")
     if i == 9:
         # MP3's $50 selector auto-positions the buttons. The Plus/4
         # dispatcher indexes a 19-entry table and needs explicit positions.
