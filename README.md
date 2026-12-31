@@ -61,16 +61,24 @@ I captured these screens in PAL xplus4 3.10 before reserving eight pages for the
 
 ## Get the files
 
-> [!IMPORTANT]
-> **With a 32 KiB ROM or Magic64, you must use `DESK TOP` from the boot disks in this release.** The loader skips the original V2.0 and looks for the patched V2.1. Replace older copies on any disk you use to boot or return from applications, including RAM disks. Data disks do not need `DESK TOP`. Magic128 uses the patched copy in ROM.
->
-> I patched DeskTop to let you [switch input drivers](#using-geos), rotate C and D through the three drive icons and exit to BASIC with IEC drives connected. The original DeskTop can [overwrite kernel code when displaying drive D](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) or hang on exit.
+Choose a desktop from the [latest release](https://github.com/ytmytm/geos-plus4/releases/latest). Download the boot disks and one ROM archive with **the same prefix**. Each edition uses the same filenames inside the ZIPs, so extract different editions into separate folders.
 
-For a packaged release, download `geos-plus4-bootdisks.zip` and one ROM archive from the same release. Choose `geos-plus4-rom32.zip` for C0, C1 or C2, or `geos-plus4-magic64.zip` or `geos-plus4-magic128.zip` for Magic Cart. Extract both archives into one folder.
+| Desktop | Archive prefix | Drive access |
+|---|---|---|
+| [German Plus/4 DeskTop V2.1](docs/desktop.md) | `geos-plus4-` | Classic three icons with a fourth drive in rotation |
+| [English DeskTop 2.2](docs/desktop22.md) | `geos-plus4-desktop22-` | Classic pages and drive rotation |
+| [English TopDesk](docs/topdesk.md) | `geos-plus4-topdesk-` | Four direct drive icons and up to two directory windows |
+
+For example, for TopDesk on C1 download `geos-plus4-topdesk-bootdisks.zip` and `geos-plus4-topdesk-rom32.zip`. For Magic Cart choose the matching `magic64.zip` or `magic128.zip` instead of `rom32.zip`.
+
+> [!IMPORTANT]
+> **With a 32 KiB ROM or Magic64, use `DESK TOP` from the matching boot disks.** Each loader checks the desktop class. Replace older copies on any disk you use to boot or return from applications, including RAM disks. Data disks do not need `DESK TOP`. Magic128 uses the matching copy in ROM.
+>
+> I patched the German DeskTop to let you [switch input drivers](#using-geos), rotate C and D through the three drive icons and exit to BASIC with IEC drives connected. The original DeskTop can [overwrite kernel code when displaying drive D](docs/desktop.md#how-a-fourth-icon-overwrote-enterdesktop) or hang on exit.
 
 For the source, use **Code → Download ZIP** on GitHub or clone the repository. The [build instructions](#build-from-source) produce the ROM and disk images locally. If you already have matching images, skip to [first boot](#first-boot).
 
-For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4**, I recommend **`geos-6502plus4-256.bin`** for stability. Try **`geos-6502plus4-512.bin`** if you need RAM1571 or a larger disk cache. The ROMs share the same boot disks. All three [boot images](docs/boot-disks.md) open with DeskTop, GeoWrite and GeoPaint in the first three slots. Each includes SELECT PRINTER, seven input drivers and the original 3.53 color settings. D64 includes MPS-803 SD, MPS-803 DD and MPS-801 on page 3 and leaves 48 blocks free. D71 adds fonts, documents and desk accessories. D81 includes GEOS DEMO and files from all eight original sides, with 17 printer drivers and 1018 blocks free.
+For a first run, choose **`geos.bin` and `GEOS.D64`**. On a **6502plus4**, I recommend **`geos-6502plus4-256.bin`** for stability. Try **`geos-6502plus4-512.bin`** if you need RAM1571 or a larger disk cache. Within each edition the ROMs share the same boot disks. In the German edition all three [boot images](docs/boot-disks.md) open with DeskTop, GeoWrite and GeoPaint in the first three slots. Each includes SELECT PRINTER, seven input drivers and the original 3.53 color settings. D64 includes MPS-803 SD, MPS-803 DD and MPS-801 on page 3 and leaves 48 blocks free. D71 adds fonts, documents and desk accessories. D81 includes GEOS DEMO and files from all eight original sides, with 17 printer drivers and 1018 blocks free.
 
 | ROM image | Where it goes | What the boot disk supplies |
 |---|---|---|
