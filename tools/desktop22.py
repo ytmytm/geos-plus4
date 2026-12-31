@@ -17,6 +17,7 @@ def port(i, text):
     replace('COLOR_MATRIX = $8c00', 'COLOR_MATRIX = $9c00')
     if i == 0:
         replace('"deskTopEN   V2.2"', '"DeskTop P/4 V2.2"')
+        replace('"C64 Input Driver"', '"P/4 Input Driver"')
         # The C64 workspace overlaps both the Plus/4 kernel and TED attributes.
         replace('PADCOLDATA = $8fe8', 'PADCOLDATA = $0af2')
         replace('DESKPADCOL = $8ff0', 'DESKPADCOL = PADCOLDATA+8')
