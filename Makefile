@@ -59,13 +59,6 @@ topdesk topdesk-roms topdesk-release: dtopdesk
 	ln -sfn ../../tools build/topdesk/tools
 	$(MAKE) -C build/topdesk -f ../../Makefile TOPDESK=1 $(variant_targets)
 
-.PHONY: topdesk-test
-TOPDESK_CASES ?= windows mouse retry apps devices accessory selector copy validate64 validate71 validate81 format64 format71 format81
-topdesk-test: topdesk-roms $(XPLUS4)
-	cd build/topdesk && for test in $(TOPDESK_CASES); do \
-		GEOS_TEST_MAGIC="$(MAGIC)" python3 tools/topdesk-test.py "$(abspath $(XPLUS4))" "$(abspath $(VICE_DATA))" "$$test" || exit 1; \
-	done
-
 # Use separate build trees for the two English desktops.
 .PHONY: desktop22 desktop22-roms desktop22-release
 desktop22: variant_targets = pair
@@ -130,6 +123,20 @@ $(XPLUS4): $(VICE_BUILD)/Makefile
 .PHONY: xplus4 fetch
 fetch:
 	python3 tools/fetch.py
+
+.PHONY: topdesk-test
+TOPDESK_CASES ?= windows mouse retry apps devices accessory selector copy validate64 validate71 validate81 format64 format71 format81
+topdesk-test: topdesk-roms $(XPLUS4)
+	cd build/topdesk && for test in $(TOPDESK_CASES); do \
+		GEOS_TEST_MAGIC="$(MAGIC)" python3 tools/topdesk-test.py "$(abspath $(XPLUS4))" "$(abspath $(VICE_DATA))" "$$test" || exit 1; \
+	done
+
+.PHONY: desktop22-test
+DESKTOP22_CASES ?= geos about clock devices bootD ram selector mouse accessory apps file-name undelete erase copy duplicate validate64 validate71 validate81 format64 format71 format81 rename64 rename71 rename81
+desktop22-test: desktop22-roms $(XPLUS4)
+	cd build/desktop22 && for test in $(DESKTOP22_CASES); do \
+		GEOS_TEST_MAGIC="$(MAGIC)" python3 tools/topdesk-test.py "$(abspath $(XPLUS4))" "$(abspath $(VICE_DATA))" "$$test" --desktop22 || exit 1; \
+	done
 
 dtopdesk-test: dtopdesk-preview $(XPLUS4)
 	python3 tools/dtopdesk-test.py "$(XPLUS4)" "$(VICE_DATA)"
@@ -644,6 +651,7 @@ help:
 		'  dtopdesk-preview / dtopdesk-test   Read-only Plus/4 preview D81 / VICE test' \
 		'  desktop22-ref / desktop22   Rebuild original English DeskTop 2.2 / Plus/4 port' \
 		'  desktop22-roms / desktop22-release   All DeskTop 2.2 ROMs / local ZIPs' \
+		'  desktop22-test  Run DeskTop 2.2 VICE cases (optional MAGIC=64 or 128)' \
 		'  topdesk       Separate experimental TopDesk ROMs (32 KiB) and three disks' \
 		'  topdesk-roms / topdesk-release    All TopDesk ROMs / local ZIPs' \
 		'  topdesk-test  Run TopDesk VICE cases (optional MAGIC=64 or 128)' \

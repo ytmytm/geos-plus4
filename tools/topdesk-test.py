@@ -1,4 +1,4 @@
-"""Exercise the actual TopDesk VLIR file on disposable PAL xplus4 images."""
+"""Exercise the English desktop VLIR files on disposable PAL xplus4 images."""
 from pathlib import Path
 import re
 from subprocess import run, STDOUT
@@ -8,7 +8,8 @@ from geos_disk import Disk
 from setup_return import setup_return
 from vice_cart import cartridge, embedded, launch_key, variant
 
-_, vice, data, case = sys.argv
+classic = "--desktop22" in sys.argv
+_, vice, data, case = sys.argv[:4]
 base = Path("build")
 root = base/"vlir"
 work = root/f"vice-{variant or '32'}-{case}"
@@ -68,7 +69,10 @@ flags = []
 drives = [(8, models[ext], ext), (9, 1551, "D64"), (10, 1571, "D71"), (11, 1541, "D64")]
 boot = 8
 keys = ""
-if case in ("mouse", "selector"):
+if classic and case == "bootD":
+    boot, ext = 11, "D64"
+if case in ("mouse", "selector") or classic and case in (
+        "clock", "ram", "about", "geos", "accessory", "duplicate", "apps", "file-name", "undelete", "erase"):
     boot = 9
     drives = [(8, 1551, "D64"), (9, 1581, "D81")]
     flags = ["-ramsize", "1024", "-memoryexphack", "3", "-drive10type", "0", "-drive11type", "0"]
@@ -88,6 +92,8 @@ for unit, model, image in drives:
         source = root/f"vice-{variant or '32'}-format{ext[1:]}"/f"8.{ext}"
         blank = Disk(source)
         assert not blank.read()
+        offset = 4 if ext == "D81" else 144
+        blank_name = bytes(blank.header[offset:offset+16]).rstrip(b"\xa0")
         # A quick format leaves old file data in unallocated sectors.
         for ts in blank.free():
             blank.page(*ts)[:] = bytes(256)
@@ -96,7 +102,7 @@ for unit, model, image in drives:
         path.write_bytes(source.read_bytes())
     disk = Disk(path)
     directory = disk.page(*disk.header[:2])
-    if embedded and not (whole and unit == 8):
+    if (embedded or case == "bootD" and unit != boot) and not (whole and unit == 8):
         assert directory[5:13] == b"DESK TOP"
         directory[5:13] = b"HIDE TOP"
     if case == "copy" and unit == 9:
@@ -108,13 +114,21 @@ for unit, model, image in drives:
 
 target = work/f"{boot}.{ext}"
 before, free = contents(target)
+if classic and case.startswith("validate"):
+    # Leave an orphan at the high end of the disk. A no-op cannot pass.
+    disk = Disk(target)
+    disk.allocate(max(free))
+    target.write_bytes(disk.data)
 commands = ["break $d90a", "g", "delete", f"> $ae {boot:02x}", launch_key(), setup_return(keys),
-            "break $"+address("MAININIT"), "g", "delete"]
+            "break $"+address("MainInit" if classic else "MAININIT"), "g", "delete"]
 if case != "mouse":
     commands += ["> $fb86 60", "> $fb83 60", "> $8505 80"]
 commands += [*idle(100), *snapshot("boot")]
 settle = ["break $f7e2", "ignore 1 40", "break $cd9e", "g", "delete", *idle()]
-if case == "mouse":
+if classic and case != "mouse":
+    from desktop22_test import exercise
+    commands += exercise(case, press, idle, settle, snapshot, address, work)
+elif case == "mouse":
     # Observe the actual driver, slot types and button after boot from B.
     commands += ["m fb89 fb89", "m 848e 8491", "m 8505 8505"]
 elif case == "selector":
@@ -180,19 +194,54 @@ monitor = work/"click.mon"
 monitor.write_text("\n".join(commands)+"\n")
 trace = work/"trace"
 trace.write_text("")
+cycle_limit = "1250000000"
+if whole:
+    cycle_limit = "6000000000" if classic else "4200000000"
 with (work/"vice.log").open("w") as log:
     run([vice, "-default", "-directory", data, "-console", "+sound", "-pal", "-warp",
          *cartridge, *flags, "-initbreak", "reset", "-moncommands", monitor,
-         "-monlogname", trace, "-monlog", "-limitcycles", "4200000000" if whole else "1250000000"],
+         "-monlogname", trace, "-monlog", "-limitcycles", cycle_limit],
         stdout=log, stderr=STDOUT, check=True, timeout=600 if whole else 220)
 log = trace.read_text(encoding="latin1").lower()
 assert ".c:cd9e " not in log and (work/"end.bin").exists(), work
-assert windows("boot") == {boot}
-assert (work/"boot.bin").read_bytes()[:8] == b"DESK TOP"
+if not classic:
+    assert windows("boot") == {boot}
+    assert (work/"boot.bin").read_bytes()[:8] == b"DESK TOP"
 if case == "mouse":
     assert re.search(r">c:fb89\s+01", log)
     assert re.search(r">c:848e\s+01 03 83 00", log)
     assert re.search(r">c:8505\s+80", log)
+elif classic and case in ("about", "geos", "bootD"):
+    assert (work/"credit.bin").read_bytes() == b"Enhanced in 2026 by Maciej Witkowiak"
+elif classic and case == "devices":
+    assert re.findall(r">c:848e\s+([0-9a-f ]{11})", log) == ["03 02 01 01", "03 01 01 02"]
+elif classic and case == "ram":
+    assert re.search(r">c:848e\s+01 83 03 00", log) and "52 41 4d 31  35 38 31" in log
+elif classic and case == "clock":
+    assert len(set(re.findall(r">c:84a3\s+(.. ..)", log))) == 2
+    assert re.search(r">c:8516\s+1a 0c 1b 13\s+01", log)
+elif classic and case == "selector":
+    assert re.search(r">c:fb89\s+06", log) and "4b 45 59 42  4f 41 52 44" in log
+elif classic and case == "accessory":
+    assert (work/"rechner.bin").read_bytes() == before["Rechner"].records[0][:16]
+elif classic and case == "apps":
+    main = bytes.fromhex(address("u_appMain"))[::-1].hex(" ")
+    vectors = re.findall(r">c:849b\s+(.. ..)", log)
+    assert len(vectors) == 2 and vectors[0] != main and vectors[1] == main, vectors
+elif classic and case == "erase":
+    files, remaining = contents(target)
+    assert not files and len(remaining) == 3160
+elif classic and case == "undelete":
+    assert contents(target) == (before, free)
+    assert (work/"deleted.png").read_bytes() != (work/"end.png").read_bytes()
+elif classic and case == "file-name":
+    files, remaining = contents(target)
+    assert remaining == free and "GEOPAINT" not in files
+    assert files["GEOPAINTX"].records == before["GEOPAINT"].records
+elif classic and case == "duplicate":
+    files, remaining = contents(target)
+    assert files["GeoWriteX"].records == before["GeoWrite"].records
+    assert len(free)-len(remaining) in (before["GeoWrite"].blocks, before["GeoWrite"].blocks+1)
 elif case == "selector":
     assert windows("cancel") == windows("returned") == windows("end") == {9}
     border = re.findall(r">c:ff19\s+(..)", log)
@@ -233,7 +282,7 @@ elif whole or rename:
     pos = 4 if ext == "D81" else 144
     def title(path):
         return bytes(Disk(path).header[pos:pos+16]).rstrip(b"\xa0")
-    assert title(dest) == (b"P4 FORMAT" if whole else title(base/f"GEOS.{ext}") + b"Q")
+    assert title(dest) == (blank_name if whole else title(base/f"GEOS.{ext}") + b"Q")
 elif case.startswith("format"):
     disk = Disk(target)
     offset = 4 if ext == "D81" else 144
@@ -241,6 +290,7 @@ elif case.startswith("format"):
     assert not list(disk.read())
     assert len(list(disk.free())) == {"D64": 664, "D71": 1328, "D81": 3160}[ext]
 else:
-    assert ".c:"+address("p4Commit", 1).lower()+" " in log
+    if not classic:
+        assert ".c:"+address("p4Commit", 1).lower()+" " in log
     assert contents(target) == (before, free)
 print(f"{case} passed in {work}")
