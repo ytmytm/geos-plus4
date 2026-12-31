@@ -43,7 +43,7 @@ Each ROM archive includes standard Hannes and both 6502plus4 variants. Follow [F
 | $6B50–$7FFF | Other modules loaded on demand. The largest leaves 1,208 bytes |
 | $9800 and $9C00 | TED luminance and color planes |
 
-The 32 KiB maps in `build/topdesk/build/{,p6/,p70/}cart.map` leave 108, 120 and 113 bytes respectively between SHADOW and $FC00. These gaps are separate from the space for embedded records.
+The 32 KiB maps in `build/topdesk/build/{,p6/,p70/}cart.map` leave 45, 52 and 44 bytes respectively between SHADOW and $FC00. These gaps are separate from the space for embedded records.
 
 ## Test coverage and limits
 
