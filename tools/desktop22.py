@@ -18,9 +18,8 @@ def port(i, text):
     if i == 0:
         replace('"deskTopEN   V2.2"', '"DeskTop P/4 V2.2"')
         replace('"C64 Input Driver"', '"P/4 Input Driver"')
-        # The C64 workspace overlaps both the Plus/4 kernel and TED attributes.
-        replace('PADCOLDATA = $8fe8', 'PADCOLDATA = $0af2')
-        replace('DESKPADCOL = $8ff0', 'DESKPADCOL = PADCOLDATA+8')
+        # Pad Color Manager shares the kernel's 18-byte Plus/4 table.
+        replace('PADCOLDATA = $8fe8', 'PADCOLDATA = $fb6e')
         section('setNewDevice:', '; src.DTop.DCopy', '''    jmp setNewDevice
 .include "../desktop/board.inc"
 setNewDevice:
@@ -158,7 +157,13 @@ convIconNumDrv:
 @lfindDTop:
 ''')
         # The ROM has no VIC or CIA mapped under RAM.
-        section('    lda diskBlkBuf +5', '    ldy #63 -1', '', 'applyPrefData:')
+        section('    lda diskBlkBuf +5', '    ldy #63 -1', '''    lda diskBlkBuf+5
+    sta screencolors
+    lda diskBlkBuf+6
+    sta $ff15
+    lda diskBlkBuf+7
+    sta $ff19''', 'applyPrefData:')
+        replace('@lpadcol:', '    jsr $c3b6\n@lpadcol:')
         section('    lda #IO_IN', '    lda #$01', '', 'enableDnDSpr:')
         section('chkMseCBMkey:', '.export chkErrRestartDT', '''chkMseCBMkey:
     lda #$7f
@@ -171,37 +176,58 @@ chkStopKey:
     jsr $f8ad
     and #$80
     rts''')
+        # The German desktop saves a 27-card wide rectangle at $4ED1.
+        replace('    .byte $08,$20,$19,$68', '    .byte $06,$20,$1b,$68')
+        section('    lda $8e88', '    pla\n    sta r7L', '    jsr dialogColors')
         section('cardUsrColRec:', 'div_zpageX_8:', '.include "color.inc"')
-        replace('    lda COLOR_MATRIX +39', '    lda #$01')
-        replace('    jsr prepareView', '''    jsr prepareView
-    jsr $c3b6
-    ldx #8
-    lda #1
-:   sta PADCOLDATA,x
-    dex
-    bpl :-''')
+        replace('    lda COLOR_MATRIX +39', '    lda screencolors')
+        replace('    jsr prepareView', '    jsr prepareView\n    jsr $c3b6')
         section('    lda screencolors', '    pla\n    beq @ldone', '    jsr $c3b6', '    jsr LdDeskAcc')
-        section('    sta r0L', 'exit2:', '''    pha
-    tya
-    and #3
-    tax
-    lda padX,x
-    sta r3L
-    clc
-    adc #2
-    sta r4L
-    lda #6
-    cpy #4
-    bcc :+
-    lda #11
-:   sta r2L
-    clc
-    adc #2
-    sta r2H
-    pla
+        section('    ldx #$08', '@l4:', '    ldx #17', '@lpadcol:')
+        section('drawDeskPadCol:', '    lda #AREA_FULLPAD_Y0', '''drawDeskPadCol:
+    lda PADCOLDATA
+    ldy PADCOLDATA+1
+    jmp drawUserPadCol
+.export drawScrnPadCol
+drawScrnPadCol:
+    lda screencolors
+    ldy $ff15
+drawUserPadCol:
     sta r6L
-    jmp cardUsrColRec
-padX: .byte 5,12,19,26''', 'setIconColor:')
+    sty r6H''')
+        section('    sty r6L', ';*** GEOS-Klasse DeskTop-Systemdatei', '    jmp paintCards', 'drawUserPadCol:')
+        section('    jsr getFIconColor', '    lda tabIconPosXH,y', '''    tay
+    cpy #16
+    bcc :+
+    ldy #0
+:   lda PADCOLDATA+2,y
+    pha
+    and #$0f
+    sta r6L
+    lda PADCOLDATA
+    and #$f0
+    ora r6L
+    sta r6L
+    pla
+    and #$f0
+    sta r6H
+    lda PADCOLDATA+1
+    and #$0f
+    ora r6H
+    sta r6H
+    ldy r0L
+    jmp setIconColor
+drawIconNoColor:
+    tay
+    lda PADCOLDATA
+    sta r6L
+    lda PADCOLDATA+1
+    sta r6H
+setIconColor:
+    jsr testCurViewMode
+    bcc exit2''')
+        section('    lda r0L', '    iny', '@l2:\n    jsr paintCell', 'setIconColor:')
+        section('getFIconColor:', 'keybPageDown:', '')
         # Use the software clock in the English AM/PM view.
         section('procRoutClock:', 'updDateTime:', '.include "clock.inc"', '; src.DTop.Clock12')
         section('    php', '    lda year', '''    lda #77
