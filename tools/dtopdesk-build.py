@@ -3,7 +3,10 @@ from pathlib import Path
 import re
 from subprocess import run
 
-root = Path("build/dtopdesk")
+from sys import argv
+
+classic = "--desktop22" in argv
+root = Path("build/desktop22-ref" if classic else "build/dtopdesk")
 src = root / "source"
 out = root / "ca65"
 out.mkdir(exist_ok=True)
@@ -39,7 +42,7 @@ def translate(name, main):
             fields = code.split(maxsplit=1)
             label = fields[0]
             code = fields[1] if len(fields) > 1 else ""
-            if label.startswith(".") and main and name != "DTopDeskI18N.EN":
+            if label.startswith(".") and main and name not in ("DTopDeskI18N.EN", "lang.DESKTOP_EN"):
                 yield ".export " + label[1:]
             label = operand(label[1:])
             if code.startswith("="):
@@ -52,13 +55,13 @@ def translate(name, main):
         arg = rest[0] if rest else ""
         if op == "t":
             inc = arg.strip('"')
-            if inc == "src.DTopDesk.ext":
+            if inc in ("src.DTopDesk.ext", "src.DESKTOP.ext"):
                 yield '.include "main.inc"'
             else:
-                yield from translate(inc.replace("I18N.ext", "I18N.EN"), main)
+                yield from translate(inc.replace("I18N.ext", "I18N.EN").replace("lang.DESKTOP.ext", "lang.DESKTOP_EN"), main)
         elif op in ("if", "else", "endif"):
             yield "." + op + " " + operand(arg.replace(".p", "1"))
-        elif op in ("n", "a", "f", "p", "z", "i", "c"):
+        elif op in ("n", "a", "f", "p", "z", "i", "c", "h"):
             continue
         elif op == "g":
             yield f'.assert * <= {arg}, error, "overflow"'
@@ -75,11 +78,13 @@ def translate(name, main):
 
 (out / "link.cfg").write_text("MEMORY { RAM: start=%S, size=$8000-%S; }\n"
                               "SEGMENTS { CODE: load=RAM, type=ro; }\n")
-symbols = {"APP_RAM": 0x0400}
+symbols = {"APP_RAM": 0x0400, "DTOP_BASE": 0x1956}
 total = 0
-for i in range(13):
+for i in range(6 if classic else 13):
     base = f"record{i:02}"
     name = f"src.mod#{i:02}" if i else "src.DTopDesk64"
+    if classic:
+        name = f"src.mod#{i}" if i else "src.DESKTOP"
     lines = list(translate(name, i == 0))
     origin, = (line.split()[1] for line in lines if line.startswith("    .org "))
     start = symbols[origin]
@@ -93,7 +98,7 @@ for i in range(13):
             _, value, label = line.split()
             symbols[label[1:]] = int(value, 16)
         (out / "main.inc").write_text("".join(
-            f"{k} = ${v:04X}\n" for k, v in symbols.items() if k != "APP_RAM"))
+            f"{k} = ${v:04X}\n" for k, v in symbols.items() if k not in ("APP_RAM", "DTOP_BASE")))
     ref = (root / f"{base}.bin").read_bytes()
     obj = (out / f"{base}.bin").read_bytes()
     if obj != ref:
@@ -103,4 +108,4 @@ for i in range(13):
                          f"expected {len(ref)} bytes, got {len(obj)}")
     total += len(obj)
     print(f"{base}  ${start:04X}-${start+len(obj)-1:04X}  {len(obj):5} bytes OK")
-print(f"DTopDesk64-EN 1.08a matches all {total} bytes in 13 records")
+print(f"All {total} bytes match in {i+1} records")

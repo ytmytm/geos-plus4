@@ -12,7 +12,20 @@ smoke: check
 configure:
 	python3 tools/configure.py
 
-DTOPDESK_URL = https://api.bitbucket.org/2.0/repositories/mkgit64/area6510/src/78b66474f9f1868792319468103cfbd3af46e859/releases/geos-dtopdesk64
+AREA6510_URL = https://api.bitbucket.org/2.0/repositories/mkgit64/area6510/src/78b66474f9f1868792319468103cfbd3af46e859/releases
+DTOPDESK_URL = $(AREA6510_URL)/geos-dtopdesk64
+
+build/desktop22-ref/source.d81: image = src/v2.x/desktop64-src.d81
+build/desktop22-ref/release.d64: image = d64/dt64en-2.2.d64
+build/desktop22-ref/source.d81 build/desktop22-ref/release.d64:
+	mkdir -p $(@D)
+	curl -fsSL --retry 2 -o $@.tmp "$(AREA6510_URL)/geos-desktop64v2/$(image)"
+	mv $@.tmp $@
+
+.PHONY: desktop22-ref
+desktop22-ref: build/desktop22-ref/source.d81 build/desktop22-ref/release.d64
+	python3 tools/desktop22-source.py
+	python3 tools/dtopdesk-build.py --desktop22
 
 build/dtopdesk/source.d81: image = src/src-dtopdesk64/dtopdesk64-src.d81
 build/dtopdesk/release.d64: image = d64/dtd64-1.08a.d64
