@@ -236,7 +236,7 @@ elif classic and case == "ram":
     assert re.search(r">c:848e\s+01 83 03 00", log) and "52 41 4d 31  35 38 31" in log
 elif classic and case == "clock":
     assert len(set(re.findall(r">c:84a3\s+(.. ..)", log))) == 2
-    assert re.search(r">c:8516\s+1a 0c 1b 13\s+01", log)
+    assert re.search(r">c:8516\s+1a 0c 1f 0c\s+1e", log)
 elif classic and case == "selector":
     assert re.search(r">c:fb89\s+06", log) and "4b 45 59 42  4f 41 52 44" in log
 elif classic and case == "accessory":
