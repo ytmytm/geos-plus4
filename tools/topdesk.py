@@ -317,6 +317,9 @@ header[66:69] = bytes([0xc3, 4, 1])
 header[75:92] = b"DeskTop P/4 V2.2\0" if classic else b"TopDesk P/4 V1.08"
 header[94] = 0
 header[132:] = bytes(122)
+if classic:
+    note = b"DeskTop 64 V2.2\rSource: Area6510\rPort: YTM/Elysium"
+    header[158:158+len(note)] = note
 header[69:75] = pack("<HHH", start, start+len(records[0]), symbols["MainInit" if classic else "MAININIT"])
 cvt = bytearray(254)
 cvt[0] = 0xc3

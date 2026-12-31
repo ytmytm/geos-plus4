@@ -18,6 +18,14 @@ def port(i, text):
     if i == 0:
         replace('"deskTopEN   V2.2"', '"DeskTop P/4 V2.2"')
         replace('"C64 Input Driver"', '"P/4 Input Driver"')
+        # Keep BASIC but omit the redundant desktop reload action.
+        replace('dm_options:\n    .byte $0c\n    .byte $57',
+                'dm_options:\n    .byte $0c\n    .byte $48')
+        replace('    .byte 5  |  VERTICAL\n    .word dmtx_optclock',
+                '    .byte 4  |  VERTICAL\n    .word dmtx_optclock')
+        section('    .word dmtx_ExitDT', 'nameGEOSBOOT:', '')
+        replace('dmtx_ExitDT:\n    .byte "=> Exit",NULL\n', '')
+        replace('    .byte 20,$0c, 9 +1,$4c', '    .byte 20,$0c, 9 +1,$3d')
         # Pad Color Manager shares the kernel's 18-byte Plus/4 table.
         replace('PADCOLDATA = $8fe8', 'PADCOLDATA = $fb6e')
         section('setNewDevice:', '; src.DTop.DCopy', '''    jmp setNewDevice

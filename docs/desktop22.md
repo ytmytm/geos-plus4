@@ -31,7 +31,7 @@ The ROM checks for the Plus/4 platform and minor version 2. The overlay loader u
 
 `make desktop22-ref` downloads two [pinned Area6510 images](area6510.md). I verify the SHA-256 digests, extract the MegaAssembler documents from `src/v2.x/desktop64-src.d81`, and compare the rebuilt records with `d64/dt64en-2.2.d64`. All 28,932 bytes match before applying [the source adaptations](../tools/desktop22.py). The original documents and ca65 translation stay in `build/desktop22-ref/`.
 
-I link record 0 at $1956–$59CD. The five overlays share $59CE–$65FF. Record 2 ends at $64A1, leaving 350 bytes before the temporary buffer at $6600. See `build/desktop22/build/vlir/record*.map`. The 32 KiB ROM maps leave 45 bytes for Hannes, 51 for 6502plus4-256 and 44 for 6502plus4-512 between SHADOW and $FC00.
+I link record 0 at $1956–$59C0. The five overlays share $59C1–$65FF. Record 2 ends at $6494, leaving 363 bytes before the temporary buffer at $6600. See `build/desktop22/build/vlir/record*.map`. The 32 KiB ROM maps leave 45 bytes for Hannes, 52 for 6502plus4-256 and 45 for 6502plus4-512 between SHADOW and $FC00.
 
 * I replaced the C64 REU driver exchange with the ROM’s SetDevice. The [drive view](../src/desktop22/drives.inc) uses temporary IEC address 16 and keeps the physical TCBM port. If both visible drives lack an overlay, I also search the other pair.
 * I use the same 18 bytes of `Pad Color Pref` as the German desktop at $FB6E–$FB7F. The first two bytes set the pad hues and luminances. The next 16 supply ink colors by file type. The [color code](../src/desktop22/color.inc) writes both TED planes at $9800 and $9C00. For the Plus/4 dialog and its shadow I save 27 columns starting at column 6. The C64 rectangle started two columns too far to the right. The Plus/4 kernel draws the pointer and drag sprites.
@@ -64,6 +64,6 @@ I tested a 1581, 1551, 1571 and 1541 together with 64 KiB, including two success
 | disk | Open, close, rename, copy, validate, erase and quick format. I also dragged GeoWrite from a floppy to RAM1581. |
 | select | All pages, current page and border selection. |
 | page | Append a page and check the warning on deleting the first page. |
-| options | Clock editor, reset, BASIC handoff at $C241, shortcuts and exit. |
+| options | Clock editor, reset, BASIC handoff at $C241, and shortcuts. |
 
 For D64, D71 and D81 I injected an allocated orphan sector and checked that validation restored the original files and free-sector map. Quick format left 664, 1,328 and 3,160 free blocks respectively. I compared whole-disk copies between matching IEC models, including all file records, free sectors and destination names. I used separate tests for the 1351 driver and the pointer-driven menus. I did not test a physical printer, real hardware or every combination of drive models and media.
