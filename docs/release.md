@@ -76,6 +76,10 @@ The default **JOYSTICK 1+2** driver reads both native ports at once and takes ov
 
 For [PC JOY](input.md#pc-joystick-adapter), press **K** and confirm center, left, right, up and down with either fire button. Calibration returns to setup. Start with PC JOY selected to save eight bytes in the existing `PC JOY` driver on the selected writable disk. Both Magic Carts read those settings on a fresh install. Without the file they assume center (128, 128) and full travel (0–255) on each axis. A new calibration then stays in RAM. GEOS creates no file.
 
+## Alternative desktop builds
+
+I also ported [TopDesk](topdesk.md) and [DeskTop 2.2](desktop22.md) in English. TopDesk opens two directory windows and shows four drive icons. DeskTop 2.2 keeps the classic eight-file pages, the A/B/C icons and the fourth-drive rotation. Both editions have their own ROMs and boot disks. The bundled applications and desk accessories retain their original languages.
+
 ## DeskTop on release disks
 
 See the [release checklist](publishing.md) for all four ZIPs and their checksums.

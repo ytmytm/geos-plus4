@@ -8,6 +8,10 @@ Run `make` followed by a target from the repository root. Plain `make` runs `che
 
 | Target | Result |
 |---|---|
+| `desktop22-ref` | Rebuild and compare all six original English DeskTop 64 v2.2 records. |
+| `desktop22` / `desktop22-roms` / `desktop22-release` | Build [classic English DeskTop](desktop22.md) with 32 KiB ROMs and disks, add Magic ROMs or package all four ZIPs. |
+| `desktop22-test` | Run classic DeskTop in PAL xplus4. Set `DESKTOP22_CASES` to select cases and `MAGIC=64` or `128` to select a cartridge. |
+| `topdesk` / `topdesk-roms` / `topdesk-release` / `topdesk-test` | Build or test the [English two-window desktop](topdesk.md). |
 | `dtopdesk` | Download the pinned [DTopDesk64](area6510.md) images once and rebuild all 13 English records for comparison. Separate from the release. |
 | `dtopdesk-preview` | Add the [read-only preview](area6510.md#read-only-plus4-preview) to a separate `build/dtopdesk/preview.D81`. |
 | `dtopdesk-test` | Run the mixed A–D click and exit test in VICE and save screenshots. |

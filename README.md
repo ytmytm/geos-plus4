@@ -225,7 +225,13 @@ Use copies of valuable disks. Avoid whole-disk copy, erase and format on D71 and
 
 ## Build from source
 
-For an English desktop with direct access to drives A–D, see my [TopDesk port and screenshots](docs/topdesk.md). Run `make topdesk-release` to build the alternative ROMs and disks together. Keep them separate from the standard DeskTop set.
+Choose one matching ROM and boot disk set. The English editions also need curl for the first build. Extract each edition into its own folder because the filenames inside the archives are identical.
+
+| Desktop | Drive access | Local release build |
+|---|---|---|
+| [German Plus/4 DeskTop](docs/desktop.md) | Classic three icons with a fourth drive in rotation | `make release` |
+| [English TopDesk](docs/topdesk.md) | Four drive icons and up to two directory windows | `make topdesk-release` |
+| [English DeskTop 2.2](docs/desktop22.md) | Classic three icons, drive rotation and TED colors | `make desktop22-release` |
 
 Install GNU Make, Python 3, ca65 and ld65 from cc65, Exomizer, c1541 with GEOS support and sha256sum. Only the standalone disk tool `c1541` from VICE is needed to build release files. Run the following from the repository root.
 

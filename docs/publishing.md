@@ -2,6 +2,10 @@
 
 I use a date tag such as `v20261227` for the enhancements. GEOS itself stays at 3.53. A [tag push](../.github/workflows/build.yml) builds the files and creates a **draft** with release notes and five attachments. I publish that same draft after review when a public release is requested. Branch pushes, pull requests and tags outside the eight-digit pattern do not start a build. Invalid calendar dates fail before packaging.
 
+## Separate desktop editions
+
+The tag workflow packages the standard German edition. I build [English TopDesk](topdesk.md) with `make topdesk-release` and [English DeskTop 2.2](desktop22.md) with `make desktop22-release`. Each command creates four ZIPs and a separate checksum manifest in `build/<edition>/build/release/assets/`, where the edition is `topdesk` or `desktop22`. Check each manifest in its own directory. Keep the ROMs and disks paired. The three manifests share a filename, so give each alternative manifest an edition-specific name before attaching it to the same release.
+
 ## Prepare locally
 
 1. Review the changes since the last published tag. Keep the overview in [release.md](release.md) current. The [notes generator](../tools/release-notes.py) reads from “What’s new” to “Starting GEOS” and adds tag-specific links. I prepare shorter [update notes](#update-notes) separately.
