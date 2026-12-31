@@ -1,10 +1,12 @@
 """Reassemble the complete English DTopDesk VLIR file against GEOS Plus/4."""
 from pathlib import Path
 import re
+import sys
 from struct import pack
 from subprocess import run
 
-root = Path("../dtopdesk")
+classic = "--desktop22" in sys.argv
+root = Path("../desktop22-ref" if classic else "../dtopdesk")
 ref = root / "ca65"
 out = Path("build/vlir")
 out.mkdir(exist_ok=True)
@@ -278,9 +280,13 @@ z6FB2:
     return text
 
 
-symbols = {"APP_RAM": 0x400}
+if classic:
+    from desktop22 import port
+    includes = Path("src/desktop22").resolve()
+start = 0x1956 if classic else 0x400
+symbols = {"APP_RAM": 0x400, "DTOP_BASE": start}
 records = []
-for i in range(13):
+for i in range(6 if classic else 13):
     base = f"record{i:02}"
     source = port(i, (ref / f"{base}.s").read_text())
     (out / f"{base}.s").write_text(source)
@@ -295,9 +301,11 @@ for i in range(13):
             _, value, label = line.split()
             symbols[label[1:]] = int(value, 16)
         (out / "main.inc").write_text("".join(
-            f"{k} = ${v:04X}\n" for k, v in symbols.items() if k != "APP_RAM"))
+            f"{k} = ${v:04X}\n" for k, v in symbols.items() if k not in ("APP_RAM", "DTOP_BASE")))
     records.append((out / f"{base}.bin").read_bytes())
-    if i:
+    if classic:
+        assert addr+len(records[-1]) <= 0x6600
+    elif i:
         limit = symbols["BASE_MOD_B"] + 0x5d0 if i in (5, 6) else 0x8000
         if i == 2:
             limit = symbols["COPYMEM_LOW"]  # Duplicate File uses the copy buffer.
@@ -306,10 +314,10 @@ for i in range(13):
 
 header = bytearray((root / "info.bin").read_bytes())
 header[66:69] = bytes([0xc3, 4, 1])
-header[75:92] = b"TopDesk P/4 V1.08"
+header[75:92] = b"DeskTop P/4 V2.2\0" if classic else b"TopDesk P/4 V1.08"
 header[94] = 0
 header[132:] = bytes(122)
-header[69:75] = pack("<HHH", 0x400, 0x400+len(records[0]), symbols["MAININIT"])
+header[69:75] = pack("<HHH", start, start+len(records[0]), symbols["MainInit" if classic else "MAININIT"])
 cvt = bytearray(254)
 cvt[0] = 0xc3
 cvt[3:19] = b"DESK TOP".ljust(16, b"\xa0")
@@ -333,17 +341,18 @@ banks = [bytearray(records[0][:window]), bytearray(records[0][window:]),
          bytearray(), bytearray()]
 table = {}
 with (out / "magic.inc").open("w") as f:
+    print(f"residentStart = ${start:04x}", file=f)
     print(f"lastSize = {len(banks[1])}", file=f)
     print(f"deskHeader = ${0x8500+len(banks[1]):04x}", file=f)
     print(f"embeddedFlag = ${symbols['p4Embedded']:04x}", file=f)
     banks[1].extend(b"\0\xff"+header)
-    for i in sorted(range(1, 13), key=lambda i: -len(records[i])):
+    for i in sorted(range(1, len(records)), key=lambda i: -len(records[i])):
         size = len(records[i])
         bank = next(n for n, data in enumerate(banks) if len(data)+size <= window)
-        dest = symbols["BASE_MOD_B" if i in (5, 6) else "BASE_MOD_A"]
+        dest = symbols["vlirModBase"] if classic else symbols["BASE_MOD_B" if i in (5, 6) else "BASE_MOD_A"]
         table[i] = pack("<HHHB", 0x8500+len(banks[bank]), dest, size, bank+4)
         banks[bank].extend(records[i])
     print("overlayTable:", file=f)
-    for i in range(1, 13):
+    for i in range(1, len(records)):
         print("    .byte " + ",".join(map(str, table[i])), file=f)
 (out / "magic.assets").write_bytes(b"".join(data.ljust(window, b"\xff") for data in banks))

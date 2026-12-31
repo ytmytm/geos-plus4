@@ -25,7 +25,7 @@ raw = (directory/"magic.raw").read_bytes()
 window, prefix = 0x4000, 0x500
 payload = window-prefix
 assert len(raw) == window+3*payload
-if size == 128 and os.environ.get("TOPDESK") == "1":
+if size == 128 and any(os.environ.get(k) == "1" for k in ("TOPDESK", "DESKTOP22")):
     raw += (build/"vlir/magic.assets").read_bytes()
     assert len(raw) == window+7*payload
 elif size == 128:

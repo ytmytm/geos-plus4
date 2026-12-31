@@ -70,8 +70,8 @@ for ext in ("D64", "D71", "D81"):
     free = disk.pool()
     rows = ["Source\tBlocks\tName"] + [f"ROM set\t{f.blocks}\t{f.name}" for f in files]
     candidates = library.items()
-    topdesk = files[0].info[75:91] == b"TopDesk P/4 V1.0"
-    if topdesk:
+    alternate = files[0].info[75:91] in (b"TopDesk P/4 V1.0", b"DeskTop P/4 V2.2")
+    if alternate:
         # The larger desktop changes which accessories fit on D64.
         candidates = sorted(candidates, key=lambda item: item[0] not in ("GeoWrite", "GEOPAINT", "SELECT PRINTER"))
     for name, (source, file) in candidates:
@@ -122,7 +122,7 @@ for ext in ("D64", "D71", "D81"):
     assert len(files) == len({f.name for f in files}) <= 18*8
     selectors = [f.name for f in restored if f.info[75:89] == b"select printer"]
     assert selectors == ["SELECT PRINTER"]
-    if topdesk:
+    if alternate:
         assert len(remaining) >= (45 if ext == "D64" else reserve)
     else:
         assert (len(files), len(remaining)) == {"D64": (21, 48), "D71": (55, 64), "D81": (72, 1018)}[ext]

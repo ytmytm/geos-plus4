@@ -11,8 +11,8 @@ embeddedDesktop:
     sec
     sbc #ROM_DESKTOP
     bne overlayRecord
-    copy $8500, $0400, $3b00, fromBank4
-    copy $8500, $3f00, lastSize, fromBank5
+    copy $8500, residentStart, $3b00, fromBank4
+    copy $8500, (residentStart+$3b00), lastSize, fromBank5
     copy deskHeader, fileHeader, 256, fromBank5
     lda #$80
     sta embeddedFlag

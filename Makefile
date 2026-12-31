@@ -66,12 +66,25 @@ topdesk-test: topdesk-roms $(XPLUS4)
 		GEOS_TEST_MAGIC="$(MAGIC)" python3 tools/topdesk-test.py "$(abspath $(XPLUS4))" "$(abspath $(VICE_DATA))" "$$test" || exit 1; \
 	done
 
-ifeq ($(TOPDESK),1)
-DESKTOP_FLAGS = -D TOPDESK
+# Use separate build trees for the two English desktops.
+.PHONY: desktop22 desktop22-roms desktop22-release
+desktop22: variant_targets = pair
+desktop22-roms: variant_targets = pair magiccart
+desktop22-release: variant_targets = release
+desktop22 desktop22-roms desktop22-release: desktop22-ref
+	mkdir -p build/desktop22/build
+	cp -R src build/desktop22/
+	ln -sfn ../../reference build/desktop22/reference
+	ln -sfn ../../tools build/desktop22/tools
+	$(MAKE) -C build/desktop22 -f ../../Makefile DESKTOP22=1 $(variant_targets)
+
+ENGLISH = $(or $(TOPDESK),$(DESKTOP22))
+ifeq ($(ENGLISH),1)
+DESKTOP_FLAGS = -D TOPDESK $(if $(DESKTOP22),-D DESKTOP22)
 DT_CA65 = ../dtopdesk/ca65
 .PHONY: topdesk-file
 topdesk-file:
-	python3 tools/topdesk.py
+	python3 tools/topdesk.py $(if $(DESKTOP22),--desktop22)
 endif
 
 .PHONY: tdisk
@@ -154,7 +167,7 @@ define build_kernel
 	ld65 -C src/kernel/kernel.cfg $(1)/desktop.o -o $(1)/high.prg -m $(1)/desktop.map -Ln $(1)/desktop.lbl
 	ca65 $(DESKTOP_FLAGS) $(2) src/boot/cart-boot.s -o $(1)/cart-boot.o
 	ld65 -C src/boot/cart-boot.cfg $(1)/cart-boot.o -o $(1)/cart-boot.bin -m $(1)/cart-boot.map
-	$(if $(TOPDESK),python3 tools/topdesk-buttons.py $(1)/high.prg)
+	$(if $(ENGLISH),python3 tools/topdesk-buttons.py $(1)/high.prg)
 	python3 tools/kernel-image.py $(1)
 	exomizer sfx 0x0700 -t4 -Di_load_addr=8193 -n -q -o $(1)/resident-sfx.prg $(1)/resident.prg
 endef
@@ -183,9 +196,9 @@ magic64: cart
 	$(call build_rom,build/compact,-D MAGIC,magic,build,build/magic,build/magic.raw)
 	python3 tools/magic.py 64
 
-magic128: cart $(if $(TOPDESK),topdesk-file,desktop-rebuild)
+magic128: cart $(if $(ENGLISH),topdesk-file,desktop-rebuild)
 	mkdir -p build/embedded
-ifneq ($(TOPDESK),1)
+ifneq ($(ENGLISH),1)
 	ca65 -D SPARSE -D EMBEDDED --bin-include-dir build src/desktop/desktop-record0.s -o build/embedded/record0.o
 	ld65 -C src/desktop/desktop-record0.cfg build/embedded/record0.o -o build/embedded/desktop.cvt -m build/embedded/record0.map
 	python3 tools/magic.py records
@@ -213,7 +226,7 @@ magiccart: magic64 magic128 cart-6502plus4 cart-6502plus4-512
 release: pair magiccart
 	sha256sum -c build/pair.sha256
 	sha256sum -c build/magic.sha256
-	python3 tools/release.py $(if $(TOPDESK),--topdesk)
+	python3 tools/release.py $(if $(DESKTOP22),--desktop22,$(if $(TOPDESK),--topdesk))
 	cd build/release/assets && sha256sum -c SHA256SUMS
 
 .PHONY: cart-test vlir desktop-test desktop-rebuild
@@ -229,13 +242,13 @@ desktop-test: pair
 	python3 tools/desktop-test.py
 
 .PHONY: pair
-pair: cart-6502plus4 cart-6502plus4-512 $(if $(TOPDESK),topdesk-file,build/desktop-sparse.cvt)
+pair: cart-6502plus4 cart-6502plus4-512 $(if $(ENGLISH),topdesk-file,build/desktop-sparse.cvt)
 	mkdir -p build/fixtures
-ifneq ($(TOPDESK),1)
+ifneq ($(ENGLISH),1)
 	python3 tools/bootdisk.py "$(GEOS_BIN)/geos_3_53-clean.d64"
 endif
 	python3 tools/native-disks.py
-	python3 tools/input-files.py build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 $(if $(TOPDESK),,build/fixtures/GEOS.D64)
+	python3 tools/input-files.py build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 $(if $(ENGLISH),,build/fixtures/GEOS.D64)
 	sha256sum -c reference/plus4/4disks/SHA256SUMS
 	python3 tools/disk-library.py
 	sha256sum build/geos.bin build/geos-6502plus4-256.bin build/geos-6502plus4-512.bin build/GEOS.D64 build/GEOS.D71 build/GEOS.D81 > build/pair.sha256
@@ -629,6 +642,8 @@ help:
 		'  cart          Build build/geos.bin only' \
 		'  dtopdesk      Rebuild and compare all English DTopDesk64 records' \
 		'  dtopdesk-preview / dtopdesk-test   Read-only Plus/4 preview D81 / VICE test' \
+		'  desktop22-ref / desktop22   Rebuild original English DeskTop 2.2 / Plus/4 port' \
+		'  desktop22-roms / desktop22-release   All DeskTop 2.2 ROMs / local ZIPs' \
 		'  topdesk       Separate experimental TopDesk ROMs (32 KiB) and three disks' \
 		'  topdesk-roms / topdesk-release    All TopDesk ROMs / local ZIPs' \
 		'  topdesk-test  Run TopDesk VICE cases (optional MAGIC=64 or 128)' \

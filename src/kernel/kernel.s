@@ -103,7 +103,10 @@ dialogReady:
 reject:
     rts
 checkMinor:
-.ifdef TOPDESK
+.if .defined(DESKTOP22)
+    lda fileHeader+$5c
+    cmp #'2'               ; DeskTop P/4 V2.2
+.elseif .defined(TOPDESK)
     lda fileHeader+O_GHFNAME
     cmp #'T'               ; TopDesk P/4, after the platform digit
 .else
