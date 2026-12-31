@@ -1,7 +1,7 @@
 """Pointer paths for the English classic desktop in the shared VLIR harness."""
 
 
-def exercise(case, press, idle, settle, snapshot, address, work):
+def exercise(case, press, idle, settle, snapshot, address, work, symbols):
     def move(x, y):
         return [f"> 003a {x & 255:02x} {x >> 8:02x} {y:02x}", *idle(250)]
 
@@ -15,6 +15,15 @@ def exercise(case, press, idle, settle, snapshot, address, work):
         return [cmd for c in chars for cmd in
                 (f"> 87d7 00 01 00 {c:02x}", "> 0039 80", *idle(4))] + settle
 
+    if case.startswith("colors"):
+        def screen(name):
+            # Park the software pointer outside the saved area for every dump.
+            return move(280, 180) + settle + snapshot(name) + [
+                f'bsave "{work}/{name}.ted" 0 $9800 $bf3f']
+        # Keep the minute rollover out of the bitmap comparison.
+        return ([f"> {symbols['flagUpdClock']:04x} ff"] + screen("pad") + menu(14, 20) + snapshot("geos") + click(160, 95) +
+                screen("first") + menu(14, 34) + snapshot("about") + click(160, 95) +
+                screen("second"))
     if case.startswith("validate"):
         return menu(90, 75)
     if case.startswith("format"):

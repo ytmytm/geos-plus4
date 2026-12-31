@@ -31,10 +31,10 @@ The ROM checks for the Plus/4 platform and minor version 2. The overlay loader u
 
 `make desktop22-ref` downloads two [pinned Area6510 images](area6510.md). I verify the SHA-256 digests, extract the MegaAssembler documents from `src/v2.x/desktop64-src.d81`, and compare the rebuilt records with `d64/dt64en-2.2.d64`. All 28,932 bytes match before applying [the source adaptations](../tools/desktop22.py). The original documents and ca65 translation stay in `build/desktop22-ref/`.
 
-I link record 0 at $1956–$5A8C. The five overlays share $5A8D–$65FF. Record 2 ends at $6560, leaving 159 bytes before the temporary buffer at $6600. See `build/desktop22/build/vlir/record*.map`. The 32 KiB ROM maps leave 45 bytes for Hannes, 51 for 6502plus4-256 and 44 for 6502plus4-512 between SHADOW and $FC00.
+I link record 0 at $1956–$59CD. The five overlays share $59CE–$65FF. Record 2 ends at $64A1, leaving 350 bytes before the temporary buffer at $6600. See `build/desktop22/build/vlir/record*.map`. The 32 KiB ROM maps leave 45 bytes for Hannes, 51 for 6502plus4-256 and 44 for 6502plus4-512 between SHADOW and $FC00.
 
 * I replaced the C64 REU driver exchange with the ROM’s SetDevice. The [drive view](../src/desktop22/drives.inc) uses temporary IEC address 16 and keeps the physical TCBM port. If both visible drives lack an overlay, I also search the other pair.
-* I moved the nine pad colors from $8FE8 to the unused C64 driver workspace at $0AF2. The [color code](../src/desktop22/color.inc) translates the pad and icon colors to TED luminance and hue cells at $9800 and $9C00. The Plus/4 kernel draws the pointer and drag sprites.
+* I use the same 18 bytes of `Pad Color Pref` as the German desktop at $FB6E–$FB7F. The first two bytes set the pad hues and luminances. The next 16 supply ink colors by file type. The [color code](../src/desktop22/color.inc) writes both TED planes at $9800 and $9C00. For the Plus/4 dialog and its shadow I save 27 columns starting at column 6. The C64 rectangle started two columns too far to the right. The Plus/4 kernel draws the pointer and drag sprites.
 * For 1581 names I use header offset $04, including the rename and whole-disk copy paths. For 1541 and 1571 I use $90. Allocation starts at track 1 because the native search only moves toward higher tracks. Starting at 39 could report a full D81 with hundreds of free blocks.
 * The C64 AllocateBlock address $9048 is Add2 on Plus/4. During validation I keep the second D81 bitmap inside [record 1](../src/desktop22/volume.inc), away from TED. File copies save the destination bitmap, free count, page number and dirty flag across source reads.
 * **Format** is a quick format of an existing DOS volume. It keeps geometry and disk ID. **BASIC** exits via ToBasic. I disabled automatic launching of C64 BASIC programs.
@@ -49,6 +49,10 @@ make desktop22-test MAGIC=64 DESKTOP22_CASES="geos mouse selector clock"
 make desktop22-test MAGIC=128 DESKTOP22_CASES="about clock devices selector accessory duplicate apps"
 make desktop22-test DESKTOP22_CASES="format64 diskcopy64 format71 diskcopy71 format81 diskcopy81"
 ```
+
+On D64, D71 and D81 I compared both 1,000-byte TED planes with the German desktop after boot. All cells matched. I also opened and dismissed each of the seven menus on D81 and checked that the bitmap and attributes returned to their original values.
+
+The `colors64`, `colors71` and `colors81` cases open and dismiss GEOS Info followed by DeskTop Info. I pause the desktop clock display and park the pointer before each dump so I can compare all 8,000 bitmap bytes and both 1,000-byte TED planes after each dismissal. I also check every color cell of the first eight icons against the file types and disk preferences.
 
 I tested a 1581, 1551, 1571 and 1541 together with 64 KiB, including two successive rotations into B. I also booted D with the other three desktop files hidden. With 1 MiB Hannes I booted B on a 1581 with a 1551 on A, RAM1581 on C and cache enabled. For Magic 128 I hid the desktop on every disk.
 

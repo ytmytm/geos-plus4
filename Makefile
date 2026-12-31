@@ -132,7 +132,7 @@ topdesk-test: topdesk-roms $(XPLUS4)
 	done
 
 .PHONY: desktop22-test
-DESKTOP22_CASES ?= geos about clock devices bootD ram selector mouse accessory apps file-name undelete erase copy duplicate validate64 validate71 validate81 format64 format71 format81 rename64 rename71 rename81
+DESKTOP22_CASES ?= colors64 colors71 colors81 geos about clock devices bootD ram selector mouse accessory apps file-name undelete erase copy duplicate validate64 validate71 validate81 format64 format71 format81 rename64 rename71 rename81
 desktop22-test: desktop22-roms $(XPLUS4)
 	cd build/desktop22 && for test in $(DESKTOP22_CASES); do \
 		GEOS_TEST_MAGIC="$(MAGIC)" python3 tools/topdesk-test.py "$(abspath $(XPLUS4))" "$(abspath $(VICE_DATA))" "$$test" --desktop22 || exit 1; \

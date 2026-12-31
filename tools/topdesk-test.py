@@ -63,7 +63,7 @@ def contents(path):
 
 whole = case.startswith("diskcopy")
 rename = case.startswith("rename")
-ext = "D"+case[-2:] if case.startswith(("validate", "format", "diskcopy", "rename")) else "D81"
+ext = "D"+case[-2:] if case.startswith(("validate", "format", "diskcopy", "rename", "colors")) else "D81"
 models = {"D64": 1541, "D71": 1571, "D81": 1581}
 flags = []
 drives = [(8, models[ext], ext), (9, 1551, "D64"), (10, 1571, "D71"), (11, 1541, "D64")]
@@ -127,7 +127,7 @@ commands += [*idle(100), *snapshot("boot")]
 settle = ["break $f7e2", "ignore 1 40", "break $cd9e", "g", "delete", *idle()]
 if classic and case != "mouse":
     from desktop22_test import exercise
-    commands += exercise(case, press, idle, settle, snapshot, address, work)
+    commands += exercise(case, press, idle, settle, snapshot, address, work, symbols)
 elif case == "mouse":
     # Observe the actual driver, slot types and button after boot from B.
     commands += ["m fb89 fb89", "m 848e 8491", "m 8505 8505"]
@@ -211,6 +211,23 @@ if case == "mouse":
     assert re.search(r">c:fb89\s+01", log)
     assert re.search(r">c:848e\s+01 03 83 00", log)
     assert re.search(r">c:8505\s+80", log)
+elif classic and case.startswith("colors"):
+    pad = (work/"pad.ted").read_bytes()
+    prefs = before["Pad Color Pref"].records[0]
+    for name in ("first", "second"):
+        restored = (work/f"{name}.ted").read_bytes()
+        for start, size in ((0, 1000), (1024, 1000), (2048, 8000)):
+            for offset in range(start, start+size):
+                assert restored[offset] == pad[offset], (name, hex(0x9800+offset))
+    # Each file type supplies the low hue and high luminance nibbles.
+    for i, file in enumerate(list(before.values())[:8]):
+        ink = prefs[2+file.entry[22]]
+        hues = (prefs[0] & 0xf0) | (ink & 15)
+        luma = (prefs[1] & 15) | (ink & 0xf0)
+        pos = (6+5*(i//4))*40 + 5+7*(i%4)
+        for row in range(pos, pos+120, 40):
+            assert pad[row:row+3] == bytes([luma])*3, file.name
+            assert pad[row+1024:row+1027] == bytes([hues])*3, file.name
 elif classic and case in ("about", "geos", "bootD"):
     assert (work/"credit.bin").read_bytes() == b"Enhanced in 2026 by Maciej Witkowiak"
 elif classic and case == "devices":
